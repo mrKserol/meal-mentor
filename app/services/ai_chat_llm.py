@@ -11,6 +11,7 @@ from app.core.config import (
     OPENAI_CHAT_MODEL,
     OPENAI_CHAT_TEMPERATURE,
 )
+from app.infrastructure.ai.openai_client import create_openai_client
 
 MEAL_MENTOR_CHAT_SYSTEM_PROMPT = """
 Ты Meal-Mentor — ИИ-помощник по анализу дневника питания.
@@ -87,7 +88,7 @@ def build_context_message(context: dict) -> str:
 def _client() -> OpenAI:
     if not OPENAI_API_KEY:
         raise RuntimeError("OPENAI_API_KEY is not set")
-    return OpenAI(api_key=OPENAI_API_KEY, timeout=120.0)
+    return create_openai_client(OPENAI_API_KEY)
 
 
 def _usage_metadata(response: Any) -> dict:

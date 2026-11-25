@@ -10,10 +10,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-from openai import OpenAI
-
 from app.core.config import DATA_DIR, OPENAI_API_KEY, OPENAI_MODEL
 from app.db.nutrition_columns import MEAL_ITEM_NUTRITION_KEYS
+from app.infrastructure.ai.openai_client import create_openai_client
 
 
 def _prompt_file_path() -> Path:
@@ -141,7 +140,7 @@ def analyze_additive_label_from_image_bytes(image_bytes: bytes) -> dict[str, Any
     allowed_keys = ", ".join(MEAL_ITEM_NUTRITION_KEYS)
     prompt = template.replace("{allowed_nutrient_keys}", allowed_keys)
 
-    client = OpenAI(api_key=OPENAI_API_KEY, timeout=120.0)
+    client = create_openai_client(OPENAI_API_KEY)
     image_url = _data_url_for_bytes(image_bytes)
     try:
         resp = client.chat.completions.create(

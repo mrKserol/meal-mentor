@@ -1,10 +1,9 @@
 import json
 from typing import Any
 
-from openai import OpenAI
-
 from app.core.config import OPENAI_API_KEY, OPENAI_MODEL
 from app.core.prompts import PHOTO_PROMPT, TEXT_PROMPT
+from app.infrastructure.ai.openai_client import create_openai_client
 
 
 def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
@@ -92,7 +91,7 @@ class OpenAIVisionService:
         self.api_key = api_key or OPENAI_API_KEY
         if not self.api_key:
             raise ValueError("OPENAI_API_KEY is not set")
-        self.client = OpenAI(api_key=self.api_key, timeout=120.0)
+        self.client = create_openai_client(self.api_key)
         self.model = model or OPENAI_MODEL
         self.photo_prompt = photo_prompt or PHOTO_PROMPT
         self.text_prompt = text_prompt or TEXT_PROMPT
