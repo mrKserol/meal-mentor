@@ -67,12 +67,22 @@ python -m app.bot.telegram_bot
 
 ---
 
+## Модели OpenAI
+
+| Настройка бэкенда | По умолчанию | Где используется |
+|-------------------|--------------|------------------|
+| `OPENAI_CHAT_MODEL` | `gpt-5.4-mini` | AI-чат |
+| `OPENAI_PHOTO_MODEL` | `gpt-6-luna` | Распознавание блюда по фото, включая повторный анализ с текстовым уточнением |
+| `OPENAI_MODEL` | `gpt-4o` | Анализ блюда по тексту без фото и анализ этикеток и добавок |
+
+Для смены модели укажи нужную переменную в окружении бэкенда и перезапусти его. Примеры есть в [`.env.example`](.env.example).
+
 ## Стек
 
 | Слой | Технологии |
 |------|------------|
 | API | FastAPI, SQLAlchemy, Alembic, JWT |
-| AI | OpenAI (vision + text) |
+| AI | OpenAI (AI-чат, фото, текст) |
 | Nutrition | `data/nutrition.csv`, aliases, fuzzy / optional semantic match; soup category scoring (see docs) |
 
 ### Weight estimation (vision / text)

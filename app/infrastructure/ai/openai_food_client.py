@@ -1,7 +1,7 @@
 import json
 from typing import Any
 
-from app.core.config import OPENAI_API_KEY, OPENAI_MODEL
+from app.core.config import OPENAI_API_KEY, OPENAI_MODEL, OPENAI_PHOTO_MODEL
 from app.core.prompts import PHOTO_PROMPT, TEXT_PROMPT
 from app.infrastructure.ai.openai_client import create_openai_client
 
@@ -93,10 +93,26 @@ class OpenAIVisionService:
             raise ValueError("OPENAI_API_KEY is not set")
         self.client = create_openai_client(self.api_key)
         self.model = model or OPENAI_MODEL
+        self.photo_model = model or OPENAI_PHOTO_MODEL
         self.photo_prompt = photo_prompt or PHOTO_PROMPT
         self.text_prompt = text_prompt or TEXT_PROMPT
         self.temperature = temperature
         self.max_tokens = max_tokens
+
+    def _create_photo_completion(self, messages: list):
+        if self.photo_model.startswith("gpt-6"):
+            return self.client.chat.completions.create(
+                model=self.photo_model,
+                messages=messages,
+                max_completion_tokens=self.max_tokens,
+                reasoning_effort="low",
+            )
+        return self.client.chat.completions.create(
+            model=self.photo_model,
+            messages=messages,
+            max_tokens=self.max_tokens,
+            temperature=self.temperature,
+        )
 
     def _build_photo_messages(self, image_base64: str, user_comment: str | None = None) -> list:
         clean = image_base64.replace("\n", "").replace("\r", "")
@@ -187,11 +203,8 @@ class OpenAIVisionService:
 
     def analyze_image(self, image_base64: str, user_comment: str | None = None) -> dict[str, Any]:
         try:
-            resp = self.client.chat.completions.create(
-                model=self.model,
-                messages=self._build_photo_messages(image_base64, user_comment=user_comment),
-                max_tokens=self.max_tokens,
-                temperature=self.temperature,
+            resp = self._create_photo_completion(
+                self._build_photo_messages(image_base64, user_comment=user_comment),
             )
             choice = resp.choices[0] if resp.choices else None
             if not choice or not choice.message or not choice.message.content:
@@ -336,9 +349,8 @@ Incorrect:
 - Do not start the ingredient list from scratch unless the user explicitly says the previous list is completely wrong.
 """.strip()
 
-            resp = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
+            resp = self._create_photo_completion(
+                [
                     {
                         "role": "user",
                         "content": [
@@ -347,8 +359,6 @@ Incorrect:
                         ],
                     }
                 ],
-                max_tokens=self.max_tokens,
-                temperature=self.temperature,
             )
 
             choice = resp.choices[0] if resp.choices else None

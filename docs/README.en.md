@@ -212,7 +212,10 @@ Default: SQLite (`DATABASE_URL`); production: PostgreSQL recommended.
 
 | Variable | Purpose |
 |----------|---------|
-| `OPENAI_API_KEY` | OpenAI for photo/text/labels |
+| `OPENAI_API_KEY` | OpenAI key for AI chat and recognition |
+| `OPENAI_CHAT_MODEL` | AI chat. Defaults to `gpt-5.4-mini` |
+| `OPENAI_PHOTO_MODEL` | Initial meal photo analysis and reanalysis with a text clarification. Defaults to `gpt-6-luna` |
+| `OPENAI_MODEL` | Text-only meal analysis, labels, and additives. Defaults to `gpt-4o` |
 | `PROMPT_PATH`, `PROMPT2_PATH` | Prompts (`data/promt.txt`, `promt2.txt`) |
 | `NUTRITION_CSV_PATH`, `FOOD_ALIASES_PATH` | Nutrition DB and aliases |
 | `LOW_CONFIDENCE_THRESHOLD` | Text fallback threshold (default `0.5`) |
@@ -227,6 +230,8 @@ Default: SQLite (`DATABASE_URL`); production: PostgreSQL recommended.
 | `ADMIN_BOOTSTRAP_EMAILS` | Comma-separated emails → admin on login |
 | `MEAL_PHOTO_UPLOAD_DIR` | On-disk meal photos |
 | `SUBSCRIPTION_DEMO_AUTO` | Demo subscription without payment |
+
+In Coolify, set these variables on the backend service. The backend loads new values on restart.
 
 ### Frontend (`frontend/.env.example`)
 

@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
 from app.core.use_cases.meal_analysis import (
     _build_meal_items,
     _meal_result_from_vision_dict,
     enrich_meal_display_fields,
 )
+from app.infrastructure.ai import openai_food_client
 from app.infrastructure.ai.openai_food_client import OpenAIVisionService, _normalize_model_json
 
 
@@ -114,6 +120,39 @@ def test_photo_messages_include_user_comment() -> None:
 
     assert "это цикорий, не кофе" in text_blocks[0]
     assert "отдавай приоритет комментарию" in text_blocks[0]
+
+
+@pytest.mark.parametrize(
+    ("photo_model", "photo_options"),
+    [
+        ("gpt-6-luna", {"max_completion_tokens": 1024, "reasoning_effort": "low"}),
+        ("gpt-4o-mini", {"max_tokens": 1024, "temperature": 0.01}),
+    ],
+)
+def test_meal_requests_use_model_for_each_input(monkeypatch, photo_model, photo_options) -> None:
+    monkeypatch.setattr(openai_food_client, "OPENAI_PHOTO_MODEL", photo_model)
+    monkeypatch.setattr(openai_food_client, "OPENAI_MODEL", "gpt-4o")
+    client = Mock()
+    create = client.chat.completions.create
+    create.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"ingredients": {"rice": 100}}'))]
+    )
+    monkeypatch.setattr(openai_food_client, "create_openai_client", Mock(return_value=client))
+    service = OpenAIVisionService(api_key="test")
+
+    assert service.analyze_image("abc")["ingredients"] == {"rice": 100}
+    assert service.analyze_image_with_user_text("abc", "это рис")["ingredients"] == {"rice": 100}
+    assert service.analyze_text("рис")["ingredients"] == {"rice": 100}
+
+    photo_payload, clarification_payload, text_payload = [call.kwargs for call in create.call_args_list]
+    assert "это рис" in clarification_payload["messages"][0]["content"][0]["text"]
+    for payload in (photo_payload, clarification_payload):
+        messages = payload.pop("messages")
+        assert messages[0]["content"][1]["image_url"]["url"] == "data:image/jpeg;base64,abc"
+        assert payload == {"model": photo_model, **photo_options}
+
+    assert "рис" in text_payload.pop("messages")[0]["content"]
+    assert text_payload == {"model": "gpt-4o", "max_tokens": 1024, "temperature": 0.01}
 
 
 def test_text_correction_prompt_includes_previous_result_and_history() -> None:

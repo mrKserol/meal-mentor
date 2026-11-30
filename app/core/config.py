@@ -20,6 +20,7 @@ CURRENT_DISCLAIMER_VERSION = "v1.0"
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 OPENAI_PROXY_URL = os.getenv("OPENAI_PROXY_URL", "").strip()
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
+OPENAI_PHOTO_MODEL = os.getenv("OPENAI_PHOTO_MODEL", "").strip() or "gpt-6-luna"
 OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-5.4-mini")
 OPENAI_CHAT_TEMPERATURE = float(os.getenv("OPENAI_CHAT_TEMPERATURE", "0.3"))
 OPENAI_CHAT_MAX_TOKENS = int(os.getenv("OPENAI_CHAT_MAX_TOKENS", "1200"))

@@ -216,7 +216,10 @@ API: префикс `/admin`, Bearer JWT админа.
 
 | Переменная | Назначение |
 |------------|------------|
-| `OPENAI_API_KEY` | OpenAI для фото/текста/этикеток |
+| `OPENAI_API_KEY` | Ключ OpenAI для AI-чата и распознавания |
+| `OPENAI_CHAT_MODEL` | AI-чат. По умолчанию `gpt-5.4-mini` |
+| `OPENAI_PHOTO_MODEL` | Фото блюда и повторный анализ фото с текстовым уточнением. По умолчанию `gpt-6-luna` |
+| `OPENAI_MODEL` | Текстовое описание блюда без фото, этикетки и добавки. По умолчанию `gpt-4o` |
 | `PROMPT_PATH`, `PROMPT2_PATH` | Промпты (`data/promt.txt`, `promt2.txt`) |
 | `NUTRITION_CSV_PATH`, `FOOD_ALIASES_PATH` | База нутриентов и алиасы |
 | `LOW_CONFIDENCE_THRESHOLD` | Порог уверенности для запроса текста (по умолчанию `0.5`) |
@@ -231,6 +234,8 @@ API: префикс `/admin`, Bearer JWT админа.
 | `ADMIN_BOOTSTRAP_EMAILS` | Email через запятую → admin при входе |
 | `MEAL_PHOTO_UPLOAD_DIR` | Каталог фото приёмов на диске |
 | `SUBSCRIPTION_DEMO_AUTO` | Демо-активация подписки без оплаты |
+
+В Coolify эти переменные задаются в окружении сервиса бэкенда. Новые значения применяются при перезапуске бэкенда.
 
 ### Frontend (`frontend/.env.example`)
 

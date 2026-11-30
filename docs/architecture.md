@@ -55,6 +55,10 @@ Telegram does **not** import core directly in this deployment; the HTTP boundary
 
 OAuth (Telegram / Yandex) goes through **`/auth/*/callback`** → **`user_auth_identities`**; JWT still references **`users.id`**.
 
+## OpenAI models
+
+`openai_food_client.py` uses `OPENAI_PHOTO_MODEL` for both initial photo analysis and reanalysis with a text clarification. Photo requests to GPT-6 models send `max_completion_tokens` and `reasoning_effort="low"` and omit `temperature`. Text-only meal analysis uses `OPENAI_MODEL`. The AI chat service selects its model through `OPENAI_CHAT_MODEL`.
+
 ## Adding a new channel (e.g. MAX)
 
 1. Add `app/interfaces/max/` with handlers analogous to Telegram: parse user input, build base64 or text, call **`/meals/analyze`** or **`/meals/analyze-text`**, then **`/meals/save`** with a stable user id (today `telegram_id` in bot payloads).
