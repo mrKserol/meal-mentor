@@ -226,6 +226,7 @@ Default: SQLite (`DATABASE_URL`); production: PostgreSQL recommended.
 | `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS` | Token TTL |
 | `TELEGRAM_BOT_TOKEN`, `BASE_URL` | Bot |
 | `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `TELEGRAM_REDIRECT_URI` | Telegram OAuth (backend) |
+| `TELEGRAM_OAUTH_PROXY_URL` | Optional backend HTTP CONNECT proxy for Telegram OAuth token exchange and signing-key requests. |
 | `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET`, `YANDEX_REDIRECT_URI` | Yandex OAuth (backend) |
 | `ADMIN_BOOTSTRAP_EMAILS` | Comma-separated emails → admin on login |
 | `MEAL_PHOTO_UPLOAD_DIR` | On-disk meal photos |

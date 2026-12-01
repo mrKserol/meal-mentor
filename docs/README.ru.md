@@ -230,6 +230,7 @@ API: префикс `/admin`, Bearer JWT админа.
 | `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS` | Сроки токенов |
 | `TELEGRAM_BOT_TOKEN`, `BASE_URL` | Бот |
 | `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `TELEGRAM_REDIRECT_URI` | Telegram OAuth (backend) |
+| `TELEGRAM_OAUTH_PROXY_URL` | Необязательный HTTP CONNECT-прокси для обмена кода и загрузки ключей Telegram OAuth. Задаётся в окружении backend. |
 | `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET`, `YANDEX_REDIRECT_URI` | Яндекс OAuth (backend) |
 | `ADMIN_BOOTSTRAP_EMAILS` | Email через запятую → admin при входе |
 | `MEAL_PHOTO_UPLOAD_DIR` | Каталог фото приёмов на диске |

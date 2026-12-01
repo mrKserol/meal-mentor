@@ -22,6 +22,7 @@ from app.core.config import (
     ADMIN_BOOTSTRAP_EMAILS,
     TELEGRAM_CLIENT_ID,
     TELEGRAM_CLIENT_SECRET,
+    TELEGRAM_OAUTH_PROXY_URL,
     TELEGRAM_REDIRECT_URI,
     YANDEX_CLIENT_ID,
     YANDEX_CLIENT_SECRET,
@@ -39,6 +40,10 @@ from app.schemas.auth import (
 logger = logging.getLogger(__name__)
 TELEGRAM_OIDC_ISSUER = "https://oauth.telegram.org"
 TELEGRAM_OIDC_JWKS_URL = "https://oauth.telegram.org/.well-known/jwks.json"
+
+
+def _telegram_oauth_proxy() -> dict[str, str] | None:
+    return {"https": TELEGRAM_OAUTH_PROXY_URL} if TELEGRAM_OAUTH_PROXY_URL else None
 
 
 def _admin_bootstrap_emails() -> set[str]:
@@ -94,8 +99,9 @@ def _decode_and_validate_telegram_id_token(id_token: str) -> dict:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Telegram id_token missing kid")
 
     try:
-        jwks_response = requests.get(TELEGRAM_OIDC_JWKS_URL, timeout=15)
+        jwks_response = requests.get(TELEGRAM_OIDC_JWKS_URL, timeout=15, proxies=_telegram_oauth_proxy())
     except requests.RequestException as exc:
+        logger.warning("Telegram OAuth key request failed: %s", type(exc).__name__)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Failed to fetch Telegram JWKS") from exc
 
     if jwks_response.status_code >= 400:
@@ -348,21 +354,29 @@ def login_with_telegram_oauth(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Telegram OAuth is not configured")
 
     basic_creds = base64.b64encode(f"{TELEGRAM_CLIENT_ID}:{TELEGRAM_CLIENT_SECRET}".encode("utf-8")).decode("utf-8")
-    token_response = requests.post(
-        "https://oauth.telegram.org/token",
-        headers={
-            "Content-Type": "application/x-www-form-urlencoded",
-            "Authorization": f"Basic {basic_creds}",
-        },
-        data={
-            "grant_type": "authorization_code",
-            "client_id": TELEGRAM_CLIENT_ID,
-            "code": payload.code,
-            "redirect_uri": payload.redirect_uri,
-            "code_verifier": payload.code_verifier,
-        },
-        timeout=15,
-    )
+    try:
+        token_response = requests.post(
+            "https://oauth.telegram.org/token",
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Authorization": f"Basic {basic_creds}",
+            },
+            data={
+                "grant_type": "authorization_code",
+                "client_id": TELEGRAM_CLIENT_ID,
+                "code": payload.code,
+                "redirect_uri": payload.redirect_uri,
+                "code_verifier": payload.code_verifier,
+            },
+            timeout=15,
+            proxies=_telegram_oauth_proxy(),
+        )
+    except requests.RequestException as exc:
+        logger.warning("Telegram OAuth code exchange request failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Не удалось связаться с Telegram для завершения входа. Попробуйте войти снова.",
+        ) from exc
     if token_response.status_code >= 400:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Telegram code exchange failed")
     logger.info("telegram token exchange success")
