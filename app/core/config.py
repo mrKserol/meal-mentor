@@ -102,16 +102,16 @@ def nutrition_debug_matching() -> bool:
 
 # Telegram
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-TELEGRAM_AUTH_MAX_AGE_SECONDS = int(os.getenv("TELEGRAM_AUTH_MAX_AGE_SECONDS", "86400"))
-TELEGRAM_CLIENT_ID = os.getenv("TELEGRAM_CLIENT_ID")
-TELEGRAM_CLIENT_SECRET = os.getenv("TELEGRAM_CLIENT_SECRET")
-TELEGRAM_REDIRECT_URI = os.getenv("TELEGRAM_REDIRECT_URI")
-TELEGRAM_OAUTH_PROXY_URL = os.getenv("TELEGRAM_OAUTH_PROXY_URL", "").strip()
 
 # Yandex OAuth
 YANDEX_CLIENT_ID = os.getenv("YANDEX_CLIENT_ID")
 YANDEX_CLIENT_SECRET = os.getenv("YANDEX_CLIENT_SECRET")
 YANDEX_REDIRECT_URI = os.getenv("YANDEX_REDIRECT_URI")
+
+# Google OpenID Connect
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI")
 
 # Subscriptions: if true, POST /subscriptions/order activates plan without Robokassa (demo only)
 SUBSCRIPTION_DEMO_AUTO = os.getenv("SUBSCRIPTION_DEMO_AUTO", "0").lower() in ("1", "true", "yes")

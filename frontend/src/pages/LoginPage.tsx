@@ -1,6 +1,8 @@
+import axios from "axios";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 
+import { beginGoogleOIDC } from "../api/googleAuth";
 import { InstallPwaHint } from "../components/InstallPwaHint";
 import { useAuth } from "../hooks/useAuth";
 import mentorLoginLogo from "../assets/meal-mentor-login-logo.png";
@@ -8,8 +10,7 @@ import mentorLoginLogo from "../assets/meal-mentor-login-logo.png";
 export function LoginPage() {
   const { isAuthenticated } = useAuth();
   const [error, setError] = useState<string | null>(null);
-  const telegramClientId = import.meta.env.VITE_TELEGRAM_CLIENT_ID ?? "";
-  const telegramRedirectUri = import.meta.env.VITE_TELEGRAM_REDIRECT_URI ?? "";
+  const [googlePending, setGooglePending] = useState(false);
   const yandexClientId = import.meta.env.VITE_YANDEX_CLIENT_ID ?? "";
   const yandexRedirectUri = import.meta.env.VITE_YANDEX_REDIRECT_URI ?? "";
   const yandexScopes = (import.meta.env.VITE_YANDEX_SCOPES ?? "").trim();
@@ -17,44 +18,6 @@ export function LoginPage() {
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
   }
-
-  const base64Url = (data: ArrayBuffer) =>
-    btoa(String.fromCharCode(...new Uint8Array(data)))
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/g, "");
-
-  const randomString = (length: number) => {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
-    const bytes = crypto.getRandomValues(new Uint8Array(length));
-    return Array.from(bytes, (b) => chars[b % chars.length]).join("");
-  };
-
-  const onTelegramOAuth = async () => {
-    if (!telegramClientId || !telegramRedirectUri) {
-      setError("Telegram OAuth не настроен. Проверьте VITE_TELEGRAM_CLIENT_ID и VITE_TELEGRAM_REDIRECT_URI.");
-      return;
-    }
-    setError(null);
-    const state = randomString(48);
-    const codeVerifier = randomString(96);
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(codeVerifier));
-    const codeChallenge = base64Url(digest);
-
-    sessionStorage.setItem("telegram_oauth_state", state);
-    sessionStorage.setItem("telegram_oauth_code_verifier", codeVerifier);
-
-    const url = new URL("https://oauth.telegram.org/auth");
-    url.searchParams.set("client_id", telegramClientId);
-    url.searchParams.set("redirect_uri", telegramRedirectUri);
-    url.searchParams.set("response_type", "code");
-    url.searchParams.set("scope", "openid profile");
-    url.searchParams.set("state", state);
-    url.searchParams.set("code_challenge", codeChallenge);
-    url.searchParams.set("code_challenge_method", "S256");
-
-    window.location.assign(url.toString());
-  };
 
   const onYandexOAuth = () => {
     if (!yandexClientId || !yandexRedirectUri) {
@@ -78,6 +41,18 @@ export function LoginPage() {
     });
 
     window.location.href = `https://oauth.yandex.ru/authorize?${params.toString()}`;
+  };
+
+  const onGoogleOAuth = async (register: boolean) => {
+    setError(null);
+    setGooglePending(true);
+    try {
+      await beginGoogleOIDC({ register });
+    } catch (requestError) {
+      const detail = axios.isAxiosError(requestError) && requestError.response?.data?.detail;
+      setError(typeof detail === "string" ? detail : "Не удалось начать вход через Google.");
+      setGooglePending(false);
+    }
   };
 
   return (
@@ -111,7 +86,7 @@ export function LoginPage() {
           </div>
           <h1 className="font-h1 text-h1 text-on-surface mb-xs">Вход в Meal Mentor</h1>
           <p className="font-body-md text-on-surface-variant text-center px-lg">
-            Войдите через Telegram или Яндекс — ваш персональный AI-нутрициолог
+            Ваш персональный AI-нутрициолог
           </p>
         </div>
 
@@ -120,19 +95,31 @@ export function LoginPage() {
 
           <button
             type="button"
-            onClick={() => void onTelegramOAuth()}
-            className="w-full bg-[#229ED9] hover:opacity-90 text-white py-4 rounded-lg font-h3 text-h3 font-semibold transition shadow-[0_4px_14px_rgba(34,158,217,0.25)]"
+            onClick={() => onYandexOAuth()}
+            className="w-full bg-[#FC3F1D] hover:opacity-90 text-white py-4 rounded-lg font-h3 text-h3 font-semibold transition shadow-[0_4px_14px_rgba(252,63,29,0.25)]"
           >
-            Войти через Telegram
+            Войти через Яндекс ID
           </button>
 
           <button
             type="button"
-            onClick={() => onYandexOAuth()}
-            className="mt-3 w-full bg-[#FC3F1D] hover:opacity-90 text-white py-4 rounded-lg font-h3 text-h3 font-semibold transition shadow-[0_4px_14px_rgba(252,63,29,0.25)]"
+            onClick={() => void onGoogleOAuth(false)}
+            disabled={googlePending}
+            className="mt-3 w-full rounded-lg border border-outline-variant bg-white py-4 font-semibold text-on-surface transition hover:bg-surface disabled:opacity-60"
           >
-            Войти через Яндекс
+            Войти через Google
           </button>
+          <button
+            type="button"
+            onClick={() => void onGoogleOAuth(true)}
+            disabled={googlePending}
+            className="mt-3 text-sm font-semibold text-primary underline disabled:opacity-60"
+          >
+            Создать аккаунт через Google
+          </button>
+          <p className="mt-3 text-sm text-on-surface-variant">
+            Уже есть дневник? Войдите привычным способом и привяжите Google в профиле.
+          </p>
 
           <div className="relative bg-secondary-container/30 p-md rounded-xl border border-secondary-container/50 flex gap-md items-start mt-lg">
             <p className="font-body-md text-label-sm text-on-secondary-container">

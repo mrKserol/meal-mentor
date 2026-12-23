@@ -40,14 +40,6 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface TelegramCallbackPayload {
-  code: string;
-  state: string;
-  code_verifier: string;
-  redirect_uri: string;
-  timezone: string;
-}
-
 export interface YandexCallbackPayload {
   code: string;
   state: string;

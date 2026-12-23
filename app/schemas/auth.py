@@ -41,30 +41,29 @@ class AuthTokenPair(BaseModel):
     access_token_expires_in: int
 
 
-class AuthTelegramRequest(BaseModel):
-    id: int
-    first_name: str
-    last_name: str | None = None
-    username: str | None = None
-    photo_url: str | None = None
-    auth_date: int
-    hash: str
-    timezone: str | None = None
-
-
-class AuthTelegramCallbackRequest(BaseModel):
-    code: str
-    state: str
-    code_verifier: str
-    redirect_uri: str
-    timezone: str | None = None
-
-
 class AuthYandexCallbackRequest(BaseModel):
     code: str
     state: str
     redirect_uri: str
     timezone: str | None = None
+
+
+class GoogleOIDCStartRequest(BaseModel):
+    create_account: bool = False
+
+
+class GoogleOIDCStartResponse(BaseModel):
+    authorization_url: str
+    state: str
+    code_verifier: str
+
+
+class GoogleOIDCCallbackRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=2048)
+    state: str = Field(min_length=1, max_length=2048)
+    code_verifier: str = Field(min_length=43, max_length=128, pattern=r"^[A-Za-z0-9._~-]+$")
+    timezone: str | None = Field(default=None, max_length=64)
+    create_account: bool = False
 
 
 class NutritionTargetResponse(BaseModel):
@@ -153,10 +152,6 @@ class OAuthAuthResponse(AuthTokenPair):
     user: UserMeResponse
     is_new_user: bool
     profile_completed: bool
-
-
-class TelegramAuthResponse(OAuthAuthResponse):
-    pass
 
 
 class LabelAnalysisResponse(BaseModel):

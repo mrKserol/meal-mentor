@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "../api/authApi";
+import { GoogleLinkCard } from "../components/GoogleLinkCard";
 import { AdditivesProfileBlock } from "../components/additives/AdditivesProfileBlock";
 import { AppShell } from "../components/layout/AppShell";
 import { useAuth } from "../hooks/useAuth";
@@ -214,6 +215,10 @@ export function ProfileOnboardingPage() {
             {success}
           </div>
         ) : null}
+
+        <div className="mb-6">
+          <GoogleLinkCard />
+        </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
           <section className="min-w-0 space-y-6 lg:col-span-8">

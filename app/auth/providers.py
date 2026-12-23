@@ -10,7 +10,7 @@ class ExternalIdentity:
 
 
 class ExternalAuthProvider:
-    """Contract for future OAuth/Telegram identity providers."""
+    """Contract for future external identity providers."""
 
     provider_name: str
 

@@ -1,12 +1,13 @@
 from datetime import date, datetime
-import base64
 import logging
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 import requests
-from jose import jwt, JWTError
 
+from app.auth.google_oidc import GoogleIdentity
 from app.auth.security import (
     create_access_token,
     generate_refresh_token,
@@ -15,35 +16,19 @@ from app.auth.security import (
     refresh_token_expire_at,
     verify_password,
 )
-from app.auth.telegram import verify_telegram_login
 from app.auth.profile import is_profile_completed
 from app.core.config import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
     ADMIN_BOOTSTRAP_EMAILS,
-    TELEGRAM_CLIENT_ID,
-    TELEGRAM_CLIENT_SECRET,
-    TELEGRAM_OAUTH_PROXY_URL,
-    TELEGRAM_REDIRECT_URI,
     YANDEX_CLIENT_ID,
     YANDEX_CLIENT_SECRET,
     YANDEX_REDIRECT_URI,
 )
 from app.db.models import RefreshToken, User, UserAuthIdentity
 from app.services.user_goal import sync_user_goal
-from app.schemas.auth import (
-    AuthTelegramCallbackRequest,
-    AuthTelegramRequest,
-    AuthTokenPair,
-    AuthYandexCallbackRequest,
-)
+from app.schemas.auth import AuthTokenPair, AuthYandexCallbackRequest
 
 logger = logging.getLogger(__name__)
-TELEGRAM_OIDC_ISSUER = "https://oauth.telegram.org"
-TELEGRAM_OIDC_JWKS_URL = "https://oauth.telegram.org/.well-known/jwks.json"
-
-
-def _telegram_oauth_proxy() -> dict[str, str] | None:
-    return {"https": TELEGRAM_OAUTH_PROXY_URL} if TELEGRAM_OAUTH_PROXY_URL else None
 
 
 def _admin_bootstrap_emails() -> set[str]:
@@ -62,72 +47,6 @@ def apply_admin_bootstrap(db: Session, user: User) -> User:
     db.commit()
     db.refresh(user)
     return user
-
-
-def _extract_telegram_id(claims: dict) -> int | None:
-    candidates = [
-        claims.get("id"),
-        claims.get("user_id"),
-        claims.get("telegram_id"),
-    ]
-    user_obj = claims.get("user")
-    if isinstance(user_obj, dict):
-        candidates.append(user_obj.get("id"))
-
-    for value in candidates:
-        if value is None:
-            continue
-        try:
-            telegram_id = int(value)
-        except (TypeError, ValueError):
-            continue
-        if telegram_id <= 0:
-            continue
-        return telegram_id
-
-    return None
-
-
-def _decode_and_validate_telegram_id_token(id_token: str) -> dict:
-    try:
-        token_header = jwt.get_unverified_header(id_token)
-    except JWTError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Telegram id_token header") from exc
-
-    kid = token_header.get("kid")
-    if not kid:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Telegram id_token missing kid")
-
-    try:
-        jwks_response = requests.get(TELEGRAM_OIDC_JWKS_URL, timeout=15, proxies=_telegram_oauth_proxy())
-    except requests.RequestException as exc:
-        logger.warning("Telegram OAuth key request failed: %s", type(exc).__name__)
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Failed to fetch Telegram JWKS") from exc
-
-    if jwks_response.status_code >= 400:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Failed to fetch Telegram JWKS")
-
-    jwks_payload = jwks_response.json()
-    keys = jwks_payload.get("keys") if isinstance(jwks_payload, dict) else None
-    if not isinstance(keys, list):
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Invalid Telegram JWKS payload")
-
-    signing_key = next((k for k in keys if isinstance(k, dict) and k.get("kid") == kid), None)
-    if not signing_key:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="No matching Telegram JWKS key")
-
-    try:
-        claims = jwt.decode(
-            id_token,
-            signing_key,
-            algorithms=["RS256"],
-            audience=str(TELEGRAM_CLIENT_ID),
-            issuer=TELEGRAM_OIDC_ISSUER,
-        )
-    except JWTError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Telegram id_token claims") from exc
-
-    return claims
 
 
 def _parse_yandex_birth_date(value: object) -> date | None:
@@ -219,65 +138,6 @@ def attach_identity_to_user(
     return identity
 
 
-def get_or_create_telegram_user(
-    db: Session,
-    *,
-    telegram_id: int,
-    username: str | None,
-    first_name: str | None,
-    timezone: str | None = None,
-) -> tuple[User, bool]:
-    provider_user_id = str(telegram_id)
-
-    user = get_user_by_identity(
-        db,
-        provider="telegram",
-        provider_user_id=provider_user_id,
-    )
-    if user:
-        return user, False
-
-    user = db.query(User).filter(User.telegram_id == telegram_id).first()
-    if user:
-        attach_identity_to_user(
-            db,
-            user=user,
-            provider="telegram",
-            provider_user_id=provider_user_id,
-            username=username,
-            display_name=first_name,
-        )
-        return user, False
-
-    logger.info("creating new web telegram user")
-    user = User(
-        telegram_id=telegram_id,
-        username=username,
-        first_name=first_name,
-        timezone=timezone or "UTC",
-        subscription_status="Free",
-        email=None,
-        hashed_password=None,
-        created_at=datetime.utcnow(),
-        updated_at=datetime.utcnow(),
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    logger.info("new user created id: %s", user.id)
-
-    attach_identity_to_user(
-        db,
-        user=user,
-        provider="telegram",
-        provider_user_id=provider_user_id,
-        username=username,
-        display_name=first_name,
-    )
-
-    return user, True
-
-
 def register_user(
     db: Session,
     *,
@@ -329,99 +189,68 @@ def login_user(db: Session, *, email: str, password: str) -> tuple[User, AuthTok
     return user, _issue_token_pair(db, user)
 
 
-def login_with_telegram(db: Session, payload: AuthTelegramRequest) -> tuple[User, AuthTokenPair]:
-    raw_payload = payload.model_dump()
-    if not verify_telegram_login(raw_payload):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Telegram auth payload")
-
-    user, _ = get_or_create_telegram_user(
-        db,
-        telegram_id=int(payload.id),
-        username=payload.username,
-        first_name=payload.first_name,
-        timezone=payload.timezone,
-    )
-    user = apply_admin_bootstrap(db, user)
-
-    return user, _issue_token_pair(db, user)
+GOOGLE_EMAIL_CONFLICT = "Аккаунт с этой почтой уже существует. Войдите прежним способом и привяжите Google в профиле."
+GOOGLE_SIGN_IN_UNLINKED = (
+    "Этот Google-аккаунт ещё не привязан. Если дневник уже есть, войдите привычным способом и привяжите Google "
+    "в профиле. Для нового дневника выберите «Создать аккаунт через Google»."
+)
 
 
-def login_with_telegram_oauth(
-    db: Session, payload: AuthTelegramCallbackRequest
+def login_with_google(
+    db: Session, identity: GoogleIdentity, timezone: str | None, *, create_account: bool,
 ) -> tuple[User, AuthTokenPair, bool, bool]:
-    logger.info("telegram callback started")
-    if not TELEGRAM_CLIENT_ID or not TELEGRAM_CLIENT_SECRET or not TELEGRAM_REDIRECT_URI:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Telegram OAuth is not configured")
+    user = get_user_by_identity(db, provider="google", provider_user_id=identity.sub)
+    if user:
+        if user.status == "blocked":
+            raise HTTPException(403, "User is blocked")
+        return user, _issue_token_pair(db, user), False, is_profile_completed(user)
 
-    basic_creds = base64.b64encode(f"{TELEGRAM_CLIENT_ID}:{TELEGRAM_CLIENT_SECRET}".encode("utf-8")).decode("utf-8")
+    if not create_account:
+        raise HTTPException(409, GOOGLE_SIGN_IN_UNLINKED)
+    email = identity.email
+    if not email:
+        raise HTTPException(400, "Для регистрации нужна подтверждённая почта Google.")
+    if (
+        db.query(User.id).filter(func.lower(User.email) == email).first()
+        or db.query(UserAuthIdentity.id).filter(func.lower(UserAuthIdentity.email) == email).first()
+    ):
+        raise HTTPException(409, GOOGLE_EMAIL_CONFLICT)
+
+    user = User(email=email, first_name=identity.name, timezone=timezone or "UTC")
+    db.add(UserAuthIdentity(
+        user=user, provider="google", provider_user_id=identity.sub, email=email, display_name=identity.name,
+    ))
     try:
-        token_response = requests.post(
-            "https://oauth.telegram.org/token",
-            headers={
-                "Content-Type": "application/x-www-form-urlencoded",
-                "Authorization": f"Basic {basic_creds}",
-            },
-            data={
-                "grant_type": "authorization_code",
-                "client_id": TELEGRAM_CLIENT_ID,
-                "code": payload.code,
-                "redirect_uri": payload.redirect_uri,
-                "code_verifier": payload.code_verifier,
-            },
-            timeout=15,
-            proxies=_telegram_oauth_proxy(),
+        db.flush()
+        tokens = _issue_token_pair(db, user)
+    except IntegrityError as exc:
+        db.rollback()
+        # Both rows and the refresh token share a transaction. The database enforces unique Google subjects.
+        existing = get_user_by_identity(db, provider="google", provider_user_id=identity.sub)
+        if existing and existing.status != "blocked":
+            return existing, _issue_token_pair(db, existing), False, is_profile_completed(existing)
+        if existing:
+            raise HTTPException(403, "User is blocked") from exc
+        if db.query(User.id).filter(func.lower(User.email) == email).first():
+            raise HTTPException(409, GOOGLE_EMAIL_CONFLICT) from exc
+        raise
+    return user, tokens, True, is_profile_completed(user)
+
+
+def link_google_to_user(db: Session, user: User, identity: GoogleIdentity) -> None:
+    user_id = user.id
+    try:
+        attach_identity_to_user(
+            db, user=user, provider="google", provider_user_id=identity.sub,
+            email=identity.email, display_name=identity.name,
         )
-    except requests.RequestException as exc:
-        logger.warning("Telegram OAuth code exchange request failed: %s", type(exc).__name__)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Не удалось связаться с Telegram для завершения входа. Попробуйте войти снова.",
-        ) from exc
-    if token_response.status_code >= 400:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Telegram code exchange failed")
-    logger.info("telegram token exchange success")
-
-    token_data = token_response.json()
-    id_token = token_data.get("id_token")
-    if not isinstance(id_token, str):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Telegram id_token missing in token response")
-    claims = _decode_and_validate_telegram_id_token(id_token)
-
-    logger.info("telegram userinfo keys: %s", sorted(list(claims.keys())))
-    logger.info("sub claim present: %s (ignored for telegram_id)", "sub" in claims)
-    logger.info(
-        "telegram id candidates present: id=%s user_id=%s telegram_id=%s nested_user_id=%s",
-        claims.get("id") is not None,
-        claims.get("user_id") is not None,
-        claims.get("telegram_id") is not None,
-        isinstance(claims.get("user"), dict) and claims.get("user", {}).get("id") is not None,
-    )
-    telegram_id = _extract_telegram_id(claims)
-    logger.info("telegram_id parsed: %s", telegram_id)
-    if telegram_id is None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Telegram user id not found in OAuth claims")
-
-    first_name = claims.get("name") or claims.get("given_name") or claims.get("first_name")
-    username = claims.get("preferred_username") or claims.get("username")
-    email = claims.get("email") if isinstance(claims.get("email"), str) else None
-
-    user, is_new_user = get_or_create_telegram_user(
-        db,
-        telegram_id=telegram_id,
-        username=username,
-        first_name=first_name,
-        timezone=payload.timezone,
-    )
-    if email and not user.email:
-        user.email = email
-        user.updated_at = datetime.utcnow()
-        db.commit()
-        db.refresh(user)
-    user = apply_admin_bootstrap(db, user)
-
-    profile_completed = is_profile_completed(user)
-    logger.info("profile_completed value: %s", profile_completed)
-    return user, _issue_token_pair(db, user), is_new_user, profile_completed
+    except IntegrityError as exc:
+        db.rollback()
+        owner = get_user_by_identity(db, provider="google", provider_user_id=identity.sub)
+        if owner is None:
+            raise
+        if owner.id != user_id:
+            raise HTTPException(409, "Этот аккаунт Google уже привязан к другому пользователю.") from exc
 
 
 def login_with_yandex_oauth(
@@ -526,7 +355,18 @@ def login_with_yandex_oauth(
     is_new_user = False
 
     if not user and email:
+        # A Google-linked account can only acquire a Yandex identity through an explicit link.
+        google_user = (
+            db.query(User.id)
+            .join(UserAuthIdentity)
+            .filter(UserAuthIdentity.provider == "google", func.lower(User.email) == email.lower())
+            .first()
+        )
+        if google_user:
+            raise HTTPException(409, "Аккаунт с этой почтой уже существует. Войдите через Google.")
         user = db.query(User).filter(User.email == email).first()
+        if not user and db.query(User.id).filter(func.lower(User.email) == email.lower()).first():
+            raise HTTPException(409, "Аккаунт с этой почтой уже существует. Войдите прежним способом.")
 
     if user:
         attach_identity_to_user(
@@ -562,7 +402,7 @@ def login_with_yandex_oauth(
             db.refresh(user)
     else:
         user = User(
-            email=email,
+            email=email.lower() if email else None,
             username=username,
             first_name=first_name or display_name,
             sex=sex,
@@ -574,7 +414,13 @@ def login_with_yandex_oauth(
             updated_at=datetime.utcnow(),
         )
         db.add(user)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            if email and db.query(User.id).filter(func.lower(User.email) == email.lower()).first():
+                raise HTTPException(409, "Аккаунт с этой почтой уже существует. Войдите прежним способом.") from exc
+            raise
         db.refresh(user)
 
         attach_identity_to_user(

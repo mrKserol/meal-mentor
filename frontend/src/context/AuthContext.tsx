@@ -1,12 +1,12 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import axios from "axios";
 
-import { getMe, login, loginWithTelegram, loginWithYandex, logout, refresh, updateMyProfile } from "../api/authApi";
+import { getMe, login, loginWithYandex, logout, refresh, updateMyProfile } from "../api/authApi";
+import { loginWithGoogle, type GoogleCallbackPayload } from "../api/googleAuth";
 import type {
   AuthResponse,
   LoginPayload,
   ProfileUpdatePayload,
-  TelegramCallbackPayload,
   User,
   YandexCallbackPayload,
 } from "../types/auth";
@@ -23,8 +23,8 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<void>;
-  loginWithTelegram: (payload: TelegramCallbackPayload) => Promise<{ isNewUser: boolean; profileCompleted: boolean }>;
   loginWithYandex: (payload: YandexCallbackPayload) => Promise<{ isNewUser: boolean; profileCompleted: boolean }>;
+  loginWithGoogle: (payload: GoogleCallbackPayload) => Promise<{ isNewUser: boolean; profileCompleted: boolean }>;
   updateProfile: (payload: ProfileUpdatePayload) => Promise<User>;
   logout: () => Promise<void>;
   validateSession: () => Promise<boolean>;
@@ -159,8 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(me);
   }, []);
 
-  const telegramLoginHandler = useCallback(async (payload: TelegramCallbackPayload) => {
-    const tokens = await loginWithTelegram(payload);
+  const saveOAuthSession = useCallback(async (tokens: AuthResponse) => {
     saveTokens(tokens);
     const raw = tokens.user ?? (await getMe(tokens.access_token));
     const me: User = { ...raw, allergens: raw.allergens ?? [] };
@@ -172,16 +171,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const yandexLoginHandler = useCallback(async (payload: YandexCallbackPayload) => {
-    const tokens = await loginWithYandex(payload);
-    saveTokens(tokens);
-    const raw = tokens.user ?? (await getMe(tokens.access_token));
-    const me: User = { ...raw, allergens: raw.allergens ?? [] };
-    setUser(me);
-    return {
-      isNewUser: Boolean(tokens.is_new_user),
-      profileCompleted: Boolean(tokens.profile_completed ?? me.profile_completed),
-    };
-  }, []);
+    return saveOAuthSession(await loginWithYandex(payload));
+  }, [saveOAuthSession]);
+
+  const googleLoginHandler = useCallback(async (payload: GoogleCallbackPayload) => {
+    return saveOAuthSession(await loginWithGoogle(payload));
+  }, [saveOAuthSession]);
 
   const updateProfileHandler = useCallback(
     async (payload: ProfileUpdatePayload) => {
@@ -218,8 +213,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(user),
       isLoading,
       login: loginHandler,
-      loginWithTelegram: telegramLoginHandler,
       loginWithYandex: yandexLoginHandler,
+      loginWithGoogle: googleLoginHandler,
       updateProfile: updateProfileHandler,
       logout: logoutHandler,
       validateSession,
@@ -230,8 +225,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       loginHandler,
       logoutHandler,
-      telegramLoginHandler,
       yandexLoginHandler,
+      googleLoginHandler,
       updateProfileHandler,
       user,
       validateSession,

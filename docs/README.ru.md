@@ -28,7 +28,7 @@
 
 ### Веб
 
-- **Вход:** email/пароль, **Telegram OAuth**, **Яндекс OAuth** (профиль: email, имя, пол и дата рождения при наличии прав в OAuth-приложении).
+- **Вход:** email/пароль, **Яндекс ID** (профиль в пределах выданных прав) и **Google**.
 - **Дашборд:** приветствие, карточка дневника — факт за сегодня vs дневные цели КБЖУ из БД.
 - **Дневник:** статистика за неделю/месяц, история приёмов, вес, дневные цели; добавление приёма за любой выбранный день (включая прошлые и завтра).
 - **Профиль:** пол, возраст, рост, вес, цель, активность, аллергены (если включено тарифом), пересчёт целей КБЖУ (Миффлин–Сан Жеор).
@@ -93,8 +93,8 @@ meal-mentor/
 ## Аутентификация
 
 - **JWT:** `access_token` + `refresh_token`; в payload — внутренний `users.id` (не меняется при привязке OAuth).
-- **Универсальные привязки:** таблица `user_auth_identities` (`provider`, `provider_user_id`). Старые пользователи Telegram по-прежнему имеют `users.telegram_id`; при входе создаётся/находится identity `telegram`.
-- **Провайдеры веб-входа:** Telegram OIDC, Яндекс OAuth.
+- **Универсальные привязки:** таблица `user_auth_identities` (`provider`, `provider_user_id`). У существующих пользователей сохраняются `users.telegram_id` и ранее созданные привязки `telegram`.
+- **Провайдеры OAuth для веб-входа:** Яндекс ID и Google. Google использует `sub`. Для нового дневника выберите «Создать аккаунт через Google». Для существующего войдите привычным способом и нажмите «Привязать Google» в профиле.
 - **Регистрация:** email + пароль с заполнением профиля.
 
 Backfill для существующих Telegram-пользователей:
@@ -147,9 +147,10 @@ python -m scripts.backfill_auth_identities
 
 | Маршрут | Страница |
 |---------|----------|
-| `/login` | Вход (Telegram / Яндекс) |
+| `/login` | Вход через Яндекс ID или Google |
 | `/register` | Регистрация |
-| `/auth/telegram/callback`, `/auth/yandex/callback` | OAuth callbacks |
+| `/auth/yandex/callback` | Возврат после входа через Яндекс ID |
+| `/auth/google/callback` | Возврат после входа или привязки Google |
 | `/dashboard` | Главная |
 | `/diary` | Дневник |
 | `/onboarding/profile` | Профиль и цели КБЖУ |
@@ -229,9 +230,8 @@ API: префикс `/admin`, Bearer JWT админа.
 | `JWT_SECRET_KEY`, `JWT_ALGORITHM` | JWT |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS` | Сроки токенов |
 | `TELEGRAM_BOT_TOKEN`, `BASE_URL` | Бот |
-| `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `TELEGRAM_REDIRECT_URI` | Telegram OAuth (backend) |
-| `TELEGRAM_OAUTH_PROXY_URL` | Необязательный HTTP CONNECT-прокси для обмена кода и загрузки ключей Telegram OAuth. Задаётся в окружении backend. |
 | `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET`, `YANDEX_REDIRECT_URI` | Яндекс OAuth (backend) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OIDC (backend). В Google Cloud укажите тот же адрес возврата фронтенда, например `http://localhost:5173/auth/google/callback` для локального запуска. |
 | `ADMIN_BOOTSTRAP_EMAILS` | Email через запятую → admin при входе |
 | `MEAL_PHOTO_UPLOAD_DIR` | Каталог фото приёмов на диске |
 | `SUBSCRIPTION_DEMO_AUTO` | Демо-активация подписки без оплаты |
@@ -243,7 +243,6 @@ API: префикс `/admin`, Bearer JWT админа.
 | Переменная | Назначение |
 |------------|------------|
 | `VITE_API_URL` | URL FastAPI |
-| `VITE_TELEGRAM_CLIENT_ID`, `VITE_TELEGRAM_REDIRECT_URI` | Telegram OAuth (frontend) |
 | `VITE_YANDEX_CLIENT_ID`, `VITE_YANDEX_REDIRECT_URI` | Яндекс OAuth |
 | `VITE_YANDEX_SCOPES` | Scopes Яндекса, напр. `login:info login:email login:avatar login:birthday` |
 
@@ -324,8 +323,9 @@ python -m scripts.backfill_auth_identities
 | POST | `/login` | Email + пароль |
 | POST | `/refresh` | Обновление access token |
 | POST | `/logout` | Отзыв refresh token |
-| POST | `/telegram/callback` | Telegram OAuth (web) |
 | POST | `/yandex/callback` | Яндекс OAuth |
+| POST | `/google/start`, `/google/callback` | Начало входа и обмен кода Google |
+| POST | `/google/link/start`, `/google/link` | Привязка Google к текущему пользователю (Bearer) |
 
 ### Web user — `/users` (Bearer)
 

@@ -1,6 +1,6 @@
 # Meal Mentor — frontend
 
-SPA on **React + Vite + TypeScript + Tailwind**: dashboard, nutrition diary, profile onboarding, sign-in (email/password, **Telegram**, **Yandex**), **PWA** (`manifest`, `sw.js` in `public/`).
+SPA on **React + Vite + TypeScript + Tailwind**: dashboard, nutrition diary, profile onboarding, **Yandex ID** and **Google** sign-in, **PWA** (`manifest`, `sw.js` in `public/`).
 
 | Docs | |
 |------|--|
@@ -15,8 +15,6 @@ Copy `.env` from `.env.example`:
 ```bash
 VITE_API_URL=http://127.0.0.1:8000
 # OAuth (optional for local login buttons)
-VITE_TELEGRAM_CLIENT_ID=
-VITE_TELEGRAM_REDIRECT_URI=http://localhost:5173/auth/telegram/callback
 VITE_YANDEX_CLIENT_ID=
 VITE_YANDEX_REDIRECT_URI=http://localhost:5173/auth/yandex/callback
 VITE_YANDEX_SCOPES=login:info login:email login:avatar login:birthday
@@ -36,7 +34,8 @@ For production, set `VITE_API_URL` to your deployed FastAPI URL and matching OAu
 ## Routes (high level)
 
 - `/login`, `/register` — auth
-- `/auth/telegram/callback`, `/auth/yandex/callback` — OAuth
+- `/auth/yandex/callback` — вход через Яндекс ID
+- `/auth/google/callback` — вход и привязка Google. Настройки Google задаются на backend.
 - `/dashboard`, `/diary`, `/onboarding/profile` — main app
 - `/admin` — admin panel (`role=admin`)
 

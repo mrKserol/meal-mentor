@@ -23,7 +23,7 @@ app/
 │       └── csv_nutrition_provider.py  # nutrition.csv + fuzzy/semantic
 ├── db/                      # SQLAlchemy models, session, repository
 ├── services/                # diary_snapshot, nutrition_targets, feature_access, usage_limits, …
-├── auth/                    # JWT, OAuth (Telegram, Yandex), user_auth_identities
+├── auth/                    # JWT, Yandex ID, Google OIDC, user_auth_identities
 ├── routers/                 # auth, users (/users/me/*), admin
 ├── interfaces/              # Transport / UI
 │   ├── api/                 # FastAPI routers (/meals, /reports, /subscriptions)
@@ -53,7 +53,9 @@ Telegram does **not** import core directly in this deployment; the HTTP boundary
 3. **`app/routers/users.py`** checks entitlements and usage limits (`feature_access`, `usage_limits`), then runs the same use cases as `/meals/*`.
 4. On success, usage counters increment atomically; user confirms → **`POST /users/me/meals/save`** with `user_id` from JWT.
 
-OAuth (Telegram / Yandex) goes through **`/auth/*/callback`** → **`user_auth_identities`**; JWT still references **`users.id`**.
+Yandex ID goes through **`/auth/yandex/callback`** → **`user_auth_identities`**; JWT still references **`users.id`**.
+
+Google uses an authorization code with PKCE and server verification of the ID token and nonce. The `google` identity stores Google's `sub` as `provider_user_id`. An existing user can add it from the profile while signed in. Registration is a separate action. A matching email blocks registration and requires the account's existing sign-in method first.
 
 ## OpenAI models
 

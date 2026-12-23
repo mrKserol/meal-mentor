@@ -6,7 +6,6 @@ import type {
   MyNutritionTargetEnvelope,
   ProfileUpdatePayload,
   RegisterPayload,
-  TelegramCallbackPayload,
   User,
   YandexCallbackPayload,
 } from "../types/auth";
@@ -33,11 +32,6 @@ export const register = async (payload: RegisterPayload): Promise<AuthResponse> 
 
 export const login = async (payload: LoginPayload): Promise<AuthResponse> => {
   const response = await authClient.post<AuthResponse>("/auth/login", payload);
-  return response.data;
-};
-
-export const loginWithTelegram = async (payload: TelegramCallbackPayload): Promise<AuthResponse> => {
-  const response = await authClient.post<AuthResponse>("/auth/telegram/callback", payload);
   return response.data;
 };
 

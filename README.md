@@ -26,7 +26,7 @@ uvicorn service:app --reload
 
 ```bash
 cd frontend
-cp .env.example .env   # VITE_API_URL, OAuth (Telegram / Yandex)
+cp .env.example .env   # VITE_API_URL, OAuth (Яндекс ID и Google)
 npm install
 npm run dev
 ```
