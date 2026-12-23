@@ -53,9 +53,9 @@ Telegram does **not** import core directly in this deployment; the HTTP boundary
 3. **`app/routers/users.py`** checks entitlements and usage limits (`feature_access`, `usage_limits`), then runs the same use cases as `/meals/*`.
 4. On success, usage counters increment atomically; user confirms → **`POST /users/me/meals/save`** with `user_id` from JWT.
 
-Yandex ID goes through **`/auth/yandex/callback`** → **`user_auth_identities`**; JWT still references **`users.id`**.
+Yandex ID and Google resolve accounts through **`user_auth_identities`** using the unique pair `(provider, provider_user_id)`. The first sign-in creates a user and an identity in one transaction. JWT and diary records reference **`users.id`**.
 
-Google uses an authorization code with PKCE and server verification of the ID token and nonce. The `google` identity stores Google's `sub` as `provider_user_id`. An existing user can add it from the profile while signed in. Registration is a separate action. A matching email blocks registration and requires the account's existing sign-in method first.
+Google uses an authorization code with PKCE and server verification of the ID token and nonce. Google stores `sub` and Yandex ID stores `id` as the provider user ID. Two accounts can share a contact email. Accounts with password sign-in have a unique email in that sign-in method. Existing provider identities retain their user IDs.
 
 ## OpenAI models
 

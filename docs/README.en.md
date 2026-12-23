@@ -92,7 +92,7 @@ Layer details: [architecture.md](architecture.md).
 
 - **JWT:** `access_token` + `refresh_token`; payload uses internal `users.id` (stable when linking OAuth).
 - **Identities:** `user_auth_identities` (`provider`, `provider_user_id`). Existing Telegram accounts retain `users.telegram_id` and their stored `telegram` identities.
-- **Web OAuth providers:** Yandex ID and Google. Google identities use `sub`. Account creation is a separate action. To add Google to an existing diary, sign in with the existing method and link Google in the profile.
+- **Web OAuth providers:** Yandex ID and Google. The first sign-in creates an account using `(provider, provider_user_id)`, including when another provider uses the same contact email. Google uses `sub` and Yandex ID uses `id`. Existing identities retain their original accounts.
 - **Registration:** email + password with profile fields.
 
 Backfill existing Telegram users:
@@ -148,7 +148,7 @@ Plan feature seeding: migration `018_seed_plan_features_v2` (`free`, `basic_mont
 | `/login` | Sign in with Yandex ID or Google |
 | `/register` | Registration |
 | `/auth/yandex/callback` | Yandex OAuth callback |
-| `/auth/google/callback` | Google sign-in or linking callback |
+| `/auth/google/callback` | Google sign-in callback |
 | `/dashboard` | Home |
 | `/diary` | Diary |
 | `/onboarding/profile` | Profile and macro goals |
@@ -174,7 +174,7 @@ Requires `TELEGRAM_BOT_TOKEN` and API reachable at `BASE_URL`. The bot calls pub
 
 ## Admin panel
 
-Access: `role=admin` (bootstrap via `ADMIN_BOOTSTRAP_EMAILS` on first email login).
+Access requires `role=admin`. An operator provisions the first administrator by explicit `users.id`. Subsequent role assignments can use the admin panel.
 
 Sections:
 
@@ -228,7 +228,6 @@ Default: SQLite (`DATABASE_URL`); production: PostgreSQL recommended.
 | `TELEGRAM_BOT_TOKEN`, `BASE_URL` | Bot |
 | `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET`, `YANDEX_REDIRECT_URI` | Yandex OAuth (backend) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OIDC (backend). Register the exact frontend callback in Google Cloud. For local development, use `http://localhost:5173/auth/google/callback`. |
-| `ADMIN_BOOTSTRAP_EMAILS` | Comma-separated emails → admin on login |
 | `MEAL_PHOTO_UPLOAD_DIR` | On-disk meal photos |
 | `SUBSCRIPTION_DEMO_AUTO` | Demo subscription without payment |
 
@@ -321,7 +320,6 @@ Creates `user_auth_identities` for users with `telegram_id` (does not change `us
 | POST | `/logout` | Revoke refresh token |
 | POST | `/yandex/callback` | Yandex OAuth |
 | POST | `/google/start`, `/google/callback` | Start Google sign-in and exchange the authorization code |
-| POST | `/google/link/start`, `/google/link` | Link Google to the signed-in user (Bearer) |
 
 ### Web user — `/users` (Bearer)
 

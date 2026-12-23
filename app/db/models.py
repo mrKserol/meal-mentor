@@ -8,11 +8,13 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     JSON,
     String,
     Text,
     UniqueConstraint,
+    func,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -28,9 +30,18 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    email = Column(String(255), unique=True, index=True, nullable=True)
+    email = Column(String(255), index=True, nullable=True)
     username = Column(String(255), nullable=True)
     hashed_password = Column(String(255), nullable=True)
+    __table_args__ = (
+        Index(
+            "uq_users_password_email",
+            func.lower(email),
+            unique=True,
+            postgresql_where=hashed_password.is_not(None),
+            sqlite_where=hashed_password.is_not(None),
+        ),
+    )
     telegram_id = Column(BigInteger, unique=True, index=True, nullable=True)
     subscription_status = Column(String(32), nullable=False, default="Free")
     role = Column(String(32), nullable=False, default="user", index=True)

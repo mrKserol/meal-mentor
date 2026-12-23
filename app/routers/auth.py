@@ -1,10 +1,8 @@
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user
 from app.auth.google_oidc import exchange_google_code, start_google_oidc
 from app.auth.service import (
-    link_google_to_user,
     login_user,
     login_with_google,
     login_with_yandex_oauth,
@@ -23,7 +21,6 @@ from app.schemas.auth import (
     AuthTokenPair,
     AuthYandexCallbackRequest,
     GoogleOIDCCallbackRequest,
-    GoogleOIDCStartRequest,
     GoogleOIDCStartResponse,
     OAuthAuthResponse,
 )
@@ -82,33 +79,15 @@ def yandex_callback(payload: AuthYandexCallbackRequest, db: Session = Depends(ge
 
 
 @router.post("/google/start", response_model=GoogleOIDCStartResponse)
-def google_start(payload: GoogleOIDCStartRequest, response: Response):
+def google_start(response: Response):
     response.headers["Cache-Control"] = "no-store"
-    return start_google_oidc(create_account=payload.create_account)
+    return start_google_oidc()
 
 
 @router.post("/google/callback", response_model=OAuthAuthResponse)
 def google_callback(payload: GoogleOIDCCallbackRequest, db: Session = Depends(get_db)):
     identity = exchange_google_code(payload)
-    return _oauth_response(
-        db, *login_with_google(db, identity, payload.timezone, create_account=payload.create_account),
-    )
-
-
-@router.post("/google/link/start", response_model=GoogleOIDCStartResponse)
-def google_link_start(response: Response, user: User = Depends(get_current_user)):
-    response.headers["Cache-Control"] = "no-store"
-    return start_google_oidc(link_user_id=user.id)
-
-
-@router.post("/google/link", status_code=status.HTTP_204_NO_CONTENT)
-def google_link(
-    payload: GoogleOIDCCallbackRequest,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    identity = exchange_google_code(payload, link_user_id=user.id)
-    link_google_to_user(db, user, identity)
+    return _oauth_response(db, *login_with_google(db, identity, payload.timezone))
 
 
 def _oauth_response(

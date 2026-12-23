@@ -35,7 +35,7 @@ For production, set `VITE_API_URL` to your deployed FastAPI URL and matching OAu
 
 - `/login`, `/register` — auth
 - `/auth/yandex/callback` — вход через Яндекс ID
-- `/auth/google/callback` — вход и привязка Google. Настройки Google задаются на backend.
+- `/auth/google/callback` — вход через Google. Настройки Google задаются на backend.
 - `/dashboard`, `/diary`, `/onboarding/profile` — main app
 - `/admin` — admin panel (`role=admin`)
 

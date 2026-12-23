@@ -6,21 +6,15 @@ const GOOGLE_FLOW_KEY = "meal_mentor_google_oidc";
 interface GoogleFlow {
   state: string;
   code_verifier: string;
-  link: boolean;
-  register: boolean;
 }
 
-interface GoogleStartResponse extends Pick<GoogleFlow, "state" | "code_verifier"> {
+interface GoogleStartResponse extends GoogleFlow {
   authorization_url: string;
 }
 
-export async function beginGoogleOIDC({ accessToken, register = false }: { accessToken?: string; register?: boolean } = {}) {
-  const options = accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined;
-  const endpoint = accessToken ? "/auth/google/link/start" : "/auth/google/start";
-  const { data } = await authClient.post<GoogleStartResponse>(
-    endpoint, accessToken ? undefined : { create_account: register }, options,
-  );
-  const flow: GoogleFlow = { state: data.state, code_verifier: data.code_verifier, link: Boolean(accessToken), register };
+export async function beginGoogleOIDC() {
+  const { data } = await authClient.post<GoogleStartResponse>("/auth/google/start");
+  const flow: GoogleFlow = { state: data.state, code_verifier: data.code_verifier };
   sessionStorage.setItem(GOOGLE_FLOW_KEY, JSON.stringify(flow));
   window.location.assign(data.authorization_url);
 }
@@ -36,16 +30,9 @@ export interface GoogleCallbackPayload {
   state: string;
   code_verifier: string;
   timezone: string;
-  create_account: boolean;
 }
 
 export async function loginWithGoogle(payload: GoogleCallbackPayload): Promise<AuthResponse> {
   const { data } = await authClient.post<AuthResponse>("/auth/google/callback", payload);
   return data;
-}
-
-export async function linkGoogle(payload: GoogleCallbackPayload, accessToken: string): Promise<void> {
-  await authClient.post("/auth/google/link", payload, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
 }

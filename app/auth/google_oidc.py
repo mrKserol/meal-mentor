@@ -36,16 +36,14 @@ def _pkce_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
 
 
-def start_google_oidc(*, link_user_id: int | None = None, create_account: bool = False) -> GoogleOIDCStartResponse:
+def start_google_oidc() -> GoogleOIDCStartResponse:
     client_id, _, redirect_uri = _google_config()
     nonce = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
     challenge = _pkce_challenge(verifier)
     state = jwt.encode(
         {
-            "type": "google_oidc",
-            "link_user_id": link_user_id,
-            "create_account": create_account,
+            "type": "google_sign_in",
             "nonce": nonce,
             "challenge": challenge,
             "exp": datetime.now(timezone.utc) + timedelta(minutes=10),
@@ -71,7 +69,7 @@ def start_google_oidc(*, link_user_id: int | None = None, create_account: bool =
     )
 
 
-def exchange_google_code(payload: GoogleOIDCCallbackRequest, link_user_id: int | None = None) -> GoogleIdentity:
+def exchange_google_code(payload: GoogleOIDCCallbackRequest) -> GoogleIdentity:
     client_id, client_secret, redirect_uri = _google_config()
     try:
         state = jwt.decode(payload.state, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM], options={"require_exp": True})
@@ -80,9 +78,8 @@ def exchange_google_code(payload: GoogleOIDCCallbackRequest, link_user_id: int |
 
     nonce = state.get("nonce")
     if (
-        state.get("type") != "google_oidc"
-        or state.get("link_user_id") != link_user_id
-        or state.get("create_account") is not payload.create_account
+        # Reject any attempt started by the retired linking flow.
+        state.get("type") != "google_sign_in"
         or not isinstance(nonce, str)
         or state.get("challenge") != _pkce_challenge(payload.code_verifier)
     ):

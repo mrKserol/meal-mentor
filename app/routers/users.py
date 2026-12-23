@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
 from app.auth.security import hash_password
+from app.auth.service import flush_password_credentials
 from app.auth.user_me_payload import serialize_user_me
 from app.db.models import Allergen, User, UserMeasurement
 from app.db.repository import create_meal, delete_meal_for_user, list_meals_for_user_local_date, list_user_measurements, shift_meal_date_for_user
@@ -518,14 +519,13 @@ def patch_my_profile(
 
     new_email = data.get("email")
     if new_email is not None and new_email != current_user.email:
-        existing = db.query(User).filter(User.email == new_email, User.id != current_user.id).first()
-        if existing:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already in use")
         current_user.email = new_email
 
     new_password = data.get("password")
     if new_password:
         current_user.hashed_password = hash_password(new_password)
+    if current_user.hashed_password and (new_email is not None or new_password):
+        flush_password_credentials(db, current_user)
 
     for field in ("sex", "birth_date", "height_cm", "weight_kg", "activity_level", "target_weight_kg"):
         if field in data:

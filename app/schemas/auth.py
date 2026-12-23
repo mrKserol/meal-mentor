@@ -48,10 +48,6 @@ class AuthYandexCallbackRequest(BaseModel):
     timezone: str | None = None
 
 
-class GoogleOIDCStartRequest(BaseModel):
-    create_account: bool = False
-
-
 class GoogleOIDCStartResponse(BaseModel):
     authorization_url: str
     state: str
@@ -63,7 +59,6 @@ class GoogleOIDCCallbackRequest(BaseModel):
     state: str = Field(min_length=1, max_length=2048)
     code_verifier: str = Field(min_length=43, max_length=128, pattern=r"^[A-Za-z0-9._~-]+$")
     timezone: str | None = Field(default=None, max_length=64)
-    create_account: bool = False
 
 
 class NutritionTargetResponse(BaseModel):

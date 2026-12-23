@@ -43,11 +43,11 @@ export function LoginPage() {
     window.location.href = `https://oauth.yandex.ru/authorize?${params.toString()}`;
   };
 
-  const onGoogleOAuth = async (register: boolean) => {
+  const onGoogleOAuth = async () => {
     setError(null);
     setGooglePending(true);
     try {
-      await beginGoogleOIDC({ register });
+      await beginGoogleOIDC();
     } catch (requestError) {
       const detail = axios.isAxiosError(requestError) && requestError.response?.data?.detail;
       setError(typeof detail === "string" ? detail : "Не удалось начать вход через Google.");
@@ -103,24 +103,12 @@ export function LoginPage() {
 
           <button
             type="button"
-            onClick={() => void onGoogleOAuth(false)}
+            onClick={() => void onGoogleOAuth()}
             disabled={googlePending}
             className="mt-3 w-full rounded-lg border border-outline-variant bg-white py-4 font-semibold text-on-surface transition hover:bg-surface disabled:opacity-60"
           >
             Войти через Google
           </button>
-          <button
-            type="button"
-            onClick={() => void onGoogleOAuth(true)}
-            disabled={googlePending}
-            className="mt-3 text-sm font-semibold text-primary underline disabled:opacity-60"
-          >
-            Создать аккаунт через Google
-          </button>
-          <p className="mt-3 text-sm text-on-surface-variant">
-            Уже есть дневник? Войдите привычным способом и привяжите Google в профиле.
-          </p>
-
           <div className="relative bg-secondary-container/30 p-md rounded-xl border border-secondary-container/50 flex gap-md items-start mt-lg">
             <p className="font-body-md text-label-sm text-on-secondary-container">
               © 2026 Meal Mentor. Разработка: Алмаз Садыков Telegram: @KritBong

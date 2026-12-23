@@ -1,5 +1,7 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
+from threading import Barrier
 from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
 
@@ -14,7 +16,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.auth import google_oidc, service
-from app.auth.security import create_access_token
+from app.auth.security import create_access_token, hash_password
 from app.db.models import Base, Meal, RefreshToken, User, UserAuthIdentity
 from app.db.session import get_db
 from app.main import app
@@ -64,7 +66,6 @@ def yandex_profile(monkeypatch):
     monkeypatch.setattr(service, "YANDEX_CLIENT_ID", "test-client")
     monkeypatch.setattr(service, "YANDEX_CLIENT_SECRET", "test-secret")
     monkeypatch.setattr(service, "YANDEX_REDIRECT_URI", YANDEX_REDIRECT_URI)
-    monkeypatch.setattr(service, "ADMIN_BOOTSTRAP_EMAILS", "")
     token = Mock(status_code=200)
     token.json.return_value = {"access_token": "yandex-test-token"}
     userinfo = Mock(status_code=200)
@@ -169,9 +170,8 @@ def google_provider(monkeypatch, google_test_keys):
     return stub_token
 
 
-def _google_flow(client, google_provider, headers=None, *, register=False, **claims):
-    path = "/auth/google/link/start" if headers else "/auth/google/start"
-    response = client.post(path, headers=headers, json=None if headers else {"create_account": register})
+def _google_flow(client, google_provider, **claims):
+    response = client.post("/auth/google/start")
     assert response.status_code == 200, response.text
     start = response.json()
     params = parse_qs(urlsplit(start["authorization_url"]).query)
@@ -184,7 +184,6 @@ def _google_flow(client, google_provider, headers=None, *, register=False, **cla
         "state": start["state"],
         "code_verifier": start["code_verifier"],
         "timezone": "UTC",
-        "create_account": register,
     }
     return payload, post
 
@@ -196,11 +195,7 @@ def _bearer(user):
 
 def test_google_registers_once_and_identifies_the_user_by_sub_after_email_change(client, db, google_provider):
     path = "/auth/google/callback"
-    sign_in, _ = _google_flow(client, google_provider)
-    assert client.post(path, json=sign_in).status_code == 409
-    assert db.query(User).count() == 0
-
-    first, post = _google_flow(client, google_provider, register=True)
+    first, post = _google_flow(client, google_provider)
     registration = client.post(path, json=first)
     assert registration.status_code == 200, registration.text
     assert registration.json()["is_new_user"] is True
@@ -217,65 +212,146 @@ def test_google_registers_once_and_identifies_the_user_by_sub_after_email_change
     assert db.query(UserAuthIdentity).filter_by(provider="google", provider_user_id="google-subject").one().user_id == user_id
 
 
-def test_google_email_collision_requires_explicit_link_and_preserves_yandex_diary(client, db, google_provider, yandex_profile):
-    user = User(email="Google@example.com", telegram_id=67890, timezone="UTC")
+def _login_with_google(client, google_provider, **claims):
+    payload, _ = _google_flow(client, google_provider, **claims)
+    response = client.post("/auth/google/callback", json=payload)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.mark.parametrize("first_provider", ["google", "yandex"])
+def test_same_email_opens_two_independent_diaries(client, db, google_provider, yandex_profile, first_provider):
+    shared_email = "shared@example.com"
+    yandex_profile["default_email"] = shared_email
+    # Provider IDs can also coincide. Their namespaces must remain separate.
+    subject = yandex_profile["id"]
+    logins = {
+        "google": lambda: _login_with_google(client, google_provider, sub=subject, email=shared_email),
+        "yandex": lambda: _login_with_yandex(client, "yandex-first-code"),
+    }
+    second_provider = "yandex" if first_provider == "google" else "google"
+    first_login = logins[first_provider]()
+    second_login = logins[second_provider]()
+    assert first_login["is_new_user"] and second_login["is_new_user"]
+    ids = {first_provider: first_login["user"]["id"], second_provider: second_login["user"]["id"]}
+    assert ids["google"] != ids["yandex"]
+    assert db.query(User).filter_by(email=shared_email).count() == 2
+
+    eaten_at = datetime(2026, 1, 2, 12)
+    meals = {
+        provider: Meal(user_id=user_id, meal_datetime=eaten_at, meal_type="lunch")
+        for provider, user_id in ids.items()
+    }
+    db.add_all(meals.values())
+    db.commit()
+
+    yandex_profile["default_email"] = "changed-yandex@example.com"
+    repeats = {
+        "google": _login_with_google(client, google_provider, sub=subject, email="changed-google@example.com"),
+        "yandex": _login_with_yandex(client, "yandex-repeat-code"),
+    }
+    for provider, login in repeats.items():
+        assert login["is_new_user"] is False
+        assert login["user"]["id"] == ids[provider]
+        headers = {"Authorization": f"Bearer {login['access_token']}"}
+        diary = client.get("/users/me/meals/day", params={"date": "2026-01-02"}, headers=headers)
+        assert diary.status_code == 200, diary.text
+        assert [row["id"] for row in diary.json()["items"]] == [meals[provider].id]
+    assert db.query(User).count() == 2
+    assert {row.provider: row.user_id for row in db.query(UserAuthIdentity).all()} == ids
+
+
+def test_existing_dual_identity_still_opens_its_original_diary(client, db, google_provider, yandex_profile):
+    user = User(email="original@example.com", role="admin", telegram_id=67890, timezone="UTC")
+    meal = Meal(user=user, meal_datetime=datetime(2026, 1, 2, 12), meal_type="lunch")
     db.add_all([
         user,
+        meal,
         UserAuthIdentity(user=user, provider="yandex", provider_user_id=yandex_profile["id"]),
-        Meal(user=user, meal_datetime=datetime(2026, 1, 2, 12), meal_type="lunch"),
+        UserAuthIdentity(user=user, provider="google", provider_user_id="google-subject"),
     ])
     db.commit()
-    user_id = user.id
+    user_id, meal_id = user.id, meal.id
 
-    anonymous, _ = _google_flow(client, google_provider, register=True)
-    assert client.post("/auth/google/callback", json=anonymous).status_code == 409
+    for login in (
+        _login_with_google(client, google_provider),
+        _login_with_yandex(client, "legacy-yandex-code"),
+    ):
+        assert login["is_new_user"] is False
+        assert login["user"]["id"] == user_id
+        assert login["user"]["role"] == "admin"
+        headers = {"Authorization": f"Bearer {login['access_token']}"}
+        diary = client.get("/users/me/meals/day", params={"date": "2026-01-02"}, headers=headers)
+        assert diary.status_code == 200, diary.text
+        assert [row["id"] for row in diary.json()["items"]] == [meal_id]
+
     assert db.query(User).count() == 1
-    assert db.query(UserAuthIdentity).filter_by(provider="google").count() == 0
-    assert db.query(RefreshToken).count() == 0
-    assert client.post("/auth/google/link/start").status_code == 401
-    assert client.post("/auth/google/link", json=anonymous).status_code == 401
-
-    yandex = _login_with_yandex(client, "before-google-link")
-    headers = {"Authorization": f"Bearer {yandex['access_token']}"}
-    link, _ = _google_flow(client, google_provider, headers=headers)
-    assert client.post("/auth/google/link", json=link, headers=headers).status_code == 204
-    assert db.query(RefreshToken).count() == 1
-
-    existing, _ = _google_flow(client, google_provider)
-    login = client.post("/auth/google/callback", json=existing)
-    assert login.status_code == 200, login.text
-    assert login.json()["user"]["id"] == user_id
-    google_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
-    diary = client.get("/users/me/meals/day", params={"date": "2026-01-02"}, headers=google_headers)
-    assert diary.status_code == 200
-    assert len(diary.json()["items"]) == 1
-    assert _login_with_yandex(client, "after-google-link")["user"]["id"] == user_id
-
-    yandex_profile["id"] = "unlinked-yandex-account"
-    yandex_profile["default_email"] = "google@example.com"
-    response = client.post(
-        "/auth/yandex/callback",
-        json={"code": "different-yandex", "state": "test-state", "redirect_uri": YANDEX_REDIRECT_URI},
-    )
-    assert response.status_code == 409
-    assert db.query(User).count() == 1
+    assert db.get(User, user_id).telegram_id == 67890
 
 
-def test_google_link_rejects_another_session_and_cannot_move_a_subject(client, db, google_provider):
-    owner = User(email="owner@example.com")
-    other = User(email="other@example.com")
-    db.add_all([owner, other, UserAuthIdentity(user=owner, provider="google", provider_user_id="google-subject")])
+@pytest.mark.parametrize("path", ["/auth/google/link/start", "/auth/google/link"])
+def test_google_link_routes_are_removed(client, path):
+    assert client.post(path, json={}).status_code == 404
+
+
+def test_password_login_and_profile_changes_are_scoped_to_password_accounts(client, db):
+    email = "shared@example.com"
+    google_user = User(email=email, timezone="UTC")
+    yandex_user = User(email=email, timezone="UTC")
+    password_user = User(email=email, hashed_password=hash_password("test-password"), timezone="UTC")
+    db.add_all([google_user, yandex_user, password_user])
     db.commit()
 
-    payload, post = _google_flow(client, google_provider, headers=_bearer(owner))
-    assert client.post("/auth/google/callback", json=payload).status_code == 400
-    assert client.post("/auth/google/link", json=payload, headers=_bearer(other)).status_code == 400
-    post.assert_not_called()
-    assert client.post("/auth/google/link", json=payload, headers=_bearer(owner)).status_code == 204
+    login = client.post("/auth/login", json={"email": "SHARED@example.com", "password": "test-password"})
+    assert login.status_code == 200, login.text
+    me = client.get("/users/me", headers={"Authorization": f"Bearer {login.json()['access_token']}"})
+    assert me.json()["id"] == password_user.id
 
-    other_payload, _ = _google_flow(client, google_provider, headers=_bearer(other))
-    assert client.post("/auth/google/link", json=other_payload, headers=_bearer(other)).status_code == 409
-    assert db.query(UserAuthIdentity).filter_by(provider="google").one().user_id == owner.id
+    denied = client.patch("/users/me/profile", json={"password": "another-password"}, headers=_bearer(google_user))
+    assert denied.status_code == 409, denied.text
+    assert google_user.hashed_password is None
+
+    allowed = client.patch("/users/me/profile", json={"email": "unique-password@example.com"}, headers=_bearer(password_user))
+    assert allowed.status_code == 200, allowed.text
+    assert yandex_user.email == email
+    assert google_user.email == email
+
+
+@pytest.mark.parametrize("provider", ["google", "yandex"])
+def test_concurrent_first_sign_ins_reuse_the_winning_identity(tmp_path, monkeypatch, yandex_profile, provider):
+    engine = create_engine(f"sqlite:///{tmp_path / 'oauth.db'}")
+    Base.metadata.create_all(engine)
+    original_lookup = service.get_user_by_identity
+    first_reads = Barrier(2)
+
+    def synchronized_lookup(session, **kwargs):
+        user = original_lookup(session, **kwargs)
+        if user is None:
+            first_reads.wait(timeout=10)
+        return user
+
+    monkeypatch.setattr(service, "get_user_by_identity", synchronized_lookup)
+
+    def sign_in(_):
+        with Session(engine) as session:
+            if provider == "google":
+                identity = google_oidc.GoogleIdentity("same-subject", "race@example.com", "Анна")
+                user, _, is_new, _ = service.login_with_google(session, identity, "UTC")
+            else:
+                payload = service.AuthYandexCallbackRequest(code="code", state="state", redirect_uri=YANDEX_REDIRECT_URI)
+                user, _, is_new, _ = service.login_with_yandex_oauth(session, payload)
+            return user.id, is_new
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(sign_in, range(2)))
+        assert outcomes[0][0] == outcomes[1][0]
+        assert sorted(result[1] for result in outcomes) == [False, True]
+        with Session(engine) as session:
+            assert session.query(User).count() == 1
+            assert session.query(UserAuthIdentity).count() == 1
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.parametrize("overrides", [
@@ -296,12 +372,15 @@ def test_google_blocks_invalid_state_before_code_exchange(client, google_provide
     payload, post = _google_flow(client, google_provider)
     assert client.post("/auth/google/callback", json={**payload, "state": "bad-state"}).status_code == 400
     assert client.post("/auth/google/callback", json={**payload, "code_verifier": "a" * 64}).status_code == 400
-    assert client.post("/auth/google/callback", json={**payload, "create_account": True}).status_code == 400
+    old_claims = jwt.get_unverified_claims(payload["state"])
+    old_claims.update(type="google_oidc", link_user_id=123)
+    legacy_state = jwt.encode(old_claims, google_oidc.JWT_SECRET_KEY, algorithm=google_oidc.JWT_ALGORITHM)
+    assert client.post("/auth/google/callback", json={**payload, "state": legacy_state}).status_code == 400
     post.assert_not_called()
 
 
 def test_google_rejects_an_invalid_signature(client, db, google_provider):
-    payload, post = _google_flow(client, google_provider, register=True)
+    payload, post = _google_flow(client, google_provider)
     token = post.return_value.json.return_value["id_token"]
     header, claims, signature = token.split(".")
     post.return_value.json.return_value["id_token"] = ".".join([
@@ -313,7 +392,7 @@ def test_google_rejects_an_invalid_signature(client, db, google_provider):
 
 
 def test_google_registration_requires_verified_email(client, db, google_provider):
-    payload, _ = _google_flow(client, google_provider, register=True, email_verified=False)
+    payload, _ = _google_flow(client, google_provider, email_verified=False)
 
     assert client.post("/auth/google/callback", json=payload).status_code == 400
     assert db.query(User).count() == 0

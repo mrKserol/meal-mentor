@@ -19,7 +19,6 @@ from app.auth.security import (
 from app.auth.profile import is_profile_completed
 from app.core.config import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
-    ADMIN_BOOTSTRAP_EMAILS,
     YANDEX_CLIENT_ID,
     YANDEX_CLIENT_SECRET,
     YANDEX_REDIRECT_URI,
@@ -29,24 +28,6 @@ from app.services.user_goal import sync_user_goal
 from app.schemas.auth import AuthTokenPair, AuthYandexCallbackRequest
 
 logger = logging.getLogger(__name__)
-
-
-def _admin_bootstrap_emails() -> set[str]:
-    return {email.strip().lower() for email in ADMIN_BOOTSTRAP_EMAILS.split(",") if email.strip()}
-
-
-def apply_admin_bootstrap(db: Session, user: User) -> User:
-    """Promote configured first admins by email after a real login."""
-    allowed_emails = _admin_bootstrap_emails()
-    user_email = (user.email or "").strip().lower()
-    if not allowed_emails or not user_email or user_email not in allowed_emails or user.role == "admin":
-        return user
-
-    user.role = "admin"
-    user.updated_at = datetime.utcnow()
-    db.commit()
-    db.refresh(user)
-    return user
 
 
 def _parse_yandex_birth_date(value: object) -> date | None:
@@ -94,48 +75,56 @@ def get_user_by_identity(
     return identity.user if identity else None
 
 
-def attach_identity_to_user(
-    db: Session,
-    *,
-    user: User,
-    provider: str,
-    provider_user_id: str,
-    email: str | None = None,
-    username: str | None = None,
-    display_name: str | None = None,
-    avatar_url: str | None = None,
-) -> UserAuthIdentity:
-    existing = (
-        db.query(UserAuthIdentity)
-        .filter(
-            UserAuthIdentity.provider == provider,
-            UserAuthIdentity.provider_user_id == str(provider_user_id),
-        )
-        .first()
-    )
-    if existing:
-        if existing.user_id != user.id:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="This external account is already linked to another user",
-            )
-        return existing
+def _password_user_by_email(db: Session, email: str) -> User | None:
+    return db.query(User).filter(
+        func.lower(User.email) == func.lower(email),
+        User.hashed_password.is_not(None),
+    ).one_or_none()
 
-    identity = UserAuthIdentity(
-        user_id=user.id,
-        provider=provider,
-        provider_user_id=str(provider_user_id),
-        email=email,
-        username=username,
-        display_name=display_name,
-        avatar_url=avatar_url,
-        created_at=datetime.utcnow(),
-        updated_at=datetime.utcnow(),
-    )
+
+def flush_password_credentials(db: Session, user: User) -> None:
+    """Flush before other profile mutations so an email conflict stays local to credentials."""
+    email, user_id = user.email, user.id
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        owner = _password_user_by_email(db, email) if email else None
+        if owner is not None and owner.id != user_id:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Email already used for password sign-in") from exc
+        raise
+
+
+def _get_or_create_oauth_user(
+    db: Session, identity: UserAuthIdentity, *, require_email: bool = False,
+) -> tuple[User, bool]:
+    provider, provider_user_id = identity.provider, identity.provider_user_id
+    user = get_user_by_identity(db, provider=provider, provider_user_id=provider_user_id)
+    if user is not None:
+        return user, False
+
+    if require_email and not identity.email:
+        raise HTTPException(400, "Для регистрации нужна подтверждённая почта Google.")
+
     db.add(identity)
-    db.commit()
-    db.refresh(identity)
-    return identity
+    try:
+        db.flush()
+    except IntegrityError:
+        # A concurrent first login can win the unique identity insert. The
+        # rollback discards our tentative user before resolving the winner.
+        db.rollback()
+        user = get_user_by_identity(db, provider=provider, provider_user_id=provider_user_id)
+        if user is None:
+            raise
+        return user, False
+    return identity.user, True
+
+
+def _finish_oauth_login(db: Session, user: User, is_new_user: bool) -> tuple[User, AuthTokenPair, bool, bool]:
+    if user.status == "blocked":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "User is blocked")
+    # The first session, user and provider identity commit together.
+    return user, _issue_token_pair(db, user), is_new_user, is_profile_completed(user)
 
 
 def register_user(
@@ -154,10 +143,6 @@ def register_user(
     email: str,
     password: str,
 ) -> User:
-    existing = db.query(User).filter(User.email == email).first()
-    if existing:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
-
     user = User(
         email=email,
         username=telegram_username,
@@ -174,7 +159,7 @@ def register_user(
         subscription_status="Free",
     )
     db.add(user)
-    db.flush()
+    flush_password_credentials(db, user)
     sync_user_goal(user)
     db.commit()
     db.refresh(user)
@@ -182,75 +167,24 @@ def register_user(
 
 
 def login_user(db: Session, *, email: str, password: str) -> tuple[User, AuthTokenPair]:
-    user = db.query(User).filter(User.email == email).first()
+    user = _password_user_by_email(db, email)
     if not user or not user.hashed_password or not verify_password(password, user.hashed_password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
-    user = apply_admin_bootstrap(db, user)
     return user, _issue_token_pair(db, user)
 
 
-GOOGLE_EMAIL_CONFLICT = "Аккаунт с этой почтой уже существует. Войдите прежним способом и привяжите Google в профиле."
-GOOGLE_SIGN_IN_UNLINKED = (
-    "Этот Google-аккаунт ещё не привязан. Если дневник уже есть, войдите привычным способом и привяжите Google "
-    "в профиле. Для нового дневника выберите «Создать аккаунт через Google»."
-)
-
-
 def login_with_google(
-    db: Session, identity: GoogleIdentity, timezone: str | None, *, create_account: bool,
+    db: Session, identity: GoogleIdentity, timezone: str | None,
 ) -> tuple[User, AuthTokenPair, bool, bool]:
-    user = get_user_by_identity(db, provider="google", provider_user_id=identity.sub)
-    if user:
-        if user.status == "blocked":
-            raise HTTPException(403, "User is blocked")
-        return user, _issue_token_pair(db, user), False, is_profile_completed(user)
-
-    if not create_account:
-        raise HTTPException(409, GOOGLE_SIGN_IN_UNLINKED)
-    email = identity.email
-    if not email:
-        raise HTTPException(400, "Для регистрации нужна подтверждённая почта Google.")
-    if (
-        db.query(User.id).filter(func.lower(User.email) == email).first()
-        or db.query(UserAuthIdentity.id).filter(func.lower(UserAuthIdentity.email) == email).first()
-    ):
-        raise HTTPException(409, GOOGLE_EMAIL_CONFLICT)
-
-    user = User(email=email, first_name=identity.name, timezone=timezone or "UTC")
-    db.add(UserAuthIdentity(
-        user=user, provider="google", provider_user_id=identity.sub, email=email, display_name=identity.name,
-    ))
-    try:
-        db.flush()
-        tokens = _issue_token_pair(db, user)
-    except IntegrityError as exc:
-        db.rollback()
-        # Both rows and the refresh token share a transaction. The database enforces unique Google subjects.
-        existing = get_user_by_identity(db, provider="google", provider_user_id=identity.sub)
-        if existing and existing.status != "blocked":
-            return existing, _issue_token_pair(db, existing), False, is_profile_completed(existing)
-        if existing:
-            raise HTTPException(403, "User is blocked") from exc
-        if db.query(User.id).filter(func.lower(User.email) == email).first():
-            raise HTTPException(409, GOOGLE_EMAIL_CONFLICT) from exc
-        raise
-    return user, tokens, True, is_profile_completed(user)
-
-
-def link_google_to_user(db: Session, user: User, identity: GoogleIdentity) -> None:
-    user_id = user.id
-    try:
-        attach_identity_to_user(
-            db, user=user, provider="google", provider_user_id=identity.sub,
-            email=identity.email, display_name=identity.name,
-        )
-    except IntegrityError as exc:
-        db.rollback()
-        owner = get_user_by_identity(db, provider="google", provider_user_id=identity.sub)
-        if owner is None:
-            raise
-        if owner.id != user_id:
-            raise HTTPException(409, "Этот аккаунт Google уже привязан к другому пользователю.") from exc
+    google_identity = UserAuthIdentity(
+        user=User(email=identity.email, first_name=identity.name, timezone=timezone or "UTC"),
+        provider="google",
+        provider_user_id=identity.sub,
+        email=identity.email,
+        display_name=identity.name,
+    )
+    user, is_new_user = _get_or_create_oauth_user(db, google_identity, require_email=True)
+    return _finish_oauth_login(db, user, is_new_user)
 
 
 def login_with_yandex_oauth(
@@ -346,99 +280,37 @@ def login_with_yandex_oauth(
     birth_date = _parse_yandex_birth_date(profile.get("birthday"))
     sex = _normalize_yandex_sex(profile.get("sex"))
 
-    user = get_user_by_identity(
-        db,
-        provider="yandex",
-        provider_user_id=provider_user_id,
-    )
-
-    is_new_user = False
-
-    if not user and email:
-        # A Google-linked account can only acquire a Yandex identity through an explicit link.
-        google_user = (
-            db.query(User.id)
-            .join(UserAuthIdentity)
-            .filter(UserAuthIdentity.provider == "google", func.lower(User.email) == email.lower())
-            .first()
-        )
-        if google_user:
-            raise HTTPException(409, "Аккаунт с этой почтой уже существует. Войдите через Google.")
-        user = db.query(User).filter(User.email == email).first()
-        if not user and db.query(User.id).filter(func.lower(User.email) == email.lower()).first():
-            raise HTTPException(409, "Аккаунт с этой почтой уже существует. Войдите прежним способом.")
-
-    if user:
-        attach_identity_to_user(
-            db,
-            user=user,
-            provider="yandex",
-            provider_user_id=provider_user_id,
-            email=email,
-            username=username,
-            display_name=display_name,
-            avatar_url=avatar_url,
-        )
-
-        changed = False
-        if email and not user.email:
-            user.email = email
-            changed = True
-        if first_name and not user.first_name:
-            user.first_name = first_name
-            changed = True
-        if sex and not user.sex:
-            user.sex = sex
-            changed = True
-        if birth_date and not user.birth_date:
-            user.birth_date = birth_date
-            changed = True
-        if payload.timezone and not user.timezone:
-            user.timezone = payload.timezone
-            changed = True
-        if changed:
-            user.updated_at = datetime.utcnow()
-            db.commit()
-            db.refresh(user)
-    else:
-        user = User(
+    yandex_identity = UserAuthIdentity(
+        user=User(
             email=email.lower() if email else None,
             username=username,
             first_name=first_name or display_name,
             sex=sex,
             birth_date=birth_date,
             timezone=payload.timezone or "UTC",
-            subscription_status="Free",
-            hashed_password=None,
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow(),
-        )
-        db.add(user)
-        try:
-            db.commit()
-        except IntegrityError as exc:
-            db.rollback()
-            if email and db.query(User.id).filter(func.lower(User.email) == email.lower()).first():
-                raise HTTPException(409, "Аккаунт с этой почтой уже существует. Войдите прежним способом.") from exc
-            raise
-        db.refresh(user)
+        ),
+        provider="yandex",
+        provider_user_id=provider_user_id,
+        email=email,
+        username=username,
+        display_name=display_name,
+        avatar_url=avatar_url,
+    )
+    user, is_new_user = _get_or_create_oauth_user(db, yandex_identity)
 
-        attach_identity_to_user(
-            db,
-            user=user,
-            provider="yandex",
-            provider_user_id=provider_user_id,
-            email=email,
-            username=username,
-            display_name=display_name,
-            avatar_url=avatar_url,
-        )
-        is_new_user = True
+    if not is_new_user:
+        # Preserve populated profile fields on existing accounts.
+        for field, value in {
+            "email": email,
+            "first_name": first_name,
+            "sex": sex,
+            "birth_date": birth_date,
+            "timezone": payload.timezone,
+        }.items():
+            if value and not getattr(user, field):
+                setattr(user, field, value)
 
-    user = apply_admin_bootstrap(db, user)
-    profile_completed = is_profile_completed(user)
-
-    return user, _issue_token_pair(db, user), is_new_user, profile_completed
+    return _finish_oauth_login(db, user, is_new_user)
 
 
 def refresh_tokens(db: Session, *, refresh_token: str) -> AuthTokenPair:
