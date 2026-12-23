@@ -21,23 +21,19 @@ import {
   ingredientDisplayName,
   mealDisplayPrediction,
   parseAnalyzeResponse,
-  type IngredientEntry,
   type MealCompositionState,
-  type MealNutrition,
 } from "../../utils/mealFlow";
+import {
+  addPhotoDraft,
+  listPhotoDrafts,
+  removePhotoDraft,
+  updatePhotoDraft,
+  type DraftMealData,
+  type PhotoMealDraft,
+  type ScheduledLocal,
+} from "../../utils/photoMealDrafts";
 
-type MealData = {
-  ingredients: Record<string, IngredientEntry>;
-  confidence: number | null;
-  nutrition: MealNutrition | null;
-  source_type: string;
-  telegram_file_id: string | null;
-  prediction: string | null;
-  prediction_translated?: string | null;
-  prediction_language?: string | null;
-  user_text?: string | null;
-  image_base64?: string | null;
-};
+type MealData = DraftMealData & { image_base64?: string | null };
 
 type UiState =
   | { kind: "menu" }
@@ -64,8 +60,6 @@ interface AddMealModalProps {
   mealLocalDate?: string | null;
 }
 
-type ScheduledLocal = { date: string; time: string };
-
 function formatLocalYmd(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -73,11 +67,25 @@ function formatLocalYmd(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function buildDefaultScheduled(dateYmd: string): ScheduledLocal {
-  const now = new Date();
+function buildDefaultScheduled(dateYmd: string, now = new Date()): ScheduledLocal {
   const h = String(now.getHours()).padStart(2, "0");
   const m = String(now.getMinutes()).padStart(2, "0");
   return { date: dateYmd, time: `${h}:${m}` };
+}
+
+function captureTimeInDiaryZone(now: Date, timezone: string | null | undefined): ScheduledLocal {
+  const options = {
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  } as const;
+  let formatter;
+  try {
+    formatter = new Intl.DateTimeFormat("en-GB", { ...options, timeZone: timezone || "UTC" });
+  } catch {
+    formatter = new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
+  }
+  const fields = Object.fromEntries(formatter.formatToParts(now).map(({ type, value }) => [type, value]));
+  return { date: `${fields.year}-${fields.month}-${fields.day}`, time: `${fields.hour}:${fields.minute}` };
 }
 
 function toMealLocalDatetime(scheduled: ScheduledLocal): string {
@@ -85,6 +93,7 @@ function toMealLocalDatetime(scheduled: ScheduledLocal): string {
 }
 
 function validateScheduled(scheduled: ScheduledLocal, tomorrowYmd: string): string | null {
+  if (!scheduled.date || !scheduled.time) return "Укажите дату и время приёма пищи.";
   const [y, mo, da] = scheduled.date.split("-").map(Number);
   const [hh, mm] = scheduled.time.split(":").map(Number);
   const chosen = new Date(y, mo - 1, da, hh, mm);
@@ -94,6 +103,28 @@ function validateScheduled(scheduled: ScheduledLocal, tomorrowYmd: string): stri
     return "Дата и время не могут быть позже завтрашнего дня.";
   }
   return null;
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    const detail = error.response?.data?.detail;
+    return typeof detail === "string" ? detail : fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
+function tokenBelongsToDraft(token: string, userId: number): boolean {
+  try {
+    const subject = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
+    return subject === String(userId);
+  } catch {
+    return false;
+  }
+}
+
+function withoutPhoto(meal: MealData): DraftMealData {
+  const { image_base64: _, ...data } = meal;
+  return data;
 }
 
 function MealScheduledTimeBlock({
@@ -190,6 +221,7 @@ function MealCorrectionStep({
   onBack,
   onAnalyze,
   isAnalyzing,
+  retryPending = false,
   placeholder = "Например: это цикорий, не кофе; заправка йогуртовая, не майонез",
 }: {
   imageBase64?: string | null;
@@ -198,6 +230,7 @@ function MealCorrectionStep({
   onBack: () => void;
   onAnalyze: () => void;
   isAnalyzing: boolean;
+  retryPending?: boolean;
   placeholder?: string;
 }) {
   return (
@@ -207,6 +240,7 @@ function MealCorrectionStep({
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        readOnly={retryPending}
         rows={5}
         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base outline-none ring-green-100 focus:border-green-600 focus:ring-2 sm:text-sm"
         placeholder={placeholder}
@@ -226,7 +260,7 @@ function MealCorrectionStep({
           disabled={!value.trim() || isAnalyzing}
           className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isAnalyzing ? "Анализирую…" : "Анализировать"}
+          {isAnalyzing ? "Анализирую…" : retryPending ? "Повторить анализ" : "Анализировать"}
         </button>
       </div>
     </div>
@@ -234,20 +268,24 @@ function MealCorrectionStep({
 }
 
 export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddMealModalProps) {
-  const { validateSession, getAccessToken } = useAuth();
+  const { user, validateSession, getAccessToken } = useAuth();
+  const userId = user?.id;
   const [ui, setUi] = useState<UiState>({ kind: "menu" });
   const [takeAdditiveOpen, setTakeAdditiveOpen] = useState(false);
   const [waterSaving, setWaterSaving] = useState(false);
   const [textDraft, setTextDraft] = useState("");
   const [textDescription, setTextDescription] = useState("");
   const [photoComment, setPhotoComment] = useState("");
+  const [drafts, setDrafts] = useState<PhotoMealDraft[]>([]);
+  const [draftListError, setDraftListError] = useState<string | null>(null);
+  const [activeDraft, setActiveDraft] = useState<PhotoMealDraft | null>(null);
   const [selectedImageBase64, setSelectedImageBase64] = useState<string | null>(null);
   const [correctionHistory, setCorrectionHistory] = useState<string[]>([]);
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [scheduled, setScheduled] = useState<ScheduledLocal | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const photoB64Ref = useRef<string | null>(null);
+  const photoAction = useRef(false);
 
   const reset = useCallback(() => {
     setUi({ kind: "menu" });
@@ -257,8 +295,9 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     setSelectedImageBase64(null);
     setCorrectionHistory([]);
     setInlineError(null);
-    photoB64Ref.current = null;
-  }, []);
+    setActiveDraft(null);
+    setScheduled(mealLocalDate ? buildDefaultScheduled(mealLocalDate) : null);
+  }, [mealLocalDate]);
 
   const updateConfirmMealData = useCallback((updater: (mealData: MealData) => MealData) => {
     setUi((prev) => {
@@ -278,13 +317,26 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       reset();
       setTakeAdditiveOpen(false);
       setWaterSaving(false);
-      if (mealLocalDate) {
-        setScheduled(buildDefaultScheduled(mealLocalDate));
-      } else {
-        setScheduled(null);
-      }
     }
-  }, [open, reset, mealLocalDate]);
+  }, [open, reset, userId]);
+
+  useEffect(() => {
+    if (!open || ui.kind !== "menu") return;
+    let cancelled = false;
+    setDrafts([]);
+    setDraftListError(null);
+    if (userId !== undefined) {
+      void listPhotoDrafts(userId).then(
+        (saved) => { if (!cancelled) setDrafts(saved); },
+        () => { if (!cancelled) setDraftListError("Не удалось открыть локальные черновики."); },
+      );
+    }
+    return () => { cancelled = true; };
+  }, [open, ui.kind, userId]);
+
+  const closeModal = useCallback(() => {
+    if (!photoAction.current) onClose();
+  }, [onClose]);
 
   const scheduleBlock =
     scheduled != null ? (
@@ -298,121 +350,88 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") closeModal();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, closeModal]);
 
-  const runAnalyzeImage = async () => {
-    if (!selectedImageBase64) return;
-    setInlineError(null);
-    setUi({ kind: "busy", message: "Анализирую фото…" });
-    try {
-      const sessionOk = await validateSession();
-      const token = getAccessToken();
-      if (!sessionOk || !token) {
-        setUi({ kind: "error", message: "Сессия истекла. Войдите снова." });
-        return;
-      }
-      photoB64Ref.current = selectedImageBase64;
-      const raw = await analyzeMealImageBase64(token, selectedImageBase64, {
-        comment: photoComment.trim() || null,
-      });
-      const parsed = parseAnalyzeResponse(raw);
-      if (parsed.status !== "success") {
-        setUi({ kind: "photo_preview" });
-        setInlineError(parsed.error || "Не удалось разобрать еду на фото. Попробуйте ещё раз или добавьте комментарий.");
-        return;
-      }
-      const { ingredients, confidence, nutrition, prediction, prediction_translated, prediction_language } =
-        parsed;
-      setUi({
-        kind: "recognition",
-        mealData: {
-          ingredients,
-          confidence,
-          nutrition,
-          source_type: "photo",
-          telegram_file_id: null,
-          prediction,
-          prediction_translated,
-          prediction_language,
-          user_text: photoComment.trim() || null,
-          image_base64: selectedImageBase64,
-        },
-      });
-    } catch (err) {
-      setUi({ kind: "photo_preview" });
-      const message = axios.isAxiosError(err) ? String(err.response?.data?.detail ?? err.message) : "Ошибка сети.";
-      setInlineError(message);
+  const accessTokenForDraft = async (draft: PhotoMealDraft): Promise<string> => {
+    const ok = await validateSession();
+    const token = getAccessToken();
+    if (!ok || !token || !tokenBelongsToDraft(token, draft.userId)) {
+      throw new Error("Войдите в аккаунт, в котором сохранён этот черновик.");
     }
+    return token;
   };
 
-  const runAnalyzePhotoCorrection = async (previousMealData: MealData, correction: string) => {
-    const trimmed = correction.trim();
-    if (!selectedImageBase64 || !trimmed) return;
-    const nextHistory = [...correctionHistory, trimmed];
+  const runPhotoAnalysis = async (correction?: string) => {
+    if (!activeDraft || !selectedImageBase64 || !scheduled || photoAction.current) return;
+    const scheduleError = validateScheduled(scheduled, tomorrowYmd);
+    if (scheduleError) {
+      setInlineError(scheduleError);
+      return;
+    }
+    const originalUi = ui;
+    let draft = activeDraft;
+    const pending = draft.pendingAnalysis ?? { correction: correction?.trim() || undefined };
+    const previous = draft.result;
+    if (pending.correction && !previous) return;
+    const nextHistory = pending.correction ? [...draft.corrections, pending.correction] : draft.corrections;
+
+    photoAction.current = true;
     setInlineError(null);
-    setUi({ kind: "busy", message: "Учитываю коррекцию…" });
+    setUi({ kind: "busy", message: pending.correction ? "Учитываю коррекцию…" : "Анализирую фото…" });
     try {
-      const sessionOk = await validateSession();
-      const token = getAccessToken();
-      if (!sessionOk || !token) {
-        setUi({ kind: "error", message: "Сессия истекла. Войдите снова." });
-        return;
+      if (!draft.pendingAnalysis) {
+        draft = await updatePhotoDraft(draft, { scheduled, comment: photoComment.trim(), pendingAnalysis: pending });
+        setActiveDraft(draft);
       }
-      const raw = await analyzeMealImageWithText(
-        token,
-        selectedImageBase64,
-        trimmed,
-        previousMealData.ingredients,
-        previousMealData.prediction,
-        photoComment.trim() || null,
-        nextHistory,
-      );
+
+      const token = await accessTokenForDraft(draft);
+      const raw = pending.correction
+        ? await analyzeMealImageWithText(
+            token, selectedImageBase64, pending.correction, previous?.ingredients, previous?.prediction,
+            draft.comment || null, nextHistory, draft.id,
+          )
+        : await analyzeMealImageBase64(token, selectedImageBase64, {
+            comment: draft.comment || null,
+            photo_draft_id: draft.id,
+          });
       const parsed = parseAnalyzeResponse(raw);
       if (parsed.status !== "success") {
-        setUi({
-          kind: "text",
-          mode: "after_photo",
-          hint: parsed.error || "Не удалось учесть коррекцию. Попробуйте сформулировать иначе.",
-          previousMealData,
-        });
+        setActiveDraft(await updatePhotoDraft(draft, { pendingAnalysis: undefined }));
+        setUi(originalUi);
+        setInlineError(parsed.error || "Не удалось разобрать фото. Попробуйте ещё раз.");
         return;
       }
-      const { ingredients, confidence, nutrition, prediction, prediction_translated, prediction_language } =
-        parsed;
-      setCorrectionHistory(nextHistory);
+
+      const result: DraftMealData = {
+        ingredients: parsed.ingredients,
+        confidence: parsed.confidence,
+        nutrition: parsed.nutrition,
+        source_type: "photo",
+        telegram_file_id: null,
+        prediction: parsed.prediction,
+        prediction_translated: parsed.prediction_translated,
+        prediction_language: parsed.prediction_language,
+        user_text: [draft.comment, ...nextHistory].filter(Boolean).join("\n") || null,
+      };
+      const saved = await updatePhotoDraft(draft, {
+        result, corrections: nextHistory, pendingAnalysis: undefined,
+      });
+      setActiveDraft(saved);
       setTextDraft("");
-      setUi({
-        kind: "recognition",
-        mealData: {
-          ingredients,
-          confidence,
-          nutrition,
-          source_type: "photo",
-          telegram_file_id: null,
-          prediction,
-          prediction_translated,
-          prediction_language,
-          user_text: [photoComment.trim(), ...nextHistory].filter(Boolean).join("\n"),
-          image_base64: selectedImageBase64,
-        },
-      });
-    } catch (err) {
-      setUi({
-        kind: "text",
-        mode: "after_photo",
-        hint: axios.isAxiosError(err)
-          ? String(err.response?.data?.detail ?? err.message)
-          : "Не удалось учесть коррекцию. Попробуйте ещё раз.",
-        previousMealData,
-      });
+      setUi({ kind: "recognition", mealData: { ...result, image_base64: selectedImageBase64 } });
+    } catch (error) {
+      setUi(originalUi);
+      setInlineError(errorMessage(error, "Не удалось завершить анализ. Фото сохранено в черновике."));
+    } finally {
+      photoAction.current = false;
     }
   };
 
-  const runAnalyzeText = async (text: string, mode: "standalone" | "after_photo") => {
+  const runAnalyzeText = async (text: string) => {
     const trimmed = text.trim();
     const previousMealData = ui.kind === "text" ? ui.previousMealData : null;
     setInlineError(null);
@@ -422,7 +441,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     }
     setUi({
       kind: "busy",
-      message: mode === "after_photo" ? "Анализирую фото и описание…" : "Анализирую описание…",
+      message: "Анализирую описание…",
     });
     try {
       const sessionOk = await validateSession();
@@ -431,34 +450,23 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         setUi({ kind: "error", message: "Сессия истекла. Войдите снова." });
         return;
       }
-      const raw =
-        mode === "after_photo" && photoB64Ref.current
-          ? await analyzeMealImageWithText(
-              token,
-              photoB64Ref.current,
-              trimmed,
-              previousMealData?.ingredients ?? null,
-              previousMealData?.prediction ?? null,
-              photoComment.trim() || null,
-              previousMealData ? [...correctionHistory, trimmed] : correctionHistory,
-            )
-          : await analyzeMealText(
-              token,
-              previousMealData ? textDescription : trimmed,
-              previousMealData
-                ? {
-                    previous_ingredients: previousMealData.ingredients,
-                    previous_prediction: previousMealData.prediction,
-                    correction: trimmed,
-                    correction_history: [...correctionHistory, trimmed],
-                  }
-                : {},
-            );
+      const raw = await analyzeMealText(
+        token,
+        previousMealData ? textDescription : trimmed,
+        previousMealData
+          ? {
+              previous_ingredients: previousMealData.ingredients,
+              previous_prediction: previousMealData.prediction,
+              correction: trimmed,
+              correction_history: [...correctionHistory, trimmed],
+            }
+          : {},
+      );
       const parsed = parseAnalyzeResponse(raw);
       if (parsed.status !== "success") {
         setUi({
           kind: "text",
-          mode,
+          mode: "standalone",
           hint: parsed.error || "Ошибка анализа текста.",
           previousMealData,
         });
@@ -466,7 +474,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       }
       const { ingredients, confidence, nutrition, prediction, prediction_translated, prediction_language } =
         parsed;
-      if (!previousMealData && mode === "standalone") {
+      if (!previousMealData) {
         setTextDescription(trimmed);
       }
       if (previousMealData) {
@@ -476,81 +484,148 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         ingredients,
         confidence,
         nutrition,
-        source_type: mode === "after_photo" ? "photo_text" : "text",
+        source_type: "text",
         telegram_file_id: null,
         prediction,
         prediction_translated,
         prediction_language,
         user_text: trimmed,
-        ...(mode === "after_photo" && photoB64Ref.current
-          ? { image_base64: photoB64Ref.current }
-          : {}),
       };
       setTextDraft("");
       setUi({ kind: "recognition", mealData });
     } catch (err) {
       setUi({
         kind: "text",
-        mode,
+        mode: "standalone",
         hint: axios.isAxiosError(err) ? String(err.response?.data?.detail ?? err.message) : "Ошибка сети.",
         previousMealData,
       });
     }
   };
 
-  const onImageSelected = (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    if (!f) return;
-    void (async () => {
-      try {
-        const b64 = await fileToBase64(f);
-        setSelectedImageBase64(b64);
-        photoB64Ref.current = b64;
-        setPhotoComment("");
-        setTextDraft("");
-        setCorrectionHistory([]);
-        setUi({ kind: "photo_preview" });
-      } catch {
-        setUi({ kind: "error", message: "Не удалось прочитать файл." });
-      }
-    })();
+  const restoreDraft = async (draft: PhotoMealDraft) => {
+    const base64 = await fileToBase64(draft.image);
+    setActiveDraft(draft);
+    setSelectedImageBase64(base64);
+    setPhotoComment(draft.comment);
+    setScheduled(draft.scheduled);
+    setTextDraft(draft.pendingAnalysis?.correction ?? "");
+    setInlineError(null);
+    if (!draft.result) {
+      setUi({ kind: "photo_preview" });
+      return;
+    }
+    const mealData = { ...draft.result, image_base64: base64 };
+    if (draft.pendingSave) {
+      setUi({ kind: "confirm", mealData });
+    } else if (draft.pendingAnalysis?.correction) {
+      setUi({ kind: "text", mode: "after_photo", previousMealData: mealData });
+    } else {
+      setUi({ kind: "recognition", mealData });
+    }
+  };
+
+  const openDraft = async (draft: PhotoMealDraft) => {
+    if (photoAction.current) return;
+    photoAction.current = true;
+    setUi({ kind: "busy", message: "Открываю черновик…" });
+    try {
+      await restoreDraft(draft);
+    } catch {
+      setUi({ kind: "error", message: "Не удалось прочитать фото из черновика." });
+    } finally {
+      photoAction.current = false;
+    }
+  };
+
+  const onImageSelected = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || userId === undefined || photoAction.current) return;
+    const now = new Date();
+    photoAction.current = true;
+    setUi({ kind: "busy", message: "Сохраняю фото на устройстве…" });
+    try {
+      const draft = await addPhotoDraft({
+        id: crypto.randomUUID(),
+        userId,
+        image: file,
+        capturedAt: now.getTime(),
+        scheduled: scheduled ?? captureTimeInDiaryZone(now, user?.timezone),
+        comment: "",
+        corrections: [],
+        revision: 0,
+      });
+      await restoreDraft(draft);
+    } catch {
+      setUi({ kind: "error", message: "Не удалось открыть локальный черновик. Проверьте доступное место и попробуйте снова." });
+    } finally {
+      photoAction.current = false;
+    }
+  };
+
+  const discardDraft = async (draft: PhotoMealDraft) => {
+    try {
+      await removePhotoDraft(draft);
+      setDrafts((rows) => rows.filter((row) => row.id !== draft.id));
+    } catch (error) {
+      setDraftListError(errorMessage(error, "Не удалось удалить черновик."));
+    }
   };
 
   const confirmSave = async () => {
-    if (ui.kind !== "confirm") return;
-    if (scheduled) {
-      const err = validateScheduled(scheduled, tomorrowYmd);
-      if (err) {
-        setUi({ kind: "error", message: err });
-        return;
-      }
+    if (ui.kind !== "confirm" || photoAction.current) return;
+    let draft = activeDraft;
+    const mealData = ui.mealData;
+    const selectedTime = draft?.pendingSave ? draft.scheduled : scheduled;
+    const scheduleError = selectedTime ? validateScheduled(selectedTime, tomorrowYmd) : null;
+    if (scheduleError && !draft?.pendingSave) {
+      setInlineError(scheduleError);
+      return;
     }
+
+    photoAction.current = true;
+    setInlineError(null);
     setUi({ kind: "busy", message: "Сохраняю в дневник…" });
     try {
-      const ok = await validateSession();
-      if (!ok) throw new Error("Сессия истекла.");
-      const token = getAccessToken();
-      if (!token) throw new Error("Нет авторизации.");
+      if (draft && !draft.pendingSave) {
+        draft = await updatePhotoDraft(draft, {
+          scheduled: selectedTime ?? draft.scheduled,
+          result: withoutPhoto(mealData),
+          pendingSave: true,
+        });
+        setActiveDraft(draft);
+      }
+      let token;
+      if (draft) {
+        token = await accessTokenForDraft(draft);
+      } else {
+        const ok = await validateSession();
+        token = getAccessToken();
+        if (!ok || !token) throw new Error("Сессия истекла.");
+      }
+      const result = draft?.result ?? mealData;
       await saveMyMealToDiary(token, {
-        ingredients: ui.mealData.ingredients,
-        source_type: ui.mealData.source_type,
-        telegram_file_id: ui.mealData.telegram_file_id,
-        prediction: ui.mealData.prediction,
-        prediction_translated: ui.mealData.prediction_translated ?? null,
-        prediction_language: ui.mealData.prediction_language ?? null,
-        user_text: ui.mealData.user_text ?? undefined,
-        image_base64: ui.mealData.image_base64 ?? undefined,
-        meal_local_datetime: scheduled ? toMealLocalDatetime(scheduled) : undefined,
+        ingredients: result.ingredients,
+        source_type: result.source_type,
+        telegram_file_id: result.telegram_file_id,
+        prediction: result.prediction,
+        prediction_translated: result.prediction_translated ?? null,
+        prediction_language: result.prediction_language ?? null,
+        user_text: result.user_text ?? undefined,
+        image_base64: mealData.image_base64 ?? undefined,
+        photo_draft_id: draft?.id,
+        meal_local_datetime: selectedTime ? toMealLocalDatetime(selectedTime) : undefined,
       });
+      if (draft) await removePhotoDraft(draft);
+      reset();
       onMealSaved?.();
-      setUi({ kind: "menu" });
       onClose();
-    } catch (err) {
-      setUi({
-        kind: "error",
-        message: err instanceof Error ? err.message : "Не удалось сохранить.",
-      });
+    } catch (error) {
+      setUi({ kind: "confirm", mealData });
+      setInlineError(errorMessage(error, "Не удалось сохранить. Попробуйте ещё раз."));
+    } finally {
+      photoAction.current = false;
     }
   };
 
@@ -564,7 +639,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-4 sm:items-center"
       role="presentation"
       onMouseDown={(ev) => {
-        if (ev.target === ev.currentTarget) onClose();
+        if (ev.target === ev.currentTarget) closeModal();
       }}
     >
       <div
@@ -580,7 +655,8 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={closeModal}
+            disabled={ui.kind === "busy" && photoAction.current}
             className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
             aria-label="Закрыть"
           >
@@ -592,6 +668,25 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
           {ui.kind === "menu" ? (
             <div className="space-y-4">
               {scheduleBlock}
+              {draftListError ? <p role="alert" className="text-sm text-red-800">{draftListError}</p> : null}
+              {drafts.length > 0 ? (
+                <section className="space-y-2 rounded-xl border border-slate-200 p-3" aria-label="Черновики фото">
+                  <h3 className="text-sm font-semibold">Черновики фото</h3>
+                  {drafts.map((draft) => (
+                    <div key={draft.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <span>{draft.scheduled.date.split("-").reverse().join(".")} · {draft.scheduled.time}</span>
+                      <div className="flex items-center gap-3">
+                        <button type="button" className="font-semibold text-green-700" onClick={() => void openDraft(draft)}>
+                          Продолжить
+                        </button>
+                        <button type="button" className="text-slate-600" onClick={() => void discardDraft(draft)}>
+                          Удалить
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </section>
+              ) : null}
               <p className="text-center text-sm text-slate-600">
                 Сфотографируйте еду, загрузите снимок или опишите блюдо текстом
               </p>
@@ -620,7 +715,6 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                   setTextDescription("");
                   setCorrectionHistory([]);
                   setInlineError(null);
-                  photoB64Ref.current = null;
                   setUi({ kind: "text", mode: "standalone" });
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
@@ -673,14 +767,14 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 accept="image/jpeg,image/png,image/webp,image/*"
                 capture="environment"
                 className="sr-only"
-                onChange={onImageSelected}
+                onChange={(event) => void onImageSelected(event)}
               />
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/*"
                 className="sr-only"
-                onChange={onImageSelected}
+                onChange={(event) => void onImageSelected(event)}
               />
             </div>
           ) : null}
@@ -689,6 +783,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
             <div className="space-y-4">
               {scheduleBlock}
               <MealPhotoPreview imageBase64={selectedImageBase64} />
+              <p className="text-sm text-slate-600">Фото сохранено на устройстве.</p>
               {inlineError ? (
                 <p className="rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{inlineError}</p>
               ) : null}
@@ -696,6 +791,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               <textarea
                 value={photoComment}
                 onChange={(e) => setPhotoComment(e.target.value)}
+                readOnly={Boolean(activeDraft?.pendingAnalysis)}
                 rows={4}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base outline-none ring-green-100 focus:border-green-600 focus:ring-2 sm:text-sm"
                 placeholder="Например: это цикорий, не кофе; салат с йогуртовой заправкой; мясо без масла"
@@ -710,11 +806,11 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 </button>
                 <button
                   type="button"
-                  onClick={() => void runAnalyzeImage()}
+                  onClick={() => void runPhotoAnalysis()}
                   disabled={!selectedImageBase64}
                   className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Анализировать
+                  {activeDraft?.pendingAnalysis ? "Повторить анализ" : "Анализировать"}
                 </button>
               </div>
             </div>
@@ -760,20 +856,25 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                   value={textDraft}
                   onChange={setTextDraft}
                   isAnalyzing={false}
+                  retryPending={Boolean(activeDraft?.pendingAnalysis?.correction)}
                   placeholder={
                     ui.mode === "after_photo"
                       ? "Что исправить в распознавании фото?\nНапример: это цикорий, не кофе; заправка йогуртовая, не майонез"
                       : undefined
                   }
                   onBack={() => {
+                    if (activeDraft?.pendingAnalysis) {
+                      reset();
+                      return;
+                    }
                     setInlineError(null);
                     setTextDraft("");
                     setUi({ kind: "recognition", mealData: ui.previousMealData as MealData });
                   }}
                   onAnalyze={() =>
                     ui.mode === "after_photo" && ui.previousMealData
-                      ? void runAnalyzePhotoCorrection(ui.previousMealData, textDraft)
-                      : void runAnalyzeText(textDraft, ui.mode)
+                      ? void runPhotoAnalysis(textDraft)
+                      : void runAnalyzeText(textDraft)
                   }
                 />
               ) : (
@@ -789,7 +890,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <button
                       type="button"
-                      onClick={() => void runAnalyzeText(textDraft, ui.mode)}
+                      onClick={() => void runAnalyzeText(textDraft)}
                       disabled={!textDraft.trim()}
                       className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -808,9 +909,25 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
             </div>
           ) : null}
 
-          {ui.kind === "confirm" ? (
+          {ui.kind === "confirm" && activeDraft?.pendingSave ? (
+            <div className="space-y-4">
+              <MealPhotoPreview imageBase64={selectedImageBase64} />
+              <p className="text-sm text-slate-600">Запись за {activeDraft.scheduled.date} в {activeDraft.scheduled.time}.</p>
+              {inlineError ? <p role="alert" className="text-sm text-red-800">{inlineError}</p> : null}
+              <button
+                type="button"
+                onClick={() => void confirmSave()}
+                className="w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700"
+              >
+                Повторить запись в дневник
+              </button>
+            </div>
+          ) : null}
+
+          {ui.kind === "confirm" && !activeDraft?.pendingSave ? (
             <div className="space-y-4">
               {scheduleBlock}
+              {inlineError ? <p role="alert" className="text-sm text-red-800">{inlineError}</p> : null}
             <MealCompositionForm
               mealData={{
                 ingredients: ui.mealData.ingredients,
@@ -833,6 +950,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               }
               savePrompt="Записать прием пищи в дневник?"
               primaryLabel="Да, записать"
+              primaryDisabled={!Object.keys(ui.mealData.ingredients).length}
               secondaryLabel="Отмена"
               onPrimary={() => void confirmSave()}
               onSecondary={() => {

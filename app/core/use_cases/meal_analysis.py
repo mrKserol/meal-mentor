@@ -7,6 +7,7 @@ import base64
 import logging
 from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -400,6 +401,7 @@ def resolve_meal_photo_urls_for_save(
     image_base64: str | None,
     meal_photo_large: str | None,
     meal_photo_thumb: str | None,
+    photo_id: UUID | None = None,
 ) -> tuple[str | None, str | None]:
     """Decode optional base64; save originals if no explicit URLs provided."""
     lg = meal_photo_large
@@ -408,7 +410,7 @@ def resolve_meal_photo_urls_for_save(
         image_bytes = decode_optional_image_b64(image_base64)
         if image_bytes:
             try:
-                saved = save_meal_photo_pair(image_bytes, user_id=user_id)
+                saved = save_meal_photo_pair(image_bytes, user_id=user_id, photo_id=photo_id)
                 lg = saved.get("meal_photo_large")
                 th = saved.get("meal_photo_thumb")
             except Exception as e:

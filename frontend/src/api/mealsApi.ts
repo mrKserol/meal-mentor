@@ -10,6 +10,7 @@ if (!API_URL) {
 }
 
 type MealAnalyzeContext = {
+  photo_draft_id?: string;
   comment?: string | null;
   previous_ingredients?: Record<string, IngredientEntry> | null;
   previous_prediction?: string | null;
@@ -33,7 +34,7 @@ export async function analyzeMealImageBase64(
 export async function analyzeMealText(
   accessToken: string,
   text: string,
-  context: Omit<MealAnalyzeContext, "comment"> = {},
+  context: Omit<MealAnalyzeContext, "comment" | "photo_draft_id"> = {},
 ): Promise<Record<string, unknown>> {
   const { data } = await authClient.post<Record<string, unknown>>(
     "/users/me/meals/analyze-text",
@@ -51,6 +52,7 @@ export async function analyzeMealImageWithText(
   previous_prediction?: string | null,
   comment?: string | null,
   correction_history?: string[],
+  photo_draft_id?: string,
 ): Promise<Record<string, unknown>> {
   const { data } = await authClient.post<Record<string, unknown>>(
     "/users/me/meals/analyze-image-text",
@@ -61,6 +63,7 @@ export async function analyzeMealImageWithText(
       previous_prediction,
       comment,
       correction_history,
+      photo_draft_id,
     },
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
@@ -106,6 +109,7 @@ export async function saveMyMealToDiary(
   payload: {
     ingredients: Record<string, IngredientEntry>;
     source_type: string;
+    photo_draft_id?: string;
     telegram_file_id?: string | null;
     prediction?: string | null;
     prediction_translated?: string | null;

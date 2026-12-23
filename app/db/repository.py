@@ -99,9 +99,10 @@ def create_meal(
     meal_photo_large: Optional[str] = None,
     meal_photo_thumb: Optional[str] = None,
     items: Optional[list[dict[str, Any]]] = None,
+    commit: bool = True,
 ) -> Meal:
     """
-    Create Meal and nested MealItem + MealItemNutrition in one commit.
+    Create Meal and nested MealItem + MealItemNutrition in one transaction.
 
     nutrition dict may include any keys from MEAL_ITEM_NUTRITION_KEYS.
     """
@@ -146,8 +147,9 @@ def create_meal(
         if payload:
             db.add(MealItemNutrition(meal_item_id=item.id, **payload))
 
-    db.commit()
-    db.refresh(meal)
+    if commit:
+        db.commit()
+        db.refresh(meal)
     return meal
 
 

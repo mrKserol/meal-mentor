@@ -109,6 +109,8 @@ def increment_many_usage(
     increments: list[tuple[str, str]],
     timezone: str | None = None,
     amount: int = 1,
+    *,
+    commit: bool = True,
 ) -> None:
     """
     Атомарно увеличивает несколько usage-счётчиков пользователя.
@@ -120,7 +122,7 @@ def increment_many_usage(
         ("daily_ai_requests_limit", "daily"),
     ]
 
-    Все изменения коммитятся одним db.commit(). При ошибке — rollback.
+    По умолчанию изменения коммитятся вместе. При commit=False коммит делает вызывающий код.
 
     Будущий ИИ-чат должен использовать эту же функцию, например:
     increment_many_usage(
@@ -144,7 +146,8 @@ def increment_many_usage(
                 timezone=timezone,
                 commit=False,
             )
-        db.commit()
+        if commit:
+            db.commit()
     except Exception:
         db.rollback()
         raise
@@ -247,7 +250,7 @@ def check_photo_recognition_limits(db: Session, user: User) -> None:
     check_daily_ai_request_limit(db, user)
 
 
-def record_photo_recognition_usage(db: Session, user: User) -> None:
+def record_photo_recognition_usage(db: Session, user: User, *, commit: bool = True) -> None:
     increment_many_usage(
         db=db,
         user_id=user.id,
@@ -257,6 +260,7 @@ def record_photo_recognition_usage(db: Session, user: User) -> None:
             ("daily_ai_requests_limit", "daily"),
         ],
         timezone=user.timezone,
+        commit=commit,
     )
 
 

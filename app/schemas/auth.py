@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -159,6 +160,7 @@ class WebMealSaveRequest(BaseModel):
     """Сохранение приёма пищи для текущего веб-пользователя (JWT), без telegram_id."""
 
     ingredients: dict[str, Any]
+    photo_draft_id: UUID | None = None
     source_type: str = "photo"
     telegram_file_id: str | None = None
     prediction: str | None = None

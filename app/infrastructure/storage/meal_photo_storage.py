@@ -32,6 +32,7 @@ def save_meal_photo_pair(
     *,
     user_id: int,
     thumb_size: tuple[int, int] = (320, 320),
+    photo_id: uuid.UUID | None = None,
 ) -> dict[str, str]:
     """
     Save large JPEG and thumbnail. Returns DB web paths:
@@ -48,7 +49,7 @@ def save_meal_photo_pair(
     original_dir.mkdir(parents=True, exist_ok=True)
     thumb_dir.mkdir(parents=True, exist_ok=True)
 
-    file_id = uuid.uuid4().hex
+    file_id = (photo_id or uuid.uuid4()).hex
     original_filename = f"{file_id}.jpg"
     thumb_filename = f"{file_id}_thumb.jpg"
     original_path = original_dir / original_filename

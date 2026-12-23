@@ -1,6 +1,7 @@
 import base64
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel
@@ -41,6 +42,7 @@ from app.services.user_timezone import meal_datetime_for_local_date_at_current_t
 from app.schemas.additives import DayNutritionTotals
 from app.services.additive_totals import day_additive_totals_response, sum_additive_intakes_for_local_date
 from app.services.web_meals_day import build_web_meal_day_row
+from app.services.web_meal_photo_retry import photo_analysis_key, run_photo_draft_operation
 from app.core.use_cases.meal_analysis import (
     analyze_meal_from_image_and_text,
     analyze_meal_from_image_base64,
@@ -90,6 +92,7 @@ _MAX_LABEL_IMAGE_BYTES = 15 * 1024 * 1024
 
 class WebAnalyzeImageBody(BaseModel):
     image_base64: str
+    photo_draft_id: UUID | None = None
     comment: str | None = None
     previous_ingredients: dict[str, Any] | None = None
     previous_prediction: str | None = None
@@ -107,6 +110,7 @@ class WebAnalyzeTextBody(BaseModel):
 
 class WebAnalyzeImageTextBody(BaseModel):
     image_base64: str
+    photo_draft_id: UUID | None = None
     text: str
     comment: str | None = None
     previous_ingredients: dict[str, Any] | None = None
@@ -127,27 +131,31 @@ def analyze_my_meal_image(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid base64: {e}") from e
 
-    check_photo_recognition_limits(db, current_user)
-    correction = (body.correction or "").strip()
-    if correction:
-        result = analyze_meal_from_image_and_text(
-            body.image_base64,
-            correction,
-            previous_ingredients=body.previous_ingredients,
-            previous_prediction=body.previous_prediction,
-            initial_comment=body.comment,
-            correction_history=body.correction_history,
-        )
-    else:
-        result = analyze_meal_from_image_base64(
-            body.image_base64,
-            user_comment=body.comment,
-        )
-    payload = result.to_api_dict()
-    if payload.get("status") == "success":
-        record_photo_recognition_usage(db, current_user)
-        payload.setdefault("prediction_language", current_user.language or "ru")
-    return payload
+    def perform():
+        check_photo_recognition_limits(db, current_user)
+        correction = (body.correction or "").strip()
+        if correction:
+            result = analyze_meal_from_image_and_text(
+                body.image_base64,
+                correction,
+                previous_ingredients=body.previous_ingredients,
+                previous_prediction=body.previous_prediction,
+                initial_comment=body.comment,
+                correction_history=body.correction_history,
+            )
+        else:
+            result = analyze_meal_from_image_base64(
+                body.image_base64,
+                user_comment=body.comment,
+            )
+        payload = result.to_api_dict()
+        if payload.get("status") == "success":
+            record_photo_recognition_usage(db, current_user, commit=False)
+            payload.setdefault("prediction_language", current_user.language or "ru")
+        return payload
+
+    key = photo_analysis_key("image", body, body.photo_draft_id)
+    return run_photo_draft_operation(db, current_user.id, body.photo_draft_id, key, perform)
 
 
 @router.post("/me/meals/analyze-text")
@@ -190,20 +198,24 @@ def analyze_my_meal_image_text(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid base64: {e}") from e
 
-    check_photo_recognition_limits(db, current_user)
-    result = analyze_meal_from_image_and_text(
-        body.image_base64,
-        body.text.strip(),
-        previous_ingredients=body.previous_ingredients,
-        previous_prediction=body.previous_prediction,
-        initial_comment=body.comment,
-        correction_history=body.correction_history,
-    )
-    payload = result.to_api_dict()
-    if payload.get("status") == "success":
-        record_photo_recognition_usage(db, current_user)
-        payload.setdefault("prediction_language", current_user.language or "ru")
-    return payload
+    def perform():
+        check_photo_recognition_limits(db, current_user)
+        result = analyze_meal_from_image_and_text(
+            body.image_base64,
+            body.text.strip(),
+            previous_ingredients=body.previous_ingredients,
+            previous_prediction=body.previous_prediction,
+            initial_comment=body.comment,
+            correction_history=body.correction_history,
+        )
+        payload = result.to_api_dict()
+        if payload.get("status") == "success":
+            record_photo_recognition_usage(db, current_user, commit=False)
+            payload.setdefault("prediction_language", current_user.language or "ru")
+        return payload
+
+    key = photo_analysis_key("image_text", body, body.photo_draft_id)
+    return run_photo_draft_operation(db, current_user.id, body.photo_draft_id, key, perform)
 
 
 @router.post("/me/ingredients/resolve", response_model=FoodNameResolveResponse)
@@ -281,41 +293,49 @@ def save_my_meal(
     db: Session = Depends(get_db),
 ):
     """Запись приёма в дневник для пользователя из JWT (как /meals/save по telegram_id)."""
-    ingredients: dict[str, Any] = body.ingredients or {}
-    if not ingredients:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="ingredients required")
-    items = build_meal_item_specs_from_ingredients(ingredients)
-    lg, th = resolve_meal_photo_urls_for_save(
-        current_user.id,
-        image_base64=body.image_base64,
-        meal_photo_large=body.meal_photo_large,
-        meal_photo_thumb=body.meal_photo_thumb,
-    )
-    meal_dt = datetime.utcnow()
-    if body.meal_local_datetime:
-        try:
-            meal_dt = parse_meal_local_datetime_iso(current_user, body.meal_local_datetime)
-        except ValueError as e:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    elif body.meal_local_date is not None:
-        meal_dt = meal_datetime_for_local_date_at_current_time(current_user, body.meal_local_date)
+    def perform():
+        ingredients: dict[str, Any] = body.ingredients or {}
+        if not ingredients:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="ingredients required")
+        items = build_meal_item_specs_from_ingredients(ingredients)
+        meal_dt = datetime.utcnow()
+        if body.meal_local_datetime:
+            try:
+                meal_dt = parse_meal_local_datetime_iso(current_user, body.meal_local_datetime)
+            except ValueError as e:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+        elif body.meal_local_date is not None:
+            meal_dt = meal_datetime_for_local_date_at_current_time(current_user, body.meal_local_date)
 
-    pred_lang = body.prediction_language or current_user.language or "ru"
-    create_meal(
-        db,
-        current_user.id,
-        source_type=body.source_type or "photo",
-        telegram_file_id=body.telegram_file_id,
-        prediction=body.prediction,
-        prediction_translated=body.prediction_translated,
-        prediction_language=pred_lang,
-        user_text=body.user_text,
-        meal_photo_large=lg,
-        meal_photo_thumb=th,
-        items=items,
-        meal_datetime=meal_dt,
-    )
-    return WebMealSaveResponse(status="success")
+        lg, th = resolve_meal_photo_urls_for_save(
+            current_user.id,
+            image_base64=body.image_base64,
+            meal_photo_large=body.meal_photo_large,
+            meal_photo_thumb=body.meal_photo_thumb,
+            photo_id=body.photo_draft_id,
+        )
+        if body.photo_draft_id and body.image_base64 and not (lg and th):
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Не удалось сохранить фото. Попробуйте ещё раз.")
+
+        pred_lang = body.prediction_language or current_user.language or "ru"
+        create_meal(
+            db,
+            current_user.id,
+            source_type=body.source_type or "photo",
+            telegram_file_id=body.telegram_file_id,
+            prediction=body.prediction,
+            prediction_translated=body.prediction_translated,
+            prediction_language=pred_lang,
+            user_text=body.user_text,
+            meal_photo_large=lg,
+            meal_photo_thumb=th,
+            items=items,
+            meal_datetime=meal_dt,
+            commit=False,
+        )
+        return {"status": "success"}
+
+    return run_photo_draft_operation(db, current_user.id, body.photo_draft_id, "save", perform)
 
 
 @router.get("/me", response_model=UserMeResponse)

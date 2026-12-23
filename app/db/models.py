@@ -314,6 +314,15 @@ class Meal(Base):
     )
 
 
+class WebMealPhotoOperation(Base):
+    __tablename__ = "web_meal_photo_operations"
+
+    user_id = Column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    draft_id = Column(String(36), primary_key=True)
+    operation = Column(String(80), primary_key=True)
+    response = Column(JSON, nullable=False)
+
+
 class MealItem(Base):
     __tablename__ = "meal_items"
 
