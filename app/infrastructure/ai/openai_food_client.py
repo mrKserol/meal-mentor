@@ -1,9 +1,10 @@
 import json
+from functools import cached_property
 from typing import Any
 
-from app.core.config import OPENAI_API_KEY, OPENAI_MODEL, OPENAI_PHOTO_MODEL
+from app.core.config import OPENAI_API_KEY, OPENAI_MODEL, OPENAI_PHOTO_MODEL, TIMEWEB_AI_TOKEN
 from app.core.prompts import PHOTO_PROMPT, TEXT_PROMPT
-from app.infrastructure.ai.openai_client import create_openai_client
+from app.infrastructure.ai.openai_client import create_openai_client, create_timeweb_ai_client
 
 
 def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
@@ -93,21 +94,28 @@ class OpenAIVisionService:
             raise ValueError("OPENAI_API_KEY is not set")
         self.client = create_openai_client(self.api_key)
         self.model = model or OPENAI_MODEL
-        self.photo_model = model or OPENAI_PHOTO_MODEL
+        self.timeweb_photo_token = TIMEWEB_AI_TOKEN if not (api_key or model) else ""
+        self.photo_model = model or ("openai/gpt-6-luna" if self.timeweb_photo_token else OPENAI_PHOTO_MODEL)
         self.photo_prompt = photo_prompt or PHOTO_PROMPT
         self.text_prompt = text_prompt or TEXT_PROMPT
         self.temperature = temperature
         self.max_tokens = max_tokens
 
+    @cached_property
+    def photo_client(self):
+        if self.timeweb_photo_token:
+            return create_timeweb_ai_client(self.timeweb_photo_token)
+        return self.client
+
     def _create_photo_completion(self, messages: list):
-        if self.photo_model.startswith("gpt-6"):
-            return self.client.chat.completions.create(
+        if self.photo_model.rsplit("/", 1)[-1].startswith("gpt-6"):
+            return self.photo_client.chat.completions.create(
                 model=self.photo_model,
                 messages=messages,
                 max_completion_tokens=self.max_tokens,
                 reasoning_effort="low",
             )
-        return self.client.chat.completions.create(
+        return self.photo_client.chat.completions.create(
             model=self.photo_model,
             messages=messages,
             max_tokens=self.max_tokens,

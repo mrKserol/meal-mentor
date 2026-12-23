@@ -155,6 +155,41 @@ def test_meal_requests_use_model_for_each_input(monkeypatch, photo_model, photo_
     assert text_payload == {"model": "gpt-4o", "max_tokens": 1024, "temperature": 0.01}
 
 
+def test_timeweb_key_routes_only_photo_requests(monkeypatch) -> None:
+    monkeypatch.setattr(openai_food_client, "OPENAI_API_KEY", "existing-openai-key")
+    monkeypatch.setattr(openai_food_client, "OPENAI_MODEL", "gpt-4o")
+    monkeypatch.setattr(openai_food_client, "TIMEWEB_AI_TOKEN", "timeweb-key")
+    openai_factory = Mock()
+    timeweb_factory = Mock()
+    monkeypatch.setattr(openai_food_client, "create_openai_client", openai_factory)
+    monkeypatch.setattr(openai_food_client, "create_timeweb_ai_client", timeweb_factory)
+
+    text_completion = openai_factory.return_value.chat.completions.create
+    photo_completion = timeweb_factory.return_value.chat.completions.create
+    response = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"ingredients": {"rice": 100}}'))]
+    )
+    text_completion.return_value = response
+    photo_completion.return_value = response
+    service = OpenAIVisionService()
+
+    assert service.analyze_text("рис")["ingredients"] == {"rice": 100}
+    timeweb_factory.assert_not_called()
+    assert service.analyze_image("abc")["ingredients"] == {"rice": 100}
+    assert service.analyze_image_with_user_text("abc", "это рис")["ingredients"] == {"rice": 100}
+
+    openai_factory.assert_called_once_with("existing-openai-key")
+    timeweb_factory.assert_called_once_with("timeweb-key")
+    assert text_completion.call_count == 1
+    assert text_completion.call_args.kwargs["model"] == "gpt-4o"
+    assert photo_completion.call_count == 2
+    for call in photo_completion.call_args_list:
+        assert call.kwargs["model"] == "openai/gpt-6-luna"
+        assert call.kwargs["max_completion_tokens"] == 1024
+        assert call.kwargs["reasoning_effort"] == "low"
+        assert call.kwargs["messages"][0]["content"][1]["image_url"]["url"] == "data:image/jpeg;base64,abc"
+
+
 def test_text_correction_prompt_includes_previous_result_and_history() -> None:
     captured: dict[str, object] = {}
 
