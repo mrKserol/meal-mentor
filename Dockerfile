@@ -17,6 +17,7 @@ COPY . /app
 
 # Load service:app with each supported DB driver before shipping the image.
 # The smoke tests use dummy credentials and do not connect to PostgreSQL.
+ARG BACKEND_STARTUP_SMOKE_TIMEOUT_SECONDS=180
 RUN python -m pytest -q tests/test_backend_startup.py
 
 EXPOSE 8000
