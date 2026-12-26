@@ -12,7 +12,7 @@ from app.core.use_cases.meal_analysis import (
     _meal_result_from_vision_dict,
     enrich_meal_display_fields,
 )
-from app.infrastructure.ai import openai_food_client
+from app.infrastructure.ai import openai_client, openai_food_client
 from app.infrastructure.ai.openai_food_client import OpenAIVisionService, _normalize_model_json
 
 
@@ -137,7 +137,7 @@ def test_meal_requests_use_model_for_each_input(monkeypatch, photo_model, photo_
     create.return_value = SimpleNamespace(
         choices=[SimpleNamespace(message=SimpleNamespace(content='{"ingredients": {"rice": 100}}'))]
     )
-    monkeypatch.setattr(openai_food_client, "create_openai_client", Mock(return_value=client))
+    monkeypatch.setattr(openai_client, "create_openai_client", Mock(return_value=client))
     service = OpenAIVisionService(api_key="test")
 
     assert service.analyze_image("abc")["ingredients"] == {"rice": 100}
@@ -155,35 +155,32 @@ def test_meal_requests_use_model_for_each_input(monkeypatch, photo_model, photo_
     assert text_payload == {"model": "gpt-4o", "max_tokens": 1024, "temperature": 0.01}
 
 
-def test_timeweb_key_routes_only_photo_requests(monkeypatch) -> None:
-    monkeypatch.setattr(openai_food_client, "OPENAI_API_KEY", "existing-openai-key")
+def test_timeweb_key_routes_all_meal_requests(monkeypatch) -> None:
+    monkeypatch.setattr(openai_client, "OPENAI_API_KEY", "existing-openai-key")
     monkeypatch.setattr(openai_food_client, "OPENAI_MODEL", "gpt-4o")
-    monkeypatch.setattr(openai_food_client, "TIMEWEB_AI_TOKEN", "timeweb-key")
+    monkeypatch.setattr(openai_client, "TIMEWEB_AI_TOKEN", "timeweb-key")
     openai_factory = Mock()
     timeweb_factory = Mock()
-    monkeypatch.setattr(openai_food_client, "create_openai_client", openai_factory)
-    monkeypatch.setattr(openai_food_client, "create_timeweb_ai_client", timeweb_factory)
+    monkeypatch.setattr(openai_client, "create_openai_client", openai_factory)
+    monkeypatch.setattr(openai_client, "create_timeweb_ai_client", timeweb_factory)
 
-    text_completion = openai_factory.return_value.chat.completions.create
     photo_completion = timeweb_factory.return_value.chat.completions.create
     response = SimpleNamespace(
         choices=[SimpleNamespace(message=SimpleNamespace(content='{"ingredients": {"rice": 100}}'))]
     )
-    text_completion.return_value = response
     photo_completion.return_value = response
     service = OpenAIVisionService()
 
     assert service.analyze_text("рис")["ingredients"] == {"rice": 100}
-    timeweb_factory.assert_not_called()
     assert service.analyze_image("abc")["ingredients"] == {"rice": 100}
     assert service.analyze_image_with_user_text("abc", "это рис")["ingredients"] == {"rice": 100}
 
-    openai_factory.assert_called_once_with("existing-openai-key")
+    openai_factory.assert_not_called()
     timeweb_factory.assert_called_once_with("timeweb-key")
-    assert text_completion.call_count == 1
-    assert text_completion.call_args.kwargs["model"] == "gpt-4o"
-    assert photo_completion.call_count == 2
-    for call in photo_completion.call_args_list:
+    assert photo_completion.call_count == 3
+    text_call, *photo_calls = photo_completion.call_args_list
+    assert text_call.kwargs["model"] == "openai/gpt-4o"
+    for call in photo_calls:
         assert call.kwargs["model"] == "openai/gpt-6-luna"
         assert call.kwargs["max_completion_tokens"] == 1024
         assert call.kwargs["reasoning_effort"] == "low"
@@ -225,7 +222,7 @@ def test_text_correction_prompt_includes_previous_result_and_history() -> None:
         chat = _FakeChat()
 
     service = OpenAIVisionService(api_key="test", text_prompt="TEXT_PROMPT")
-    service.client = _FakeClient()  # type: ignore[assignment]
+    service.ai.openai = _FakeClient()  # type: ignore[assignment]
 
     result = service.analyze_text(
         "гречка и 2 яйца",

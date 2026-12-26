@@ -3,15 +3,15 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from openai import AuthenticationError, BadRequestError, NotFoundError, OpenAI, PermissionDeniedError
+from openai import AuthenticationError, BadRequestError, NotFoundError, PermissionDeniedError
 
 from app.core.config import (
-    OPENAI_API_KEY,
     OPENAI_CHAT_MAX_TOKENS,
     OPENAI_CHAT_MODEL,
     OPENAI_CHAT_TEMPERATURE,
+    TIMEWEB_CHAT_MODEL,
 )
-from app.infrastructure.ai.openai_client import create_openai_client
+from app.infrastructure.ai.openai_client import AICompletionClient
 
 MEAL_MENTOR_CHAT_SYSTEM_PROMPT = """
 Ты Meal-Mentor — ИИ-помощник по анализу дневника питания.
@@ -85,55 +85,53 @@ def build_context_message(context: dict) -> str:
     )
 
 
-def _client() -> OpenAI:
-    if not OPENAI_API_KEY:
-        raise RuntimeError("OPENAI_API_KEY is not set")
-    return create_openai_client(OPENAI_API_KEY)
-
-
 def _usage_metadata(response: Any) -> dict:
     usage = getattr(response, "usage", None)
     return {
-        "model": OPENAI_CHAT_MODEL,
+        "model": getattr(response, "model", None) or OPENAI_CHAT_MODEL,
         "prompt_tokens": getattr(usage, "prompt_tokens", None) if usage else None,
         "completion_tokens": getattr(usage, "completion_tokens", None) if usage else None,
         "total_tokens": getattr(usage, "total_tokens", None) if usage else None,
     }
 
 
-def _is_gpt5_model(model: str) -> bool:
-    return model.lower().startswith("gpt-5")
-
-
-def _create_completion(messages: list[dict]) -> Any:
-    base_kwargs: dict[str, Any] = {
-        "model": OPENAI_CHAT_MODEL,
+def _request_chat(client, model: str, messages: list[dict]) -> Any:
+    options: dict[str, Any] = {
+        "model": model,
         "messages": messages,
         "max_completion_tokens": OPENAI_CHAT_MAX_TOKENS,
     }
-    if not _is_gpt5_model(OPENAI_CHAT_MODEL):
-        base_kwargs["temperature"] = OPENAI_CHAT_TEMPERATURE
-
+    if not model.rsplit("/", 1)[-1].lower().startswith(("gpt-5", "gpt-6")):
+        options["temperature"] = OPENAI_CHAT_TEMPERATURE
     try:
-        return _client().chat.completions.create(**base_kwargs)
+        return client.chat.completions.create(**options)
     except BadRequestError as exc:
-        text = str(exc).lower()
-        if "max_completion_tokens" in text and ("unsupported" in text or "unrecognized" in text):
-            retry_kwargs = dict(base_kwargs)
-            retry_kwargs.pop("max_completion_tokens", None)
-            retry_kwargs["max_tokens"] = OPENAI_CHAT_MAX_TOKENS
-            return _client().chat.completions.create(**retry_kwargs)
-        if "temperature" in text and ("unsupported" in text or "only the default" in text):
-            retry_kwargs = dict(base_kwargs)
-            retry_kwargs.pop("temperature", None)
-            return _client().chat.completions.create(**retry_kwargs)
+        error_text = str(exc).lower()
+        if "max_completion_tokens" in error_text and ("unsupported" in error_text or "unrecognized" in error_text):
+            options["max_tokens"] = options.pop("max_completion_tokens")
+        elif "temperature" in options and "temperature" in error_text and (
+            "unsupported" in error_text or "only the default" in error_text
+        ):
+            options.pop("temperature")
+        else:
+            raise
+        return client.chat.completions.create(**options)
+
+
+def _create_completion(messages: list[dict]) -> Any:
+    try:
+        return AICompletionClient().complete(
+            timeweb_model=TIMEWEB_CHAT_MODEL, openai_model=OPENAI_CHAT_MODEL,
+            request=lambda client, model: _request_chat(client, model, messages),
+        )
+    except BadRequestError as exc:
         raise AiChatLlmError("bad_request", str(exc)) from exc
     except AuthenticationError as exc:
-        raise AiChatLlmError("auth_error", "OpenAI authentication failed") from exc
+        raise AiChatLlmError("auth_error", "AI provider authentication failed") from exc
     except PermissionDeniedError as exc:
-        raise AiChatLlmError("permission_denied", "OpenAI model or project permission denied") from exc
+        raise AiChatLlmError("permission_denied", "AI model or project permission denied") from exc
     except NotFoundError as exc:
-        raise AiChatLlmError("model_not_found", f"OpenAI model is unavailable: {OPENAI_CHAT_MODEL}") from exc
+        raise AiChatLlmError("model_not_found", "AI model is unavailable") from exc
 
 
 def _generate(*, user_message: str, context: dict, previous_messages: list[dict]) -> tuple[str, dict]:

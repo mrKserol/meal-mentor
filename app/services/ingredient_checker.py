@@ -11,8 +11,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from app.core.config import DATA_DIR, OPENAI_API_KEY, OPENAI_MODEL
-from app.infrastructure.ai.openai_client import create_openai_client
+from app.core.config import DATA_DIR, OPENAI_MODEL, TIMEWEB_GENERAL_MODEL
+from app.infrastructure.ai.openai_client import AICompletionClient
 
 
 def _prompt_file_path() -> Path:
@@ -60,28 +60,24 @@ def analyze_label_from_image_bytes(image_bytes: bytes) -> dict[str, Any]:
     Vision + promt3.txt → dict по схеме промпта или служебный статус.
     Не пишет в БД.
     """
-    if not OPENAI_API_KEY:
-        return {
-            "status": "error",
-            "error": "OPENAI_API_KEY is not set",
-        }
     prompt = load_label_prompt()
-    client = create_openai_client(OPENAI_API_KEY)
     image_url = _data_url_for_bytes(image_bytes)
     try:
-        resp = client.chat.completions.create(
-            model=OPENAI_MODEL,
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": prompt},
-                        {"type": "image_url", "image_url": {"url": image_url}},
-                    ],
-                }
-            ],
-            max_tokens=2048,
-            temperature=0.2,
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": image_url}},
+                ],
+            }
+        ]
+        resp = AICompletionClient().complete(
+            timeweb_model=TIMEWEB_GENERAL_MODEL, openai_model=OPENAI_MODEL,
+            request=lambda client, model: client.chat.completions.create(
+                model=model, messages=messages, max_tokens=2048, temperature=0.2,
+            ),
+            accepts=lambda content: extract_json_object(content) is not None,
         )
         choice = resp.choices[0] if resp.choices else None
         content = (choice.message.content or "").strip() if choice and choice.message else ""

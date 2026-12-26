@@ -57,9 +57,11 @@ Yandex ID and Google resolve accounts through **`user_auth_identities`** using t
 
 Google uses an authorization code with PKCE and server verification of the ID token and nonce. Google stores `sub` and Yandex ID stores `id` as the provider user ID. Two accounts can share a contact email. Accounts with password sign-in have a unique email in that sign-in method. Existing provider identities retain their user IDs.
 
-## OpenAI models
+## AI providers
 
-`openai_food_client.py` uses `OPENAI_PHOTO_MODEL` for both initial photo analysis and reanalysis with a text clarification. Photo requests to GPT-6 models send `max_completion_tokens` and `reasoning_effort="low"` and omit `temperature`. Text-only meal analysis uses `OPENAI_MODEL`. The AI chat service selects its model through `OPENAI_CHAT_MODEL`.
+Meal photos, corrections, text recognition, label and supplement recognition, and chat share the client routing in `app/infrastructure/ai/openai_client.py`. With `TIMEWEB_AI_TOKEN`, requests go directly to Timeweb AI Gateway. A connection error, an unavailable provider or model, or a malformed completion can trigger one OpenAI fallback when `OPENAI_API_KEY` is configured. `OPENAI_PROXY_URL` applies only to OpenAI. Ordinary invalid requests and provider safety refusals do not trigger failover.
+
+Photo requests to GPT-6 use `max_completion_tokens` and `reasoning_effort="low"`. The recorded chat model comes from the response. Both providers use their own model IDs, documented in the [README](../README.md).
 
 ## Adding a new channel (e.g. MAX)
 
@@ -79,4 +81,4 @@ Google uses an authorization code with PKCE and server verification of the ID to
 - Web dev: `cd frontend && npm run dev`
 - Bot: `python -m app.bot.telegram_bot`
 
-Same env vars: `OPENAI_API_KEY`, `BASE_URL`, `DATABASE_URL`, JWT and OAuth secrets — see [README.ru.md](README.ru.md) or [README.en.md](README.en.md).
+Same env vars: `TIMEWEB_AI_TOKEN`, `OPENAI_API_KEY`, `BASE_URL`, `DATABASE_URL`, JWT and OAuth secrets — see [README.ru.md](README.ru.md) or [README.en.md](README.en.md).
