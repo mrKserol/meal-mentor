@@ -96,4 +96,6 @@ alembic upgrade head
 NUTRITION_PROVIDER=v3 uvicorn service:app --host 0.0.0.0 --port 8000
 ```
 
+При стандартной команде Docker можно передать контейнеру `RUN_MIGRATIONS_ON_STARTUP=true`. Контейнер выполнит `alembic upgrade head` перед Uvicorn и завершится с ошибкой, если миграция не пройдёт. По умолчанию флаг выключен. Для запуска с несколькими репликами миграции выполняются один раз отдельной командой до старта реплик.
+
 [Отдельный аудит профилей куриного мяса](nutrition-catalog-chicken-audit.md)

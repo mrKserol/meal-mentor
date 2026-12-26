@@ -70,3 +70,35 @@ engine.dispose()
         timeout=60,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("flag", "migration_exit", "port", "expected", "exit_code"),
+    [
+        (None, 42, None, ["uvicorn service:app --host 0.0.0.0 --port 8000"], 0),
+        ("false", 42, None, ["uvicorn service:app --host 0.0.0.0 --port 8000"], 0),
+        ("true", 0, "8100", ["alembic upgrade head", "uvicorn service:app --host 0.0.0.0 --port 8100"], 0),
+        ("true", 42, None, ["alembic upgrade head"], 42),
+    ],
+    ids=["unset", "disabled", "upgrade", "upgrade-failed"],
+)
+def test_container_start_command(tmp_path, flag, migration_exit, port, expected, exit_code):
+    for name, result in (("alembic", migration_exit), ("uvicorn", 0)):
+        command = tmp_path / name
+        command.write_text(f'#!/bin/sh\nprintf "%s\\n" "{name} $*"\nexit {result}\n')
+        command.chmod(0o755)
+    env = {"PATH": f"{tmp_path}:{os.defpath}"}
+    if flag is not None:
+        env["RUN_MIGRATIONS_ON_STARTUP"] = flag
+    if port is not None:
+        env["PORT"] = port
+
+    result = subprocess.run(
+        ["sh", str(REPO_ROOT / "scripts/start-api.sh")],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == exit_code, result.stderr
+    assert result.stdout.splitlines() == expected
