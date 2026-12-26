@@ -3,9 +3,17 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 
 import { beginGoogleOIDC } from "../api/googleAuth";
+import googleSignInIcon from "../assets/google-sign-in.png";
+import mentorLoginLogo from "../assets/meal-mentor-login-logo.png";
+import yandexSignInIcon from "../assets/yandex-id-sign-in.svg";
 import { InstallPwaHint } from "../components/InstallPwaHint";
 import { useAuth } from "../hooks/useAuth";
-import mentorLoginLogo from "../assets/meal-mentor-login-logo.png";
+
+const signInButtonClass =
+  "flex min-h-[52px] w-full items-center justify-center rounded-lg border border-outline bg-white px-2 py-2 font-body-md text-[15px] font-semibold leading-5 text-on-surface transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 min-[360px]:text-base";
+
+const signInContentClass = "flex w-full max-w-[13.5rem] items-center gap-2.5 text-left";
+const signInIconClass = "h-5 w-5 shrink-0 object-contain";
 
 export function LoginPage() {
   const { isAuthenticated } = useAuth();
@@ -93,25 +101,29 @@ export function LoginPage() {
         <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-lg shadow-[0_8px_32px_rgba(0,0,0,0.05)]">
           {error ? <p className="mb-4 text-label-sm text-error">{error}</p> : null}
 
-          <button
-            type="button"
-            onClick={() => onYandexOAuth()}
-            className="w-full bg-[#FC3F1D] hover:opacity-90 text-white py-4 rounded-lg font-h3 text-h3 font-semibold transition shadow-[0_4px_14px_rgba(252,63,29,0.25)]"
-          >
-            Войти через Яндекс ID
-          </button>
+          <div className="grid gap-3">
+            <button type="button" onClick={onYandexOAuth} className={signInButtonClass}>
+              <span className={signInContentClass}>
+                <img src={yandexSignInIcon} alt="" className={signInIconClass} />
+                <span>Войти через Яндекс ID</span>
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => void onGoogleOAuth()}
-            disabled={googlePending}
-            className="mt-3 w-full rounded-lg border border-outline-variant bg-white py-4 font-semibold text-on-surface transition hover:bg-surface disabled:opacity-60"
-          >
-            Войти через Google
-          </button>
+            <button
+              type="button"
+              onClick={() => void onGoogleOAuth()}
+              disabled={googlePending}
+              className={signInButtonClass}
+            >
+              <span className={signInContentClass}>
+                <img src={googleSignInIcon} alt="" className={signInIconClass} />
+                <span>Войти через Google</span>
+              </span>
+            </button>
+          </div>
           <div className="relative bg-secondary-container/30 p-md rounded-xl border border-secondary-container/50 flex gap-md items-start mt-lg">
             <p className="font-body-md text-label-sm text-on-secondary-container">
-              © 2026 Meal Mentor. Разработка: Алмаз Садыков Telegram: @KritBong
+              © 2026 Meal Mentor. Разработка: Алмаз Садыков
             </p>
           </div>
         </div>
