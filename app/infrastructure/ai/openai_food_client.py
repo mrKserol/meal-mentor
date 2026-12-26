@@ -1,10 +1,9 @@
 import json
-from functools import cached_property
 from typing import Any
 
-from app.core.config import OPENAI_API_KEY, OPENAI_MODEL, OPENAI_PHOTO_MODEL, TIMEWEB_AI_TOKEN
+from app.core.config import OPENAI_MODEL, OPENAI_PHOTO_MODEL, TIMEWEB_GENERAL_MODEL, TIMEWEB_PHOTO_MODEL
 from app.core.prompts import PHOTO_PROMPT, TEXT_PROMPT
-from app.infrastructure.ai.openai_client import create_openai_client, create_timeweb_ai_client
+from app.infrastructure.ai.openai_client import AICompletionClient
 
 
 def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
@@ -89,37 +88,32 @@ class OpenAIVisionService:
         temperature: float = 0.01,
         max_tokens: int = 1024,
     ):
-        self.api_key = api_key or OPENAI_API_KEY
-        if not self.api_key:
-            raise ValueError("OPENAI_API_KEY is not set")
-        self.client = create_openai_client(self.api_key)
+        self.ai = AICompletionClient(openai_key=api_key, use_timeweb=not (api_key or model))
         self.model = model or OPENAI_MODEL
-        self.timeweb_photo_token = TIMEWEB_AI_TOKEN if not (api_key or model) else ""
-        self.photo_model = model or ("openai/gpt-6-luna" if self.timeweb_photo_token else OPENAI_PHOTO_MODEL)
+        self.photo_model = model or OPENAI_PHOTO_MODEL
         self.photo_prompt = photo_prompt or PHOTO_PROMPT
         self.text_prompt = text_prompt or TEXT_PROMPT
         self.temperature = temperature
         self.max_tokens = max_tokens
 
-    @cached_property
-    def photo_client(self):
-        if self.timeweb_photo_token:
-            return create_timeweb_ai_client(self.timeweb_photo_token)
-        return self.client
+    def _accepts_meal(self, content: str) -> bool:
+        return self._parse_content(content)["status"] == "success"
 
     def _create_photo_completion(self, messages: list):
-        if self.photo_model.rsplit("/", 1)[-1].startswith("gpt-6"):
-            return self.photo_client.chat.completions.create(
-                model=self.photo_model,
-                messages=messages,
-                max_completion_tokens=self.max_tokens,
-                reasoning_effort="low",
+        def request(client, model):
+            if model.rsplit("/", 1)[-1].startswith("gpt-6"):
+                return client.chat.completions.create(
+                    model=model, messages=messages,
+                    max_completion_tokens=self.max_tokens, reasoning_effort="low",
+                )
+            return client.chat.completions.create(
+                model=model, messages=messages,
+                max_tokens=self.max_tokens, temperature=self.temperature,
             )
-        return self.photo_client.chat.completions.create(
-            model=self.photo_model,
-            messages=messages,
-            max_tokens=self.max_tokens,
-            temperature=self.temperature,
+
+        return self.ai.complete(
+            timeweb_model=TIMEWEB_PHOTO_MODEL, openai_model=self.photo_model,
+            request=request, accepts=self._accepts_meal,
         )
 
     def _build_photo_messages(self, image_base64: str, user_comment: str | None = None) -> list:
@@ -443,11 +437,15 @@ Important correction mode:
 """.strip()
             else:
                 body = f"{self.text_prompt}\n\nMeal description:\n{user_text.strip()}"
-            resp = self.client.chat.completions.create(
-                model=self.model,
-                messages=[{"role": "user", "content": body}],
-                max_tokens=self.max_tokens,
-                temperature=self.temperature,
+            resp = self.ai.complete(
+                timeweb_model=TIMEWEB_GENERAL_MODEL, openai_model=self.model,
+                request=lambda client, model: client.chat.completions.create(
+                    model=model,
+                    messages=[{"role": "user", "content": body}],
+                    max_tokens=self.max_tokens,
+                    temperature=self.temperature,
+                ),
+                accepts=self._accepts_meal,
             )
             choice = resp.choices[0] if resp.choices else None
             if not choice or not choice.message or not choice.message.content:

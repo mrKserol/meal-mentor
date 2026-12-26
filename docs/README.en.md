@@ -213,7 +213,8 @@ Default: SQLite (`DATABASE_URL`); production: PostgreSQL recommended.
 
 | Variable | Purpose |
 |----------|---------|
-| `OPENAI_API_KEY` | OpenAI key for AI chat and recognition |
+| `TIMEWEB_AI_TOKEN` | Timeweb AI Gateway key for the primary AI route |
+| `OPENAI_API_KEY` | OpenAI fallback key |
 | `OPENAI_CHAT_MODEL` | AI chat. Defaults to `gpt-5.4-mini` |
 | `OPENAI_PHOTO_MODEL` | Initial meal photo analysis and reanalysis with a text clarification. Defaults to `gpt-6-luna` |
 | `OPENAI_MODEL` | Text-only meal analysis, labels, and additives. Defaults to `gpt-4o` |

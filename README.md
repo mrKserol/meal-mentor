@@ -1,6 +1,6 @@
 # Meal Mentor
 
-**Meal Mentor** — сервис учёта питания: веб-приложение (дашборд, дневник, профиль), Telegram-бот и API на **FastAPI**. Расчёт **КБЖУ** по локальной базе продуктов (`nutrition.csv`), распознавание блюд по фото и тексту через **OpenAI**, тарифы и лимиты использования AI-функций.
+**Meal Mentor** — сервис учёта питания: веб-приложение (дашборд, дневник, профиль), Telegram-бот и API на **FastAPI**. Расчёт **КБЖУ** по локальной базе продуктов (`nutrition.csv`), распознавание блюд по фото и тексту через **Timeweb AI Gateway** с резервом OpenAI, тарифы и лимиты использования AI-функций.
 
 | Документация | |
 |--------------|--|
@@ -67,22 +67,22 @@ python -m app.bot.telegram_bot
 
 ---
 
-## Модели OpenAI
+## Провайдеры ИИ
 
-| Настройка бэкенда | По умолчанию | Где используется |
-|-------------------|--------------|------------------|
-| `OPENAI_CHAT_MODEL` | `gpt-5.4-mini` | AI-чат |
-| `OPENAI_PHOTO_MODEL` | `gpt-6-luna` | Распознавание блюда по фото, включая повторный анализ с текстовым уточнением |
-| `OPENAI_MODEL` | `gpt-4o` | Анализ блюда по тексту без фото и анализ этикеток и добавок |
+| Сценарий | Основная модель Timeweb | Резервная модель OpenAI |
+| --- | --- | --- |
+| Фото блюда и уточнение | `TIMEWEB_PHOTO_MODEL=openai/gpt-6-luna` | `OPENAI_PHOTO_MODEL=gpt-6-luna` |
+| Текстовое описание, этикетки и добавки | `TIMEWEB_GENERAL_MODEL=openai/gpt-4o` | `OPENAI_MODEL=gpt-4o` |
+| ИИ-чат и приветствие | `TIMEWEB_CHAT_MODEL=openai/gpt-5.4-mini` | `OPENAI_CHAT_MODEL=gpt-5.4-mini` |
 
-Для смены модели укажи нужную переменную в окружении бэкенда и перезапусти его. Примеры есть в [`.env.example`](.env.example).
+`TIMEWEB_AI_TOKEN` включает прямой маршрут к Timeweb для всех сценариев. `OPENAI_API_KEY` включает резерв. `OPENAI_PROXY_URL` применяется только к этому резерву. При сбое связности, недоступности модели или некорректном ответе Timeweb запрос повторяется через OpenAI, если резерв настроен. Примеры настроек – в [`.env.example`](.env.example).
 
 ## Стек
 
 | Слой | Технологии |
 |------|------------|
 | API | FastAPI, SQLAlchemy, Alembic, JWT |
-| AI | OpenAI (AI-чат, фото, текст) |
+| AI | Timeweb AI Gateway, OpenAI fallback |
 | Nutrition | `data/nutrition.csv`, aliases, fuzzy / optional semantic match; soup category scoring (see docs) |
 
 ### Weight estimation (vision / text)
