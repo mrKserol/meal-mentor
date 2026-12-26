@@ -111,9 +111,9 @@ def format_meal_analyzed_detail(ingredients: dict[str, Any], nutrition: dict[str
     """Full block: list + BJU + save prompt."""
     def _num(v: Any, frac: int = 1) -> str:
         try:
-            n = float(v or 0)
+            n = float(v)
         except (TypeError, ValueError):
-            n = 0.0
+            return "—"
         if frac <= 0:
             return str(int(round(n)))
         out = f"{n:.{frac}f}"
@@ -121,11 +121,19 @@ def format_meal_analyzed_detail(ingredients: dict[str, Any], nutrition: dict[str
 
     lines: list[str] = ["Состав и вес (г):"]
     if ingredients:
-        for name, weight in ingredients.items():
-            lines.append(f"• {name}: {weight} г")
+        for name, entry in ingredients.items():
+            weight = entry.get("grams") if isinstance(entry, dict) else entry
+            match = entry.get("nutrition_match") if isinstance(entry, dict) else None
+            note = {
+                "estimated": " · оценка", "unresolved": " · нет данных",
+                "needs_clarification": " · требуется уточнение",
+            }.get(match["status"], "") if match else ""
+            lines.append(f"• {name}: {_num(weight)} г{note}")
     else:
         lines.append("—")
-    if nutrition:
+    if nutrition and any(nutrition.get(key) is None for key in ("calories", "proteins", "fats", "carbohydrates")):
+        lines.extend(("", "Итог блюда неполный."))
+    elif nutrition:
         lines.append("")
         lines.append("Пищевая ценность:")
         sodium_mg = float(nutrition.get("sodium_mg", 0) or 0)
@@ -137,12 +145,13 @@ def format_meal_analyzed_detail(ingredients: dict[str, Any], nutrition: dict[str
             f"У: {_num(nutrition.get('carbohydrates', 0), 0)} г | "
             f"Клетчатка: {_num(nutrition.get('fiber_g', 0), 1)} г"
         )
-        lines.append(
-            f"Сахар: {_num(nutrition.get('sugar_g', 0), 1)} г | "
-            f"Соль: {_num(salt_g, 2)} г | "
-            f"Насыщенные жиры: {_num(nutrition.get('saturated_fat_g', 0), 1)} г | "
-            f"Вода: {_num(nutrition.get('water_g', 0), 1)} г"
-        )
+        if "sugar_g" in nutrition:
+            lines.append(
+                f"Сахар: {_num(nutrition.get('sugar_g', 0), 1)} г | "
+                f"Соль: {_num(salt_g, 2)} г | "
+                f"Насыщенные жиры: {_num(nutrition.get('saturated_fat_g'), 1)} г | "
+                f"Вода: {_num(nutrition.get('water_g'), 1)} г"
+            )
     lines.append("")
     lines.append("Записать прием пищи в дневник?")
     return "\n".join(lines)

@@ -1,0 +1,909 @@
+﻿group_id,name_en,name_ru,category,category_en,category_ru,aliases_en,aliases_ru,tier,profile_count
+mm-group-abiyuch,Abiyuch,Абиюч,ingredient,Ingredient,Ингредиент,"[""Abiyuch""]","[""Абиюч""]",Extended,1
+mm-group-acerola,Acerola,Ацерола,ingredient,Ingredient,Ингредиент,"[""Acerola""]","[""Ацерола""]",Extended,1
+mm-group-acerola-juice,Acerola juice,Сок ацеролы,beverage,Beverages,Напитки,"[""Acerola juice""]","[""Сок ацеролы""]",Extended,1
+mm-group-acorn-stew-apache,Acorn stew apache,Рагу из желудей апачей,ingredient,Ingredient,Ингредиент,"[""Acorn stew apache""]","[""Рагу из желудей апачей""]",Extended,1
+mm-group-agave,Agave,Агава,ingredient,Ingredient,Ингредиент,"[""Agave""]","[""Агава""]",Extended,3
+mm-group-agutuk,Agutuk,Агутук,ingredient,Ingredient,Ингредиент,"[""Agutuk""]","[""Агутук""]",Extended,3
+mm-group-alcoholic-beverage,Alcoholic beverage,Алкогольный напиток,beverage,Beverages,Напитки,"[""Alcoholic beverage""]","[""Алкогольный напиток""]",Extended,57
+mm-group-alfalfa-seeds,Alfalfa seeds,Семена люцерны,ingredient,Ingredient,Ингредиент,"[""Alfalfa seeds""]","[""Семена люцерны""]",Extended,1
+mm-group-almond,Almond,Миндаль,nut_seed,Nuts and seeds,Орехи и семена,"[""Almond""]","[""Миндаль""]",Core,12
+mm-group-almond-milk-beverage,Almond milk drink,Миндальный напиток,beverage,Beverages,Напитки,"[""Almond milk drink"",""almond milk"",""almond milk beverage""]","[""Миндальный напиток"",""миндальное молоко""]",Extended,4
+mm-group-amaranth-grain,Amaranth grain,Амарантовая крупа,ingredient,Ingredient,Ингредиент,"[""Amaranth grain""]","[""Амарантовая крупа""]",Extended,2
+mm-group-amaranth-leaves,Amaranth leaves,Листья амаранта,ingredient,Ingredient,Ингредиент,"[""Amaranth leaves""]","[""Листья амаранта""]",Extended,3
+mm-group-anchovy,Anchovy,Анчоус,fish,Fish,Рыба,"[""Anchovy""]","[""Анчоус""]",Extended,2
+mm-group-animal-fat,Animal fat,Животный жир,ingredient,Ingredient,Ингредиент,"[""Animal fat""]","[""Животный жир""]",Extended,1
+mm-group-apple,Apple,Яблоко,fruit,Fruit,Фрукты и ягоды,"[""Apple""]","[""Яблоко""]",Core,18
+mm-group-apple-juice,Apple juice,Яблочный сок,ingredient,Ingredient,Ингредиент,"[""Apple juice""]","[""Яблочный сок""]",Extended,7
+mm-group-applesauce,Applesauce,Яблочное пюре,ingredient,Ingredient,Ингредиент,"[""Applesauce""]","[""Яблочное пюре""]",Extended,4
+mm-group-apricot-nectar,Apricot nectar,Абрикосовый нектар,ingredient,Ingredient,Ингредиент,"[""Apricot nectar""]","[""Абрикосовый нектар""]",Extended,2
+mm-group-apricots,Apricots,Абрикос,fruit,Fruit,Фрукты и ягоды,"[""Apricots""]","[""Абрикос""]",Extended,16
+mm-group-arrowhead,Arrowhead,Стрелолист,ingredient,Ingredient,Ингредиент,"[""Arrowhead""]","[""Стрелолист""]",Extended,3
+mm-group-arrowroot,Arrowroot,Аррорут,ingredient,Ingredient,Ингредиент,"[""Arrowroot""]","[""Аррорут""]",Extended,1
+mm-group-arrowroot-flour,Arrowroot flour,Мука из аррорута,ingredient,Ingredient,Ингредиент,"[""Arrowroot flour""]","[""Мука из аррорута""]",Extended,1
+mm-group-artichokes,Artichokes,Артишок,ingredient,Ingredient,Ингредиент,"[""Artichokes""]","[""Артишок""]",Extended,6
+mm-group-artificial-blueberry-muffin-mix,Blueberry-flavored muffin mix,Смесь для маффинов с черничным ароматом,ingredient,Ingredient,Ингредиент,"[""Blueberry-flavored muffin mix""]","[""Смесь для маффинов с черничным ароматом""]",Extended,1
+mm-group-arugula,Arugula,Руккола,ingredient,Ingredient,Ингредиент,"[""Arugula""]","[""Руккола""]",Extended,1
+mm-group-ascidians-tunughnak-alaska-native,Tunughnak sea squirts,Асцидии тунугхнак,ingredient,Ingredient,Ингредиент,"[""Tunughnak sea squirts""]","[""Асцидии тунугхнак""]",Extended,1
+mm-group-asparagus,Asparagus,Спаржа,ingredient,Ingredient,Ингредиент,"[""Asparagus""]","[""Спаржа""]",Extended,9
+mm-group-avocado,Avocado,Авокадо,fruit,Fruit,Фрукты и ягоды,"[""Avocado""]","[""Авокадо""]",Core,3
+mm-group-avocado-oil,Avocado oil,Масло авокадо,oil,Oils and fats,Масла и жиры,"[""Avocado oil""]","[""Масло авокадо""]",Core,1
+mm-group-bacon,Bacon,Бекон,ingredient,Ingredient,Ингредиент,"[""Bacon""]","[""Бекон""]",Extended,3
+mm-group-bacon-and-beef-sticks,Bacon and beef sticks,Палочки из бекона и говядины,ingredient,Ingredient,Ингредиент,"[""Bacon and beef sticks""]","[""Палочки из бекона и говядины""]",Extended,1
+mm-group-bacon-bits,Bacon bits,Кусочки бекона,ingredient,Ingredient,Ингредиент,"[""Bacon bits""]","[""Кусочки бекона""]",Extended,1
+mm-group-bagels,Bagels,Бейглы,bakery,Bakery,Выпечка,"[""Bagels""]","[""Бейглы""]",Extended,12
+mm-group-baking-chocolate,Baking chocolate,Шоколад для выпечки,ingredient,Ingredient,Ингредиент,"[""Baking chocolate""]","[""Шоколад для выпечки""]",Extended,3
+mm-group-balsam-pear-bitter-gourd,Bitter melon,Момордика,ingredient,Ingredient,Ингредиент,"[""Bitter melon""]","[""Момордика""]",Extended,6
+mm-group-bamboo-shoots,Bamboo shoots,Побеги бамбука,ingredient,Ingredient,Ингредиент,"[""Bamboo shoots""]","[""Побеги бамбука""]",Extended,4
+mm-group-banana,Banana,Банан,fruit,Fruit,Фрукты и ягоды,"[""Banana""]","[""Банан""]",Core,2
+mm-group-banana-pepper,Banana pepper,Банановый перец,ingredient,Ingredient,Ингредиент,"[""Banana pepper""]","[""Банановый перец""]",Extended,1
+mm-group-barbecue-loaf,Barbecue loaf,Мясной хлеб с соусом барбекю,ingredient,Ingredient,Ингредиент,"[""Barbecue loaf""]","[""Мясной хлеб с соусом барбекю""]",Extended,1
+mm-group-barley,Barley,Ячмень,grain,Grains and pasta,Крупы и макароны,"[""Barley""]","[""Ячмень""]",Core,3
+mm-group-barley-flour-or-meal,Barley flour or meal,Ячменная мука,ingredient,Ingredient,Ингредиент,"[""Barley flour or meal""]","[""Ячменная мука""]",Extended,1
+mm-group-barley-malt-flour,Barley malt flour,Мука из ячменного солода,ingredient,Ingredient,Ингредиент,"[""Barley malt flour""]","[""Мука из ячменного солода""]",Extended,1
+mm-group-basil,Basil,Базилик,ingredient,Ingredient,Ингредиент,"[""Basil""]","[""Базилик""]",Extended,1
+mm-group-bean-soup,Bean soup,Суп из чёрной фасоли,prepared_dish,Prepared dishes,Готовые блюда,"[""Bean soup""]","[""Суп из чёрной фасоли""]",Core,2
+mm-group-beans,Beans,Фасоль,legume,Legumes,Бобовые,"[""Beans""]","[""Фасоль""]",Extended,108
+mm-group-bear,Bear,Медвежатина,ingredient,Ingredient,Ингредиент,"[""Bear""]","[""Медвежатина""]",Extended,2
+mm-group-beef,Beef,Говядина,meat,Meat,Мясо,"[""Beef""]","[""Говядина""]",Extended,491
+mm-group-beef-bottom-round,Beef bottom round,"Говядина, нижняя часть бедра",meat,Meat,Мясо,"[""Beef bottom round""]","[""Говядина, нижняя часть бедра""]",Extended,38
+mm-group-beef-brisket,Beef brisket,Говяжья грудинка,meat,Meat,Мясо,"[""Beef brisket""]","[""Говяжья грудинка""]",Extended,43
+mm-group-beef-broth,Beef broth,Говяжий бульон,prepared_dish,Prepared dishes,Готовые блюда,"[""Beef broth""]","[""Говяжий бульон""]",Extended,8
+mm-group-beef-chuck,Beef chuck,"Говядина, шейно-лопаточный отруб",meat,Meat,Мясо,"[""Beef chuck""]","[""Говядина, шейно-лопаточный отруб""]",Extended,163
+mm-group-beef-composite,Beef composite,"Говядина, сводный профиль отрубов",ingredient,Ingredient,Ингредиент,"[""Beef composite""]","[""Говядина, сводный профиль отрубов""]",Extended,1
+mm-group-beef-eye-of-round,Beef eye of round,"Говядина, глазной мускул бедра",meat,Meat,Мясо,"[""Beef eye of round""]","[""Говядина, глазной мускул бедра""]",Extended,36
+mm-group-beef-ground,Ground beef,Говяжий фарш,meat,Meat,Мясо,"[""Ground beef""]","[""Говяжий фарш""]",Core,42
+mm-group-beef-macaroni-with-tomato-sauce,Beef macaroni with tomato sauce,Макароны с говядиной в томатном соусе,ingredient,Ingredient,Ингредиент,"[""Beef macaroni with tomato sauce""]","[""Макароны с говядиной в томатном соусе""]",Extended,1
+mm-group-beef-patty,Beef patty,Говяжья котлета,meat,Meat,Мясо,"[""Beef patty""]","[""Говяжья котлета""]",Core,2
+mm-group-beef-pot-pie,Beef pot pie,Закрытый пирог с говядиной,ingredient,Ingredient,Ингредиент,"[""Beef pot pie""]","[""Закрытый пирог с говядиной""]",Extended,1
+mm-group-beef-sausage,Beef sausage,Говяжья колбаса,ingredient,Ingredient,Ингредиент,"[""Beef sausage""]","[""Говяжья колбаса""]",Extended,2
+mm-group-beef-shank,Beef shank,Говяжья голяшка,meat,Meat,Мясо,"[""Beef shank""]","[""Говяжья голяшка""]",Extended,2
+mm-group-beef-stew,Beef stew,Рагу из говядины,ingredient,Ingredient,Ингредиент,"[""Beef stew""]","[""Рагу из говядины""]",Extended,1
+mm-group-beef-tallow,Beef tallow,Топлёный говяжий жир,oil,Oils and fats,Масла и жиры,"[""Beef tallow""]","[""Топлёный говяжий жир""]",Extended,1
+mm-group-beef-tenderloin,Beef tenderloin,Говяжья вырезка,meat,Meat,Мясо,"[""Beef tenderloin""]","[""Говяжья вырезка""]",Extended,51
+mm-group-beef-top-round,Beef top round,"Говядина, верхняя часть бедра",meat,Meat,Мясо,"[""Beef top round""]","[""Говядина, верхняя часть бедра""]",Extended,48
+mm-group-beef-top-sirloin,Beef top sirloin,Говяжий сирлойн,meat,Meat,Мясо,"[""Beef top sirloin""]","[""Говяжий сирлойн""]",Core,42
+mm-group-beef-vegetable-soup,Beef vegetable soup,Овощной суп с говядиной или говяжьим бульоном,prepared_dish,Prepared dishes,Готовые блюда,"[""Beef vegetable soup""]","[""Овощной суп с говядиной или говяжьим бульоном""]",Extended,6
+mm-group-beer,Beer,Пиво,beverage,Beverages,Напитки,"[""Beer""]","[""Пиво""]",Core,2
+mm-group-beerwurst,Beerwurst,Колбаса бирвурст,ingredient,Ingredient,Ингредиент,"[""Beerwurst""]","[""Колбаса бирвурст""]",Extended,3
+mm-group-beet-greens,Beet greens,Свекольная ботва,ingredient,Ingredient,Ингредиент,"[""Beet greens""]","[""Свекольная ботва""]",Extended,3
+mm-group-beetroot,Beetroot,Свёкла,vegetable,Vegetables,Овощи,"[""Beetroot"",""beets""]","[""Свёкла"",""свекла""]",Core,8
+mm-group-bell-pepper,Bell pepper,Болгарский перец,vegetable,Vegetables,Овощи,"[""Bell pepper""]","[""Болгарский перец""]",Core,19
+mm-group-beverages,Beverages,Напитки,beverage,Beverages,Напитки,"[""Beverages""]","[""Напитки""]",Extended,98
+mm-group-biscuits,Biscuits,Булочки или галеты,ingredient,Ingredient,Ингредиент,"[""Biscuits""]","[""Булочки или галеты""]",Extended,9
+mm-group-bison,Bison,Бизонье мясо,ingredient,Ingredient,Ингредиент,"[""Bison""]","[""Бизонье мясо""]",Extended,2
+mm-group-blackberry,Blackberry,Ежевика,fruit,Fruit,Фрукты и ягоды,"[""Blackberry""]","[""Ежевика""]",Core,4
+mm-group-blackberry-juice,Blackberry juice,Ежевичный сок,beverage,Beverages,Напитки,"[""Blackberry juice""]","[""Ежевичный сок""]",Extended,1
+mm-group-blood-sausage,Blood sausage,Кровяная колбаса,ingredient,Ingredient,Ингредиент,"[""Blood sausage""]","[""Кровяная колбаса""]",Extended,1
+mm-group-blueberry,Blueberry,Голубика,fruit,Fruit,Фрукты и ягоды,"[""Blueberry""]","[""Голубика""]",Core,10
+mm-group-bluefish,Bluefish,Луфарь,fish,Fish,Рыба,"[""Bluefish""]","[""Луфарь""]",Extended,2
+mm-group-bockwurst,Bockwurst,Колбаски боквурст,ingredient,Ingredient,Ингредиент,"[""Bockwurst""]","[""Колбаски боквурст""]",Extended,1
+mm-group-bologna,Bologna,Болонская колбаса,ingredient,Ingredient,Ингредиент,"[""Bologna""]","[""Болонская колбаса""]",Extended,12
+mm-group-borage,Borage,Огуречная трава,ingredient,Ingredient,Ингредиент,"[""Borage""]","[""Огуречная трава""]",Extended,3
+mm-group-boysenberries,Boysenberries,Бойзенова ягода,ingredient,Ingredient,Ингредиент,"[""Boysenberries""]","[""Бойзенова ягода""]",Extended,2
+mm-group-bratwurst,Bratwurst,Колбаски братвурст,ingredient,Ingredient,Ингредиент,"[""Bratwurst""]","[""Колбаски братвурст""]",Extended,5
+mm-group-braunschweiger-a-liver-sausage,Braunschweiger liver sausage,Печёночная брауншвейгская колбаса,ingredient,Ingredient,Ингредиент,"[""Braunschweiger liver sausage""]","[""Печёночная брауншвейгская колбаса""]",Extended,1
+mm-group-bread,Bread,Хлеб,bakery,Bakery,Выпечка,"[""Bread""]","[""Хлеб""]",Core,75
+mm-group-bread-crumbs,Bread crumbs,Панировочные сухари,ingredient,Ingredient,Ингредиент,"[""Bread crumbs""]","[""Панировочные сухари""]",Extended,2
+mm-group-bread-sticks,Bread sticks,Хлебные палочки,ingredient,Ingredient,Ингредиент,"[""Bread sticks""]","[""Хлебные палочки""]",Extended,1
+mm-group-bread-stuffing,Bread stuffing,Хлебная начинка,ingredient,Ingredient,Ингредиент,"[""Bread stuffing""]","[""Хлебная начинка""]",Extended,4
+mm-group-breadfruit,Breadfruit,Плод хлебного дерева,ingredient,Ingredient,Ингредиент,"[""Breadfruit""]","[""Плод хлебного дерева""]",Extended,1
+mm-group-breakfast-bar,Breakfast bar,Батончик для завтрака,ingredient,Ingredient,Ингредиент,"[""Breakfast bar""]","[""Батончик для завтрака""]",Extended,2
+mm-group-breakfast-tart,Breakfast tart,Пирожок для завтрака,ingredient,Ingredient,Ингредиент,"[""Breakfast tart""]","[""Пирожок для завтрака""]",Extended,1
+mm-group-broadbeans-fava-beans,Fava beans,Бобы фава,ingredient,Ingredient,Ингредиент,"[""Fava beans""]","[""Бобы фава""]",Extended,7
+mm-group-broccoli,Broccoli,Брокколи,vegetable,Vegetables,Овощи,"[""Broccoli""]","[""Брокколи""]",Core,14
+mm-group-broccoli-raab,Broccoli raab,Брокколи рааб,ingredient,Ingredient,Ингредиент,"[""Broccoli raab""]","[""Брокколи рааб""]",Extended,2
+mm-group-brotwurst,Brotwurst,Колбаса бротвурст,ingredient,Ingredient,Ингредиент,"[""Brotwurst""]","[""Колбаса бротвурст""]",Extended,1
+mm-group-brussels-sprouts,Brussels sprouts,Брюссельская капуста,ingredient,Ingredient,Ингредиент,"[""Brussels sprouts""]","[""Брюссельская капуста""]",Extended,6
+mm-group-buckwheat,Buckwheat,Гречка,grain,Grains and pasta,Крупы и макароны,"[""Buckwheat"",""buckwheat groats""]","[""Гречка"",""гречневая крупа""]",Core,3
+mm-group-buckwheat-flour,Buckwheat flour,Гречневая мука,ingredient,Ingredient,Ингредиент,"[""Buckwheat flour""]","[""Гречневая мука""]",Extended,1
+mm-group-buffalo,Buffalo,Буйволятина,ingredient,Ingredient,Ингредиент,"[""Buffalo""]","[""Буйволятина""]",Extended,2
+mm-group-bulgur,Bulgur,Булгур,grain,Grains and pasta,Крупы и макароны,"[""Bulgur""]","[""Булгур""]",Core,2
+mm-group-bun,Bun,Булочка для бургера или хот-дога,bakery,Bakery,Выпечка,"[""Bun""]","[""Булочка для бургера или хот-дога""]",Core,1
+mm-group-burbot,Burbot,Налим,fish,Fish,Рыба,"[""Burbot""]","[""Налим""]",Extended,2
+mm-group-burdock-root,Burdock root,Корень лопуха,ingredient,Ingredient,Ингредиент,"[""Burdock root""]","[""Корень лопуха""]",Extended,3
+mm-group-burrito,Burrito,Буррито,prepared_dish,Prepared dishes,Готовые блюда,"[""Burrito""]","[""Буррито""]",Extended,3
+mm-group-butter,Butter,Сливочное масло,dairy,Dairy,Молочные продукты,"[""Butter"",""dairy butter""]","[""Сливочное масло"",""масло сливочное"",""молочное сливочное масло""]",Core,5
+mm-group-butter-oil,Butter oil,Молочный жир,ingredient,Ingredient,Ингредиент,"[""Butter oil""]","[""Молочный жир""]",Extended,1
+mm-group-butter-replacement,Butter replacement,Заменитель сливочного масла,ingredient,Ingredient,Ингредиент,"[""Butter replacement""]","[""Заменитель сливочного масла""]",Extended,1
+mm-group-butterbur,Butterbur,Белокопытник,ingredient,Ingredient,Ингредиент,"[""Butterbur""]","[""Белокопытник""]",Extended,4
+mm-group-buttermilk,Buttermilk,Пахта,dairy,Dairy,Молочные продукты,"[""Buttermilk""]","[""Пахта""]",Extended,4
+mm-group-cabbage,Cabbage,Кочанная капуста,vegetable,Vegetables,Овощи,"[""Cabbage""]","[""Кочанная капуста""]",Core,21
+mm-group-cake,Cake,Кекс или торт,ingredient,Ingredient,Ингредиент,"[""Cake""]","[""Кекс или торт""]",Extended,37
+mm-group-camembert,Camembert,Камамбер,dairy,Dairy,Молочные продукты,"[""Camembert""]","[""Камамбер""]",Extended,1
+mm-group-canada-goose,Canada goose,Канадская казарка,ingredient,Ingredient,Ингредиент,"[""Canada goose""]","[""Канадская казарка""]",Extended,1
+mm-group-canadian-bacon,Canadian bacon,Канадский бекон,ingredient,Ingredient,Ингредиент,"[""Canadian bacon""]","[""Канадский бекон""]",Extended,2
+mm-group-candied-fruit,Candied fruit,Цукаты,ingredient,Ingredient,Ингредиент,"[""Candied fruit""]","[""Цукаты""]",Extended,1
+mm-group-candies,Candies,Конфеты,ingredient,Ingredient,Ингредиент,"[""Candies""]","[""Конфеты""]",Extended,52
+mm-group-capers,Capers,Каперсы,ingredient,Ingredient,Ингредиент,"[""Capers""]","[""Каперсы""]",Extended,1
+mm-group-carambola,Carambola,Карамбола,ingredient,Ingredient,Ингредиент,"[""Carambola""]","[""Карамбола""]",Extended,1
+mm-group-carbonated-beverage,Carbonated beverage,Газированный напиток,beverage,Beverages,Напитки,"[""Carbonated beverage""]","[""Газированный напиток""]",Extended,3
+mm-group-cardoon,Cardoon,Кардон,ingredient,Ingredient,Ингредиент,"[""Cardoon""]","[""Кардон""]",Extended,3
+mm-group-caribou,Caribou,Оленина карибу,ingredient,Ingredient,Ингредиент,"[""Caribou""]","[""Оленина карибу""]",Extended,8
+mm-group-carissa,Carissa,Карисса,ingredient,Ingredient,Ингредиент,"[""Carissa""]","[""Карисса""]",Extended,1
+mm-group-carob-flour,Carob flour,Мука из рожкового дерева,ingredient,Ingredient,Ингредиент,"[""Carob flour""]","[""Мука из рожкового дерева""]",Extended,1
+mm-group-carp,Carp,Карп,fish,Fish,Рыба,"[""Carp""]","[""Карп""]",Extended,2
+mm-group-carrot,Carrot,Морковь,vegetable,Vegetables,Овощи,"[""Carrot""]","[""Морковь""]",Core,12
+mm-group-carrot-juice,Carrot juice,Морковный сок,beverage,Beverages,Напитки,"[""Carrot juice""]","[""Морковный сок""]",Extended,1
+mm-group-cassava,Cassava,Маниок,ingredient,Ingredient,Ингредиент,"[""Cassava""]","[""Маниок""]",Extended,1
+mm-group-catfish,Catfish,Сом,fish,Fish,Рыба,"[""Catfish""]","[""Сом""]",Extended,5
+mm-group-catsup,Catsup,Кетчуп,ingredient,Ingredient,Ингредиент,"[""Catsup""]","[""Кетчуп""]",Extended,2
+mm-group-cattail,Cattail,Рогоз,ingredient,Ingredient,Ингредиент,"[""Cattail""]","[""Рогоз""]",Extended,1
+mm-group-cauliflower,Cauliflower,Цветная капуста,vegetable,Vegetables,Овощи,"[""Cauliflower""]","[""Цветная капуста""]",Core,9
+mm-group-celeriac,Celeriac,Корневой сельдерей,ingredient,Ingredient,Ингредиент,"[""Celeriac""]","[""Корневой сельдерей""]",Extended,3
+mm-group-celery,Celery,Сельдерей,vegetable,Vegetables,Овощи,"[""Celery""]","[""Сельдерей""]",Core,3
+mm-group-celery-flakes,Celery flakes,Хлопья сельдерея,ingredient,Ingredient,Ингредиент,"[""Celery flakes""]","[""Хлопья сельдерея""]",Extended,1
+mm-group-celtuce,Celtuce,Стеблевой салат,ingredient,Ingredient,Ингредиент,"[""Celtuce""]","[""Стеблевой салат""]",Extended,1
+mm-group-cereals,Cereals,Крупяные продукты,grain,Grains and pasta,Крупы и макароны,"[""Cereals""]","[""Крупяные продукты""]",Extended,12
+mm-group-cereals-ready-to-eat,Cereals ready to eat,Готовые сухие завтраки,ingredient,Ingredient,Ингредиент,"[""Cereals ready to eat""]","[""Готовые сухие завтраки""]",Extended,10
+mm-group-chard,Chard,Мангольд,ingredient,Ingredient,Ингредиент,"[""Chard""]","[""Мангольд""]",Extended,3
+mm-group-chayote,Chayote,Чайот,ingredient,Ingredient,Ингредиент,"[""Chayote""]","[""Чайот""]",Extended,3
+mm-group-cheddar,Cheddar,Чеддер,dairy,Dairy,Молочные продукты,"[""Cheddar""]","[""Чеддер""]",Core,3
+mm-group-cheese,Cheese,Сыр,dairy,Dairy,Молочные продукты,"[""Cheese""]","[""Сыр""]",Extended,46
+mm-group-cheese-food,Cheese food,Продукт на основе сыра,ingredient,Ingredient,Ингредиент,"[""Cheese food""]","[""Продукт на основе сыра""]",Extended,5
+mm-group-cheese-product,Cheese product,Сырный продукт,ingredient,Ingredient,Ингредиент,"[""Cheese product""]","[""Сырный продукт""]",Extended,3
+mm-group-cheese-puffs-and-twists,Cheese puffs and twists,Сырные воздушные палочки,ingredient,Ingredient,Ингредиент,"[""Cheese puffs and twists""]","[""Сырные воздушные палочки""]",Extended,1
+mm-group-cheese-sauce,Cheese sauce,Сырный соус,ingredient,Ingredient,Ингредиент,"[""Cheese sauce""]","[""Сырный соус""]",Extended,1
+mm-group-cheese-spread,Cheese spread,Сырная намазка,ingredient,Ingredient,Ингредиент,"[""Cheese spread""]","[""Сырная намазка""]",Extended,3
+mm-group-cheese-substitute,Cheese substitute,Заменитель сыра,ingredient,Ingredient,Ингредиент,"[""Cheese substitute""]","[""Заменитель сыра""]",Extended,1
+mm-group-cheesecake-commercially-prepared,Cheesecake commercially prepared,Готовый чизкейк,ingredient,Ingredient,Ингредиент,"[""Cheesecake commercially prepared""]","[""Готовый чизкейк""]",Extended,1
+mm-group-cheesecake-prepared-from-mix,Cheesecake prepared from mix,Чизкейк из смеси,ingredient,Ingredient,Ингредиент,"[""Cheesecake prepared from mix""]","[""Чизкейк из смеси""]",Extended,1
+mm-group-cheesefurter,Cheesefurter,Сосиска с сыром,ingredient,Ingredient,Ингредиент,"[""Cheesefurter""]","[""Сосиска с сыром""]",Extended,1
+mm-group-cherimoya,Cherimoya,Черимойя,ingredient,Ingredient,Ингредиент,"[""Cherimoya""]","[""Черимойя""]",Extended,1
+mm-group-cherry,Cherry,Вишня и черешня,fruit,Fruit,Фрукты и ягоды,"[""Cherry""]","[""Вишня и черешня""]",Core,16
+mm-group-chewing-gum,Chewing gum,Жевательная резинка,ingredient,Ingredient,Ингредиент,"[""Chewing gum""]","[""Жевательная резинка""]",Extended,2
+mm-group-chia,Chia,Семена чиа,nut_seed,Nuts and seeds,Орехи и семена,"[""Chia""]","[""Семена чиа""]",Core,1
+mm-group-chicken,Chicken,Курица,meat,Meat,Мясо,"[""Chicken""]","[""Курица""]",Extended,118
+mm-group-chicken-breast,Chicken breast,Куриная грудка,meat,Meat,Мясо,"[""Chicken breast"",""chicken breast meat""]","[""Куриная грудка"",""грудка куриная"",""куриное филе""]",Core,21
+mm-group-chicken-breast-tenders,Chicken breast tenders,Стрипсы из куриной грудки,ingredient,Ingredient,Ингредиент,"[""Chicken breast tenders""]","[""Стрипсы из куриной грудки""]",Extended,2
+mm-group-chicken-broth,Chicken broth,Куриный бульон,prepared_dish,Prepared dishes,Готовые блюда,"[""Chicken broth""]","[""Куриный бульон""]",Core,9
+mm-group-chicken-drumstick,Chicken drumstick,Куриная голень,meat,Meat,Мясо,"[""Chicken drumstick""]","[""Куриная голень""]",Core,21
+mm-group-chicken-leg,Chicken leg,Куриный окорочок,meat,Meat,Мясо,"[""Chicken leg""]","[""Куриный окорочок""]",Core,9
+mm-group-chicken-noodle-soup,Chicken noodle soup,Куриный суп с лапшой,prepared_dish,Prepared dishes,Готовые блюда,"[""Chicken noodle soup""]","[""Куриный суп с лапшой""]",Core,7
+mm-group-chicken-patty,Chicken patty,Куриная котлета,ingredient,Ingredient,Ингредиент,"[""Chicken patty""]","[""Куриная котлета""]",Extended,2
+mm-group-chicken-pot-pie,Chicken pot pie,Закрытый куриный пирог,ingredient,Ingredient,Ингредиент,"[""Chicken pot pie""]","[""Закрытый куриный пирог""]",Extended,1
+mm-group-chicken-spread,Chicken spread,Куриная намазка,ingredient,Ingredient,Ингредиент,"[""Chicken spread""]","[""Куриная намазка""]",Extended,1
+mm-group-chicken-tenders,Chicken tenders,Куриные стрипсы,ingredient,Ingredient,Ингредиент,"[""Chicken tenders""]","[""Куриные стрипсы""]",Extended,1
+mm-group-chicken-thigh,Chicken thigh,Куриное бедро,meat,Meat,Мясо,"[""Chicken thigh""]","[""Куриное бедро""]",Core,21
+mm-group-chicken-unspecified-cut,Mixed chicken cuts with skin,Куриное мясо с кожей без уточнения части,meat,Meat,Мясо,"[""Mixed chicken cuts with skin""]","[""Куриное мясо с кожей без уточнения части""]",Core,1
+mm-group-chicken-vegetable-soup,Chicken vegetable soup,Куриный суп с овощами,prepared_dish,Prepared dishes,Готовые блюда,"[""Chicken vegetable soup""]","[""Куриный суп с овощами""]",Extended,4
+mm-group-chicken-wing,Chicken wing,Куриное крыло,meat,Meat,Мясо,"[""Chicken wing""]","[""Куриное крыло""]",Core,16
+mm-group-chickpea-flour-besan,Chickpea flour besan,Нутовая мука,ingredient,Ingredient,Ингредиент,"[""Chickpea flour besan""]","[""Нутовая мука""]",Extended,1
+mm-group-chickpeas-garbanzo-beans,Chickpeas,Нут,ingredient,Ingredient,Ингредиент,"[""Chickpeas"",""garbanzo beans""]","[""Нут"",""нут""]",Extended,7
+mm-group-chicory,Chicory,Цикорий,ingredient,Ingredient,Ингредиент,"[""Chicory""]","[""Цикорий""]",Extended,1
+mm-group-chicory-greens,Chicory greens,Зелень цикория,ingredient,Ingredient,Ингредиент,"[""Chicory greens""]","[""Зелень цикория""]",Extended,1
+mm-group-chicory-roots,Chicory roots,Корень цикория,ingredient,Ingredient,Ингредиент,"[""Chicory roots""]","[""Корень цикория""]",Extended,1
+mm-group-chilchen-red-berry-beverage-navajo,Navajo chilchen drink,Ягодный напиток чилчен навахо,ingredient,Ingredient,Ингредиент,"[""Navajo chilchen drink""]","[""Ягодный напиток чилчен навахо""]",Extended,1
+mm-group-chili,Chili,Чили,ingredient,Ingredient,Ингредиент,"[""Chili""]","[""Чили""]",Extended,1
+mm-group-chili-con-carne-with-beans,Chili con carne with beans,Чили кон карне с фасолью,prepared_dish,Prepared dishes,Готовые блюда,"[""Chili con carne with beans""]","[""Чили кон карне с фасолью""]",Extended,1
+mm-group-chili-with-beans,Chili with beans,Чили с фасолью,ingredient,Ingredient,Ингредиент,"[""Chili with beans""]","[""Чили с фасолью""]",Extended,2
+mm-group-chiton,Chiton,Хитон,ingredient,Ingredient,Ингредиент,"[""Chiton""]","[""Хитон""]",Extended,1
+mm-group-chives,Chives,Шнитт-лук,ingredient,Ingredient,Ингредиент,"[""Chives""]","[""Шнитт-лук""]",Extended,2
+mm-group-chocolate,Chocolate,Шоколад,ingredient,Ingredient,Ингредиент,"[""Chocolate""]","[""Шоколад""]",Extended,3
+mm-group-chocolate-flavored-hazelnut-spread,Chocolate flavored hazelnut spread,Шоколадно-ореховая паста,ingredient,Ingredient,Ингредиент,"[""Chocolate flavored hazelnut spread""]","[""Шоколадно-ореховая паста""]",Extended,1
+mm-group-chocolate-milk-drink,Chocolate milk drink,Молочный шоколадный напиток,beverage,Beverages,Напитки,"[""Chocolate milk drink""]","[""Молочный шоколадный напиток""]",Extended,1
+mm-group-chocolate-truffle,Chocolate truffle,Шоколадный трюфель,confectionery,Confectionery,Кондитерские изделия,"[""Chocolate truffle""]","[""Шоколадный трюфель""]",Core,1
+mm-group-chokecherries,Chokecherries,Виргинская черёмуха,ingredient,Ingredient,Ингредиент,"[""Chokecherries""]","[""Виргинская черёмуха""]",Extended,2
+mm-group-chorizo,Chorizo,Чоризо,ingredient,Ingredient,Ингредиент,"[""Chorizo""]","[""Чоризо""]",Extended,1
+mm-group-chowchow-relish,Chowchow relish,Овощной релиш чау-чау,ingredient,Ingredient,Ингредиент,"[""Chowchow relish""]","[""Овощной релиш чау-чау""]",Extended,1
+mm-group-chrysanthemum,Chrysanthemum,Хризантема,ingredient,Ingredient,Ингредиент,"[""Chrysanthemum""]","[""Хризантема""]",Extended,3
+mm-group-chrysanthemum-leaves,Chrysanthemum leaves,Листья хризантемы,ingredient,Ingredient,Ингредиент,"[""Chrysanthemum leaves""]","[""Листья хризантемы""]",Extended,1
+mm-group-cinnamon-buns,Cinnamon buns,Булочки с корицей,ingredient,Ingredient,Ингредиент,"[""Cinnamon buns""]","[""Булочки с корицей""]",Extended,1
+mm-group-cisco,Cisco,Ряпушка циско,fish,Fish,Рыба,"[""Cisco""]","[""Ряпушка циско""]",Extended,2
+mm-group-clementines,Clementines,Клементины,ingredient,Ingredient,Ингредиент,"[""Clementines""]","[""Клементины""]",Extended,1
+mm-group-cloud-ear-mushroom,Cloud ear mushroom,Древесный гриб облачное ухо,ingredient,Ingredient,Ингредиент,"[""Cloud ear mushroom""]","[""Древесный гриб облачное ухо""]",Extended,1
+mm-group-cloudberries,Cloudberries,Морошка,ingredient,Ingredient,Ингредиент,"[""Cloudberries""]","[""Морошка""]",Extended,1
+mm-group-cockles,Cockles,Сердцевидки,ingredient,Ingredient,Ингредиент,"[""Cockles""]","[""Сердцевидки""]",Extended,1
+mm-group-cocktail,Cocktail,Алкогольный коктейль,beverage,Beverages,Напитки,"[""Cocktail""]","[""Алкогольный коктейль""]",Extended,1
+mm-group-cocoa,Cocoa,Какао,ingredient,Ingredient,Ингредиент,"[""Cocoa""]","[""Какао""]",Extended,6
+mm-group-coconut-cream,Coconut cream,Кокосовые сливки,nut_seed,Nuts and seeds,Орехи и семена,"[""Coconut cream""]","[""Кокосовые сливки""]",Core,2
+mm-group-coconut-flesh,Coconut meat,Мякоть кокоса,fruit,Fruit,Фрукты и ягоды,"[""Coconut meat""]","[""Мякоть кокоса""]",Core,1
+mm-group-coconut-milk,Coconut milk,Кокосовое молоко,pantry,Pantry,Бакалея,"[""Coconut milk"",""coconut milk""]","[""Кокосовое молоко"",""кокосовое молоко"",""молоко из кокоса"",""молоко кокосовое""]",Core,3
+mm-group-coconut-milk-beverage,Coconut milk drink,Напиток на основе кокосового молока,beverage,Beverages,Напитки,"[""Coconut milk drink"",""coconut milk beverage"",""coconut milk drink""]","[""Напиток на основе кокосового молока"",""напиток из кокосового молока"",""кокосовый молочный напиток""]",Extended,1
+mm-group-coconut-oil,Coconut oil,Кокосовое масло,oil,Oils and fats,Масла и жиры,"[""Coconut oil""]","[""Кокосовое масло""]",Core,1
+mm-group-coconut-water,Coconut water,Кокосовая вода,beverage,Beverages,Напитки,"[""Coconut water""]","[""Кокосовая вода""]",Core,1
+mm-group-cod,Cod,Треска,fish,Fish,Рыба,"[""Cod""]","[""Треска""]",Extended,8
+mm-group-coffee,Coffee,Кофе,beverage,Beverages,Напитки,"[""Coffee""]","[""Кофе""]",Core,21
+mm-group-coffee-substitute,Coffee substitute,Кофейный заменитель,beverage,Beverages,Напитки,"[""Coffee substitute""]","[""Кофейный заменитель""]",Extended,1
+mm-group-coffeecake,Coffeecake,Сладкий кекс к кофе,ingredient,Ingredient,Ингредиент,"[""Coffeecake""]","[""Сладкий кекс к кофе""]",Extended,7
+mm-group-cola,Cola,Кола,beverage,Beverages,Напитки,"[""Cola"",""regular cola"",""Coca-Cola""]","[""Кола"",""кока кола""]",Core,2
+mm-group-collards,Collards,Листовая капуста,ingredient,Ingredient,Ингредиент,"[""Collards""]","[""Листовая капуста""]",Extended,6
+mm-group-condensed-milk,Condensed milk,Сгущённое молоко,dairy,Dairy,Молочные продукты,"[""Condensed milk""]","[""Сгущённое молоко""]",Extended,1
+mm-group-cookie,Cookie,Печенье,bakery,Bakery,Выпечка,"[""Cookie""]","[""Печенье""]",Extended,83
+mm-group-coriander-cilantro-leaves,Coriander cilantro leaves,Кинза,ingredient,Ingredient,Ингредиент,"[""Coriander cilantro leaves""]","[""Кинза""]",Extended,1
+mm-group-corn,Corn,Кукуруза,vegetable,Vegetables,Овощи,"[""Corn""]","[""Кукуруза""]",Extended,3
+mm-group-corn-bran,Corn bran,Кукурузные отруби,ingredient,Ingredient,Ингредиент,"[""Corn bran""]","[""Кукурузные отруби""]",Extended,1
+mm-group-corn-dogs,Corn dogs,Корн-доги,ingredient,Ingredient,Ингредиент,"[""Corn dogs""]","[""Корн-доги""]",Extended,1
+mm-group-corn-flour,Corn flour,Мука из кукурузного зерна,ingredient,Ingredient,Ингредиент,"[""Corn flour""]","[""Мука из кукурузного зерна""]",Extended,7
+mm-group-corn-grain,Corn grain,Кукурузное зерно,ingredient,Ingredient,Ингредиент,"[""Corn grain""]","[""Кукурузное зерно""]",Extended,2
+mm-group-corn-grits,Corn grits,Кукурузная крупа,grain,Grains and pasta,Крупы и макароны,"[""Corn grits""]","[""Кукурузная крупа""]",Core,1
+mm-group-corn-pudding,Corn pudding,Кукурузный пудинг,ingredient,Ingredient,Ингредиент,"[""Corn pudding""]","[""Кукурузный пудинг""]",Extended,1
+mm-group-corn-with-red-and-green-peppers,Corn with red and green peppers,Кукуруза с красным и зелёным перцем,ingredient,Ingredient,Ингредиент,"[""Corn with red and green peppers""]","[""Кукуруза с красным и зелёным перцем""]",Extended,1
+mm-group-corned-beef-and-potatoes-in-tortilla-apache,Apache corned beef and potato tortilla,Тортилья апачей с солониной и картофелем,ingredient,Ingredient,Ингредиент,"[""Apache corned beef and potato tortilla""]","[""Тортилья апачей с солониной и картофелем""]",Extended,1
+mm-group-corned-beef-loaf,Corned beef loaf,Мясной хлеб из солонины,ingredient,Ingredient,Ингредиент,"[""Corned beef loaf""]","[""Мясной хлеб из солонины""]",Extended,1
+mm-group-cornmeal,Cornmeal,Кукурузная мука,grain,Grains and pasta,Крупы и макароны,"[""Cornmeal""]","[""Кукурузная мука""]",Core,15
+mm-group-cornsalad,Cornsalad,Полевой салат,ingredient,Ingredient,Ингредиент,"[""Cornsalad""]","[""Полевой салат""]",Extended,1
+mm-group-cornstarch,Cornstarch,Кукурузный крахмал,pantry,Pantry,Бакалея,"[""Cornstarch"",""corn starch""]","[""Кукурузный крахмал"",""крахмал кукурузный""]",Core,1
+mm-group-cottage-cheese,Cottage cheese,Зернёный творог,dairy,Dairy,Молочные продукты,"[""Cottage cheese""]","[""Зернёный творог""]",Core,9
+mm-group-couscous,Couscous,Кускус,grain,Grains and pasta,Крупы и макароны,"[""Couscous""]","[""Кускус""]",Core,2
+mm-group-cow-milk,Cow milk,Коровье молоко,dairy,Dairy,Молочные продукты,"[""Cow milk"",""cow's milk"",""milk""]","[""Коровье молоко"",""коровье молоко"",""молоко коровье"",""молоко""]",Core,33
+mm-group-cowpeas,Cowpeas,Вигна,ingredient,Ingredient,Ингредиент,"[""Cowpeas""]","[""Вигна""]",Extended,14
+mm-group-cowpeas-blackeyes,Cowpeas blackeyes,Вигна чёрный глаз,ingredient,Ingredient,Ингредиент,"[""Cowpeas blackeyes""]","[""Вигна чёрный глаз""]",Extended,6
+mm-group-crabapples,Crabapples,Дикие яблочки,ingredient,Ingredient,Ингредиент,"[""Crabapples""]","[""Дикие яблочки""]",Extended,1
+mm-group-cracker-meal,Cracker meal,Крошка из крекеров,ingredient,Ingredient,Ингредиент,"[""Cracker meal""]","[""Крошка из крекеров""]",Extended,1
+mm-group-crackers,Crackers,Крекеры,bakery,Bakery,Выпечка,"[""Crackers""]","[""Крекеры""]",Extended,46
+mm-group-cranberry,Cranberry,Клюква,ingredient,Ingredient,Ингредиент,"[""Cranberry""]","[""Клюква""]",Extended,4
+mm-group-cranberry-juice,Cranberry juice,Клюквенный сок,beverage,Beverages,Напитки,"[""Cranberry juice""]","[""Клюквенный сок""]",Extended,1
+mm-group-cranberry-juice-blend,Cranberry juice blend,Смесь соков с клюквой,beverage,Beverages,Напитки,"[""Cranberry juice blend""]","[""Смесь соков с клюквой""]",Extended,1
+mm-group-cranberry-juice-cocktail,Cranberry juice cocktail,Клюквенный соковый напиток,beverage,Beverages,Напитки,"[""Cranberry juice cocktail""]","[""Клюквенный соковый напиток""]",Extended,4
+mm-group-cranberry-orange-relish,Cranberry orange relish,Клюквенно-апельсиновый релиш,ingredient,Ingredient,Ингредиент,"[""Cranberry orange relish""]","[""Клюквенно-апельсиновый релиш""]",Extended,1
+mm-group-cranberry-sauce,Cranberry sauce,Клюквенный соус,ingredient,Ingredient,Ингредиент,"[""Cranberry sauce""]","[""Клюквенный соус""]",Extended,1
+mm-group-cream,Cream,Сливки,dairy,Dairy,Молочные продукты,"[""Cream""]","[""Сливки""]",Extended,9
+mm-group-cream-puff,Cream puff,Профитроль с начинкой,ingredient,Ingredient,Ингредиент,"[""Cream puff""]","[""Профитроль с начинкой""]",Extended,1
+mm-group-cream-puff-shell,Cream puff shell,Заготовка для профитроля,ingredient,Ingredient,Ингредиент,"[""Cream puff shell""]","[""Заготовка для профитроля""]",Extended,1
+mm-group-cream-substitute,Cream substitute,Заменитель сливок,ingredient,Ingredient,Ингредиент,"[""Cream substitute""]","[""Заменитель сливок""]",Extended,7
+mm-group-creamy-dressing,Creamy dressing,Кремовая заправка,ingredient,Ingredient,Ингредиент,"[""Creamy dressing""]","[""Кремовая заправка""]",Extended,3
+mm-group-cress,Cress,Кресс-салат,ingredient,Ingredient,Ингредиент,"[""Cress""]","[""Кресс-салат""]",Extended,3
+mm-group-croissants,Croissants,Круассаны,ingredient,Ingredient,Ингредиент,"[""Croissants""]","[""Круассаны""]",Extended,3
+mm-group-croutons,Croutons,Гренки,ingredient,Ingredient,Ингредиент,"[""Croutons""]","[""Гренки""]",Extended,2
+mm-group-crustaceans,Crustaceans,Ракообразные,seafood,Seafood,Морепродукты,"[""Crustaceans""]","[""Ракообразные""]",Extended,24
+mm-group-cucumber,Cucumber,Огурец,vegetable,Vegetables,Овощи,"[""Cucumber""]","[""Огурец""]",Core,2
+mm-group-cucumber-pickle,Cucumber pickles,Маринованные и солёные огурцы,vegetable,Vegetables,Овощи,"[""Cucumber pickles""]","[""Маринованные и солёные огурцы""]",Core,6
+mm-group-currants,Currants,Смородина,ingredient,Ingredient,Ингредиент,"[""Currants""]","[""Смородина""]",Extended,3
+mm-group-custard-apple,Custard apple,Кремовое яблоко,ingredient,Ingredient,Ингредиент,"[""Custard apple""]","[""Кремовое яблоко""]",Extended,1
+mm-group-dandelion-greens,Dandelion greens,Зелень одуванчика,ingredient,Ingredient,Ингредиент,"[""Dandelion greens""]","[""Зелень одуванчика""]",Extended,3
+mm-group-danish-pastry,Danish pastry,Датская выпечка,ingredient,Ingredient,Ингредиент,"[""Danish pastry""]","[""Датская выпечка""]",Extended,8
+mm-group-date,Date,Финики,fruit,Fruit,Фрукты и ягоды,"[""Date""]","[""Финики""]",Core,2
+mm-group-deer-venison,Deer venison,Оленина,ingredient,Ingredient,Ингредиент,"[""Deer venison""]","[""Оленина""]",Extended,1
+mm-group-dessert-topping,Dessert topping,Добавка к десерту,ingredient,Ingredient,Ингредиент,"[""Dessert topping""]","[""Добавка к десерту""]",Extended,4
+mm-group-desserts,Desserts,Десерты,ingredient,Ingredient,Ингредиент,"[""Desserts""]","[""Десерты""]",Extended,7
+mm-group-diet-soft-drink,Diet soft drink,Диетическая газировка,beverage,Beverages,Напитки,"[""Diet soft drink""]","[""Диетическая газировка""]",Extended,6
+mm-group-dill,Dill,Укроп,herb,Herbs and spices,Зелень и приправы,"[""Dill"",""dill weed"",""dill leaves""]","[""Укроп"",""зелень укропа"",""укроп зелень""]",Core,2
+mm-group-dip,Dip,Соус для обмакивания,ingredient,Ingredient,Ингредиент,"[""Dip""]","[""Соус для обмакивания""]",Extended,2
+mm-group-dock,Dock,Щавель,ingredient,Ingredient,Ингредиент,"[""Dock""]","[""Щавель""]",Extended,3
+mm-group-doughnut,Doughnut,Пончик,ingredient,Ingredient,Ингредиент,"[""Doughnut""]","[""Пончик""]",Extended,9
+mm-group-dove,Dove,Голубиное мясо,ingredient,Ingredient,Ингредиент,"[""Dove""]","[""Голубиное мясо""]",Extended,1
+mm-group-dressing,Dressing,Заправка,ingredient,Ingredient,Ингредиент,"[""Dressing""]","[""Заправка""]",Extended,1
+mm-group-drinking-water,Drinking water,Питьевая вода,beverage,Beverages,Напитки,"[""Drinking water"",""water"",""plain water""]","[""Питьевая вода"",""вода"",""вода питьевая""]",Core,4
+mm-group-drum-fish,Drum fish,Рыба горбыль,fish,Fish,Рыба,"[""Drum fish""]","[""Рыба горбыль""]",Extended,2
+mm-group-drumstick-leaves,Drumstick leaves,Листья моринги,ingredient,Ingredient,Ингредиент,"[""Drumstick leaves""]","[""Листья моринги""]",Extended,3
+mm-group-drumstick-pods,Drumstick pods,Стручки моринги,ingredient,Ingredient,Ингредиент,"[""Drumstick pods""]","[""Стручки моринги""]",Extended,3
+mm-group-duck,Duck,Утка,meat,Meat,Мясо,"[""Duck""]","[""Утка""]",Extended,12
+mm-group-dulce-de-leche,Dulce de leche,Дульсе де лече,ingredient,Ingredient,Ингредиент,"[""Dulce de leche""]","[""Дульсе де лече""]",Extended,1
+mm-group-dumpling,Dumpling,Клёцки,ingredient,Ingredient,Ингредиент,"[""Dumpling""]","[""Клёцки""]",Extended,1
+mm-group-durian,Durian,Дуриан,ingredient,Ingredient,Ингредиент,"[""Durian""]","[""Дуриан""]",Extended,1
+mm-group-edam,Edam,Эдам,dairy,Dairy,Молочные продукты,"[""Edam""]","[""Эдам""]",Extended,1
+mm-group-edamame,Edamame,Эдамаме,ingredient,Ingredient,Ингредиент,"[""Edamame""]","[""Эдамаме""]",Extended,2
+mm-group-eel,Eel,Угорь,fish,Fish,Рыба,"[""Eel""]","[""Угорь""]",Extended,2
+mm-group-egg,Egg,Яйцо,egg,Eggs,Яйца,"[""Egg"",""egg"",""eggs""]","[""Яйцо"",""яйца""]",Core,25
+mm-group-egg-custards,Egg custards,Яичные кремы,ingredient,Ingredient,Ингредиент,"[""Egg custards""]","[""Яичные кремы""]",Extended,3
+mm-group-egg-mix,Egg mix,Яичная смесь,ingredient,Ingredient,Ингредиент,"[""Egg mix""]","[""Яичная смесь""]",Extended,1
+mm-group-egg-omelette,Omelette,Омлет,prepared_dish,Prepared dishes,Готовые блюда,"[""Omelette""]","[""Омлет""]",Core,1
+mm-group-egg-rolls,Egg rolls,Жареные рулетики,prepared_dish,Prepared dishes,Готовые блюда,"[""Egg rolls""]","[""Жареные рулетики""]",Extended,3
+mm-group-egg-substitute,Egg substitute,Заменитель яйца,ingredient,Ingredient,Ингредиент,"[""Egg substitute""]","[""Заменитель яйца""]",Extended,2
+mm-group-eggnog,Eggnog,Эгг-ног,ingredient,Ingredient,Ингредиент,"[""Eggnog""]","[""Эгг-ног""]",Extended,1
+mm-group-eggplant,Eggplant,Баклажан,ingredient,Ingredient,Ингредиент,"[""Eggplant"",""aubergine""]","[""Баклажан"",""баклажаны""]",Core,4
+mm-group-elderberries,Elderberries,Ягоды бузины,ingredient,Ingredient,Ингредиент,"[""Elderberries""]","[""Ягоды бузины""]",Extended,1
+mm-group-elk,Elk,Мясо вапити,ingredient,Ingredient,Ингредиент,"[""Elk""]","[""Мясо вапити""]",Extended,4
+mm-group-emu,Emu,Мясо эму,ingredient,Ingredient,Ингредиент,"[""Emu""]","[""Мясо эму""]",Extended,12
+mm-group-endive,Endive,Эндивий,ingredient,Ingredient,Ингредиент,"[""Endive""]","[""Эндивий""]",Extended,1
+mm-group-energy-drink,Energy drink,Энергетический напиток,beverage,Beverages,Напитки,"[""Energy drink""]","[""Энергетический напиток""]",Extended,1
+mm-group-english-muffins,English muffins,Английские маффины,ingredient,Ingredient,Ингредиент,"[""English muffins""]","[""Английские маффины""]",Extended,14
+mm-group-epazote,Epazote,Эпасоте,ingredient,Ingredient,Ингредиент,"[""Epazote""]","[""Эпасоте""]",Extended,1
+mm-group-eppaw,Eppaw,Эппау,ingredient,Ingredient,Ингредиент,"[""Eppaw""]","[""Эппау""]",Extended,1
+mm-group-escarole,Escarole,Эскариоль,ingredient,Ingredient,Ингредиент,"[""Escarole""]","[""Эскариоль""]",Extended,1
+mm-group-evaporated-milk,Evaporated milk,Концентрированное молоко без сахара,dairy,Dairy,Молочные продукты,"[""Evaporated milk""]","[""Концентрированное молоко без сахара""]",Extended,5
+mm-group-falafel,Falafel,Фалафель,ingredient,Ingredient,Ингредиент,"[""Falafel""]","[""Фалафель""]",Extended,1
+mm-group-fast-food,Fast food,Фастфуд,prepared_dish,Prepared dishes,Готовые блюда,"[""Fast food""]","[""Фастфуд""]",Extended,129
+mm-group-fat,Fat,Жир,ingredient,Ingredient,Ингредиент,"[""Fat""]","[""Жир""]",Extended,5
+mm-group-fat-free-ice-cream,Fat free ice cream,Обезжиренное мороженое,ingredient,Ingredient,Ингредиент,"[""Fat free ice cream""]","[""Обезжиренное мороженое""]",Extended,1
+mm-group-feijoa,Feijoa,Фейхоа,ingredient,Ingredient,Ингредиент,"[""Feijoa""]","[""Фейхоа""]",Extended,1
+mm-group-fennel,Fennel,Фенхель,ingredient,Ingredient,Ингредиент,"[""Fennel""]","[""Фенхель""]",Extended,1
+mm-group-feta,Feta,Фета,dairy,Dairy,Молочные продукты,"[""Feta""]","[""Фета""]",Core,1
+mm-group-fiddlehead-ferns,Fiddlehead ferns,Побеги папоротника,ingredient,Ingredient,Ингредиент,"[""Fiddlehead ferns""]","[""Побеги папоротника""]",Extended,2
+mm-group-figs,Figs,Инжир,ingredient,Ingredient,Ингредиент,"[""Figs""]","[""Инжир""]",Extended,7
+mm-group-filled-milk,Filled milk,Молоко с заменённым жиром,dairy,Dairy,Молочные продукты,"[""Filled milk""]","[""Молоко с заменённым жиром""]",Extended,2
+mm-group-fireweed,Fireweed,Кипрей,ingredient,Ingredient,Ингредиент,"[""Fireweed""]","[""Кипрей""]",Extended,2
+mm-group-fish,Fish,Рыба,fish,Fish,Рыба,"[""Fish""]","[""Рыба""]",Extended,55
+mm-group-fish-broth,Fish broth,Рыбный бульон,ingredient,Ingredient,Ингредиент,"[""Fish broth""]","[""Рыбный бульон""]",Extended,1
+mm-group-fish-oil,Fish oil,Рыбий жир,ingredient,Ingredient,Ингредиент,"[""Fish oil""]","[""Рыбий жир""]",Extended,6
+mm-group-flan,Flan,Флан,ingredient,Ingredient,Ингредиент,"[""Flan""]","[""Флан""]",Extended,3
+mm-group-flavored-water,Flavored water,Ароматизированная вода,beverage,Beverages,Напитки,"[""Flavored water"",""flavoured water""]","[""Ароматизированная вода"",""вода с ароматом""]",Extended,4
+mm-group-flounder,Flounder,Камбала,fish,Fish,Рыба,"[""Flounder""]","[""Камбала""]",Extended,2
+mm-group-focaccia,Focaccia,Фокачча,ingredient,Ingredient,Ингредиент,"[""Focaccia""]","[""Фокачча""]",Extended,1
+mm-group-frankfurter,Frankfurter,Сосиска,ingredient,Ingredient,Ингредиент,"[""Frankfurter""]","[""Сосиска""]",Extended,15
+mm-group-french-toast,French toast,Французский тост,prepared_dish,Prepared dishes,Готовые блюда,"[""French toast""]","[""Французский тост""]",Extended,2
+mm-group-frijoles-rojos-volteados-refried-beans,Frijoles rojos volteados,Фрихолес рохос,ingredient,Ingredient,Ингредиент,"[""Frijoles rojos volteados""]","[""Фрихолес рохос""]",Extended,1
+mm-group-frog-legs,Frog legs,Лягушачьи лапки,ingredient,Ingredient,Ингредиент,"[""Frog legs""]","[""Лягушачьи лапки""]",Extended,1
+mm-group-frostings,Frostings,Кондитерские покрытия,ingredient,Ingredient,Ингредиент,"[""Frostings""]","[""Кондитерские покрытия""]",Extended,12
+mm-group-frozen-novelties,Frozen novelties,Замороженные десерты,ingredient,Ingredient,Ингредиент,"[""Frozen novelties""]","[""Замороженные десерты""]",Extended,12
+mm-group-frozen-yogurts,Frozen yogurts,Замороженный йогурт,ingredient,Ingredient,Ингредиент,"[""Frozen yogurts""]","[""Замороженный йогурт""]",Extended,5
+mm-group-fruit-butters,Fruit butters,Уваренное фруктовое пюре,ingredient,Ingredient,Ингредиент,"[""Fruit butters""]","[""Уваренное фруктовое пюре""]",Extended,1
+mm-group-fruit-cocktail,Fruit cocktail,Фруктовая смесь,ingredient,Ingredient,Ингредиент,"[""Fruit cocktail""]","[""Фруктовая смесь""]",Extended,7
+mm-group-fruit-salad,Fruit salad,Фруктовый салат,ingredient,Ingredient,Ингредиент,"[""Fruit salad""]","[""Фруктовый салат""]",Extended,6
+mm-group-fruit-syrup,Fruit syrup,Фруктовый сироп,ingredient,Ingredient,Ингредиент,"[""Fruit syrup""]","[""Фруктовый сироп""]",Extended,1
+mm-group-frybread,Frybread,Жареная лепёшка фрайбред,ingredient,Ingredient,Ингредиент,"[""Frybread""]","[""Жареная лепёшка фрайбред""]",Extended,2
+mm-group-game-meat,Game meat,Дичь,ingredient,Ingredient,Ингредиент,"[""Game meat""]","[""Дичь""]",Extended,58
+mm-group-garlic,Garlic,Чеснок,ingredient,Ingredient,Ингредиент,"[""Garlic""]","[""Чеснок""]",Extended,1
+mm-group-garlic-bread,Garlic bread,Чесночный хлеб,ingredient,Ingredient,Ингредиент,"[""Garlic bread""]","[""Чесночный хлеб""]",Extended,1
+mm-group-gelatin,Gelatin,Желатин,ingredient,Ingredient,Ингредиент,"[""Gelatin""]","[""Желатин""]",Extended,1
+mm-group-gelatin-desserts,Gelatin desserts,Желейные десерты,ingredient,Ingredient,Ингредиент,"[""Gelatin desserts""]","[""Желейные десерты""]",Extended,7
+mm-group-ginger-root,Ginger root,Корень имбиря,ingredient,Ingredient,Ингредиент,"[""Ginger root""]","[""Корень имбиря""]",Extended,2
+mm-group-gingerbread-cake,Gingerbread cake,Имбирный кекс,bakery,Bakery,Выпечка,"[""Gingerbread cake""]","[""Имбирный кекс""]",Extended,1
+mm-group-gluten-free-pasta,Gluten free pasta,Безглютеновая паста,grain,Grains and pasta,Крупы и макароны,"[""Gluten free pasta""]","[""Безглютеновая паста""]",Extended,3
+mm-group-goat,Goat,Козлятина,ingredient,Ingredient,Ингредиент,"[""Goat""]","[""Козлятина""]",Extended,1
+mm-group-goji-berries,Goji berries,Ягоды годжи,ingredient,Ingredient,Ингредиент,"[""Goji berries""]","[""Ягоды годжи""]",Extended,1
+mm-group-goose,Goose,Гусь,meat,Meat,Мясо,"[""Goose""]","[""Гусь""]",Extended,5
+mm-group-gooseberries,Gooseberries,Крыжовник,ingredient,Ingredient,Ингредиент,"[""Gooseberries""]","[""Крыжовник""]",Extended,2
+mm-group-gouda,Gouda,Гауда,dairy,Dairy,Молочные продукты,"[""Gouda""]","[""Гауда""]",Extended,1
+mm-group-gourd,Gourd,Тыквенный овощ,ingredient,Ingredient,Ингредиент,"[""Gourd""]","[""Тыквенный овощ""]",Extended,6
+mm-group-granola-bar,Granola bar,Батончик гранолы,ingredient,Ingredient,Ингредиент,"[""Granola bar""]","[""Батончик гранолы""]",Extended,1
+mm-group-grape-juice,Grape juice,Виноградный сок,beverage,Beverages,Напитки,"[""Grape juice""]","[""Виноградный сок""]",Extended,3
+mm-group-grape-leaves,Grape leaves,Виноградные листья,ingredient,Ingredient,Ингредиент,"[""Grape leaves""]","[""Виноградные листья""]",Extended,2
+mm-group-grapefruit,Grapefruit,Грейпфрут,ingredient,Ingredient,Ингредиент,"[""Grapefruit""]","[""Грейпфрут""]",Extended,10
+mm-group-grapefruit-juice,Grapefruit juice,Грейпфрутовый сок,beverage,Beverages,Напитки,"[""Grapefruit juice""]","[""Грейпфрутовый сок""]",Extended,7
+mm-group-grapes,Grapes,Виноград,ingredient,Ingredient,Ингредиент,"[""Grapes""]","[""Виноград""]",Extended,5
+mm-group-gravy,Gravy,Подлива,sauce,Sauces,Соусы,"[""Gravy""]","[""Подлива""]",Extended,17
+mm-group-green-bean,Green bean,Стручковая фасоль,vegetable,Vegetables,Овощи,"[""Green bean""]","[""Стручковая фасоль""]",Core,3
+mm-group-green-pea,Green pea,Зелёный горошек,vegetable,Vegetables,Овощи,"[""Green pea""]","[""Зелёный горошек""]",Core,3
+mm-group-groundcherries,Groundcherries,Земляной физалис,ingredient,Ingredient,Ингредиент,"[""Groundcherries""]","[""Земляной физалис""]",Extended,1
+mm-group-grouper,Grouper,Групер,fish,Fish,Рыба,"[""Grouper""]","[""Групер""]",Extended,2
+mm-group-guanabana-nectar,Guanabana nectar,Нектар гуанабаны,ingredient,Ingredient,Ингредиент,"[""Guanabana nectar""]","[""Нектар гуанабаны""]",Extended,1
+mm-group-guava-nectar,Guava nectar,Нектар гуавы,ingredient,Ingredient,Ингредиент,"[""Guava nectar""]","[""Нектар гуавы""]",Extended,2
+mm-group-guava-sauce,Guava sauce,Соус из гуавы,ingredient,Ingredient,Ингредиент,"[""Guava sauce""]","[""Соус из гуавы""]",Extended,1
+mm-group-guavas,Guavas,Гуава,ingredient,Ingredient,Ингредиент,"[""Guavas""]","[""Гуава""]",Extended,2
+mm-group-guinea-hen,Guinea hen,Цесарка,ingredient,Ingredient,Ингредиент,"[""Guinea hen""]","[""Цесарка""]",Extended,2
+mm-group-gums,Gums,Пищевая камедь,ingredient,Ingredient,Ингредиент,"[""Gums""]","[""Пищевая камедь""]",Extended,1
+mm-group-haddock,Haddock,Пикша,fish,Fish,Рыба,"[""Haddock""]","[""Пикша""]",Extended,3
+mm-group-halibut,Halibut,Палтус,fish,Fish,Рыба,"[""Halibut""]","[""Палтус""]",Extended,6
+mm-group-ham,Ham,Ветчина,meat,Meat,Мясо,"[""Ham""]","[""Ветчина""]",Extended,7
+mm-group-ham-and-cheese-loaf-or-roll,Ham and cheese loaf or roll,Рулет с ветчиной и сыром,ingredient,Ingredient,Ингредиент,"[""Ham and cheese loaf or roll""]","[""Рулет с ветчиной и сыром""]",Extended,1
+mm-group-ham-and-cheese-spread,Ham and cheese spread,Намазка из ветчины и сыра,ingredient,Ingredient,Ингредиент,"[""Ham and cheese spread""]","[""Намазка из ветчины и сыра""]",Extended,1
+mm-group-ham-salad-spread,Ham salad spread,Салатная намазка из ветчины,ingredient,Ingredient,Ингредиент,"[""Ham salad spread""]","[""Салатная намазка из ветчины""]",Extended,1
+mm-group-hazelnuts,Beaked hazelnut,Лещина клювовидная,ingredient,Ingredient,Ингредиент,"[""Beaked hazelnut""]","[""Лещина клювовидная""]",Extended,1
+mm-group-headcheese,Headcheese,Зельц,ingredient,Ingredient,Ингредиент,"[""Headcheese""]","[""Зельц""]",Extended,1
+mm-group-hearts-of-palm,Hearts of palm,Сердцевина пальмы,ingredient,Ingredient,Ингредиент,"[""Hearts of palm""]","[""Сердцевина пальмы""]",Extended,2
+mm-group-herring,Herring,Сельдь,fish,Fish,Рыба,"[""Herring""]","[""Сельдь""]",Extended,10
+mm-group-hominy,Hominy,Кукуруза хомини,ingredient,Ingredient,Ингредиент,"[""Hominy""]","[""Кукуруза хомини""]",Extended,2
+mm-group-honey,Honey,Мёд,pantry,Pantry,Бакалея,"[""Honey""]","[""Мёд""]",Core,1
+mm-group-honey-roll-sausage,Honey roll sausage,Колбасный рулет с мёдом,ingredient,Ingredient,Ингредиент,"[""Honey roll sausage""]","[""Колбасный рулет с мёдом""]",Extended,1
+mm-group-horned-melon-kiwano,Horned melon kiwano,Кивано,ingredient,Ingredient,Ингредиент,"[""Horned melon kiwano""]","[""Кивано""]",Extended,1
+mm-group-horseradish,Horseradish,Хрен,ingredient,Ingredient,Ингредиент,"[""Horseradish""]","[""Хрен""]",Extended,1
+mm-group-hot-pepper,Hot pepper,Острый перец,vegetable,Vegetables,Овощи,"[""Hot pepper"",""chili pepper"",""hot chili""]","[""Острый перец"",""чили"",""перец чили""]",Extended,12
+mm-group-huckleberries,Huckleberries,Гекльберри,ingredient,Ingredient,Ингредиент,"[""Huckleberries""]","[""Гекльберри""]",Extended,1
+mm-group-hummus,Hummus,Хумус,ingredient,Ingredient,Ингредиент,"[""Hummus""]","[""Хумус""]",Extended,2
+mm-group-hush-puppies,Hush puppies,Жареные кукурузные шарики,ingredient,Ingredient,Ингредиент,"[""Hush puppies""]","[""Жареные кукурузные шарики""]",Extended,1
+mm-group-hyacinth-beans,Hyacinth beans,Лаблаб,ingredient,Ingredient,Ингредиент,"[""Hyacinth beans""]","[""Лаблаб""]",Extended,6
+mm-group-ice-cream,Ice cream,Мороженое,ingredient,Ingredient,Ингредиент,"[""Ice cream""]","[""Мороженое""]",Extended,18
+mm-group-ice-cream-bar,Ice cream bar,Мороженое на палочке,ingredient,Ingredient,Ингредиент,"[""Ice cream bar""]","[""Мороженое на палочке""]",Extended,2
+mm-group-ice-cream-cone,Ice cream cone,Вафельный рожок,ingredient,Ingredient,Ингредиент,"[""Ice cream cone""]","[""Вафельный рожок""]",Extended,3
+mm-group-ice-cream-cookie-sandwich,Ice cream cookie sandwich,Мороженое между печеньем,ingredient,Ingredient,Ингредиент,"[""Ice cream cookie sandwich""]","[""Мороженое между печеньем""]",Extended,1
+mm-group-ice-cream-sandwich,Ice cream sandwich,Мороженое-сэндвич,ingredient,Ingredient,Ингредиент,"[""Ice cream sandwich""]","[""Мороженое-сэндвич""]",Extended,3
+mm-group-ice-cream-sundae-cone,Ice cream sundae cone,Рожок с мороженым и топингом,ingredient,Ingredient,Ингредиент,"[""Ice cream sundae cone""]","[""Рожок с мороженым и топингом""]",Extended,1
+mm-group-imitation-cheese,Imitation cheese,Имитация сыра,ingredient,Ingredient,Ингредиент,"[""Imitation cheese""]","[""Имитация сыра""]",Extended,1
+mm-group-incaparina,Incaparina,Инкапарина,ingredient,Ingredient,Ингредиент,"[""Incaparina""]","[""Инкапарина""]",Extended,1
+mm-group-jackfruit,Jackfruit,Джекфрут,ingredient,Ingredient,Ингредиент,"[""Jackfruit""]","[""Джекфрут""]",Extended,2
+mm-group-jams,Jams,Джемы,ingredient,Ingredient,Ингредиент,"[""Jams""]","[""Джемы""]",Extended,2
+mm-group-jams-and-preserves,Jams and preserves,Джемы и варенья,ingredient,Ingredient,Ингредиент,"[""Jams and preserves""]","[""Джемы и варенья""]",Extended,3
+mm-group-java-plum,Java plum,Джамболан,ingredient,Ingredient,Ингредиент,"[""Java plum""]","[""Джамболан""]",Extended,1
+mm-group-jellies,Jellies,Желе,ingredient,Ingredient,Ингредиент,"[""Jellies""]","[""Желе""]",Extended,3
+mm-group-jellyfish,Jellyfish,Медуза,ingredient,Ingredient,Ингредиент,"[""Jellyfish""]","[""Медуза""]",Extended,1
+mm-group-jerusalem-artichokes,Jerusalem artichokes,Топинамбур,ingredient,Ingredient,Ингредиент,"[""Jerusalem artichokes""]","[""Топинамбур""]",Extended,1
+mm-group-jew-s-ear,Jew s ear,Муэр,ingredient,Ingredient,Ингредиент,"[""Jew s ear""]","[""Муэр""]",Extended,1
+mm-group-juice,Juice,Сок,ingredient,Ingredient,Ингредиент,"[""Juice""]","[""Сок""]",Extended,2
+mm-group-juice-drink,Juice drink,Сокосодержащий напиток,beverage,Beverages,Напитки,"[""Juice drink""]","[""Сокосодержащий напиток""]",Extended,7
+mm-group-jujube,Jujube,Зизифус,ingredient,Ingredient,Ингредиент,"[""Jujube""]","[""Зизифус""]",Extended,2
+mm-group-jute,Jute,Джут,ingredient,Ingredient,Ингредиент,"[""Jute""]","[""Джут""]",Extended,3
+mm-group-kale,Kale,Кейл,ingredient,Ingredient,Ингредиент,"[""Kale""]","[""Кейл""]",Extended,9
+mm-group-kanpyo,Kanpyo,Канпё,ingredient,Ingredient,Ингредиент,"[""Kanpyo""]","[""Канпё""]",Extended,1
+mm-group-keikitos-muffins,Keikitos muffins,Маффины кейкитос,ingredient,Ingredient,Ингредиент,"[""Keikitos muffins""]","[""Маффины кейкитос""]",Extended,1
+mm-group-kidney-bean,Kidney bean,Красная фасоль кидни,legume,Legumes,Бобовые,"[""Kidney bean""]","[""Красная фасоль кидни""]",Core,1
+mm-group-kielbasa,Kielbasa,Колбаса кельбаса,ingredient,Ingredient,Ингредиент,"[""Kielbasa""]","[""Колбаса кельбаса""]",Extended,4
+mm-group-kiwi,Kiwi,Киви,fruit,Fruit,Фрукты и ягоды,"[""Kiwi""]","[""Киви""]",Core,1
+mm-group-knackwurst,Knackwurst,Колбаски наквурст,ingredient,Ingredient,Ингредиент,"[""Knackwurst""]","[""Колбаски наквурст""]",Extended,1
+mm-group-kohlrabi,Kohlrabi,Кольраби,ingredient,Ingredient,Ингредиент,"[""Kohlrabi""]","[""Кольраби""]",Extended,3
+mm-group-kumquats,Kumquats,Кумкват,ingredient,Ingredient,Ингредиент,"[""Kumquats""]","[""Кумкват""]",Extended,1
+mm-group-lamb,Lamb,Баранина,meat,Meat,Мясо,"[""Lamb""]","[""Баранина""]",Extended,246
+mm-group-lamb-ground,Ground lamb,Бараний фарш,meat,Meat,Мясо,"[""Ground lamb""]","[""Бараний фарш""]",Extended,5
+mm-group-lamb-shank,Lamb shank,Баранья голяшка,meat,Meat,Мясо,"[""Lamb shank""]","[""Баранья голяшка""]",Extended,36
+mm-group-lamb-tenderloin,Lamb tenderloin,Баранья вырезка,meat,Meat,Мясо,"[""Lamb tenderloin""]","[""Баранья вырезка""]",Extended,8
+mm-group-lambsquarters,Lambsquarters,Марь белая,ingredient,Ingredient,Ингредиент,"[""Lambsquarters""]","[""Марь белая""]",Extended,5
+mm-group-lard,Lard,Свиной смалец,ingredient,Ingredient,Ингредиент,"[""Lard""]","[""Свиной смалец""]",Extended,1
+mm-group-lasagna,Lasagna,Лазанья,prepared_dish,Prepared dishes,Готовые блюда,"[""Lasagna""]","[""Лазанья""]",Extended,3
+mm-group-lasagna-with-meat-sauce,Lasagna with meat sauce,Лазанья с мясным соусом,prepared_dish,Prepared dishes,Готовые блюда,"[""Lasagna with meat sauce""]","[""Лазанья с мясным соусом""]",Extended,3
+mm-group-leavening-agents,Leavening agents,Разрыхлители,ingredient,Ingredient,Ингредиент,"[""Leavening agents""]","[""Разрыхлители""]",Extended,7
+mm-group-lebanon-bologna,Lebanon bologna,Ливанская болонская колбаса,ingredient,Ingredient,Ингредиент,"[""Lebanon bologna""]","[""Ливанская болонская колбаса""]",Extended,1
+mm-group-leeks,Leeks,Лук-порей,ingredient,Ingredient,Ингредиент,"[""Leeks""]","[""Лук-порей""]",Extended,4
+mm-group-lemon-grass-citronella,Lemon grass citronella,Лемонграсс,ingredient,Ingredient,Ингредиент,"[""Lemon grass citronella""]","[""Лемонграсс""]",Extended,1
+mm-group-lemon-juice,Lemon juice,Лимонный сок,beverage,Beverages,Напитки,"[""Lemon juice""]","[""Лимонный сок""]",Extended,2
+mm-group-lemon-juice-from-concentrate,Lemon juice from concentrate,Восстановленный лимонный сок,ingredient,Ingredient,Ингредиент,"[""Lemon juice from concentrate""]","[""Восстановленный лимонный сок""]",Extended,1
+mm-group-lemon-peel,Lemon peel,Лимонная цедра,ingredient,Ingredient,Ингредиент,"[""Lemon peel""]","[""Лимонная цедра""]",Extended,1
+mm-group-lemonade,Lemonade,Лимонад,ingredient,Ingredient,Ингредиент,"[""Lemonade""]","[""Лимонад""]",Extended,6
+mm-group-lemons,Lemons,Лимоны,ingredient,Ingredient,Ингредиент,"[""Lemons""]","[""Лимоны""]",Extended,1
+mm-group-lentil,Lentil,Чечевица,legume,Legumes,Бобовые,"[""Lentil""]","[""Чечевица""]",Core,7
+mm-group-lentil-soup,Lentil soup,Чечевичный суп,prepared_dish,Prepared dishes,Готовые блюда,"[""Lentil soup""]","[""Чечевичный суп""]",Extended,1
+mm-group-lettuce,Leaf lettuce,Салат листовой,vegetable,Vegetables,Овощи,"[""Leaf lettuce"",""lettuce"",""lettuce leaves"",""leaf lettuce"",""romaine""]","[""Салат листовой"",""листовой салат"",""листья салата""]",Core,5
+mm-group-light-ice-cream,Light ice cream,Облегчённое мороженое,ingredient,Ingredient,Ингредиент,"[""Light ice cream""]","[""Облегчённое мороженое""]",Extended,3
+mm-group-lima-beans,Lima beans,Лимская фасоль,ingredient,Ingredient,Ингредиент,"[""Lima beans""]","[""Лимская фасоль""]",Extended,18
+mm-group-lime-juice,Lime juice,Сок лайма,beverage,Beverages,Напитки,"[""Lime juice""]","[""Сок лайма""]",Extended,2
+mm-group-limeade,Limeade,Лаймовый напиток,ingredient,Ingredient,Ингредиент,"[""Limeade""]","[""Лаймовый напиток""]",Extended,1
+mm-group-limes,Limes,Лаймы,ingredient,Ingredient,Ингредиент,"[""Limes""]","[""Лаймы""]",Extended,1
+mm-group-lingcod,Lingcod,Зубастый терпуг,fish,Fish,Рыба,"[""Lingcod""]","[""Зубастый терпуг""]",Extended,3
+mm-group-litchis,Litchis,Личи,ingredient,Ingredient,Ингредиент,"[""Litchis""]","[""Личи""]",Extended,2
+mm-group-liver-cheese,Liver cheese,Печёночный мясной хлеб,ingredient,Ingredient,Ингредиент,"[""Liver cheese""]","[""Печёночный мясной хлеб""]",Extended,1
+mm-group-liver-sausage,Liver sausage,Печёночная колбаса,ingredient,Ingredient,Ингредиент,"[""Liver sausage""]","[""Печёночная колбаса""]",Extended,1
+mm-group-liverwurst-spread,Liverwurst spread,Печёночная намазка,ingredient,Ingredient,Ингредиент,"[""Liverwurst spread""]","[""Печёночная намазка""]",Extended,1
+mm-group-loganberries,Loganberries,Логанова ягода,ingredient,Ingredient,Ингредиент,"[""Loganberries""]","[""Логанова ягода""]",Extended,1
+mm-group-longans,Longans,Лонган,ingredient,Ingredient,Ингредиент,"[""Longans""]","[""Лонган""]",Extended,2
+mm-group-loquats,Loquats,Японская мушмула,ingredient,Ingredient,Ингредиент,"[""Loquats""]","[""Японская мушмула""]",Extended,1
+mm-group-lotus-root,Lotus root,Корень лотоса,ingredient,Ingredient,Ингредиент,"[""Lotus root""]","[""Корень лотоса""]",Extended,3
+mm-group-luncheon-meat,Luncheon meat,Мясная закуска,ingredient,Ingredient,Ингредиент,"[""Luncheon meat""]","[""Мясная закуска""]",Extended,1
+mm-group-luncheon-sausage,Luncheon sausage,Закусочная колбаса,ingredient,Ingredient,Ингредиент,"[""Luncheon sausage""]","[""Закусочная колбаса""]",Extended,1
+mm-group-luncheon-slices,Luncheon slices,Мясная нарезка,ingredient,Ingredient,Ингредиент,"[""Luncheon slices""]","[""Мясная нарезка""]",Extended,1
+mm-group-lupins,Lupins,Люпин,ingredient,Ingredient,Ингредиент,"[""Lupins""]","[""Люпин""]",Extended,3
+mm-group-luxury-loaf,Luxury loaf,Мясной хлеб люкс,ingredient,Ingredient,Ингредиент,"[""Luxury loaf""]","[""Мясной хлеб люкс""]",Extended,1
+mm-group-macaroni-and-cheese,Macaroni and cheese,Макароны с сыром,prepared_dish,Prepared dishes,Готовые блюда,"[""Macaroni and cheese""]","[""Макароны с сыром""]",Extended,6
+mm-group-macaroni-and-cheese-dinner-with-dry-sauce-mix,Mac and cheese from dry sauce mix,Макароны с сыром из набора с сухим соусом,ingredient,Ingredient,Ингредиент,"[""Mac and cheese from dry sauce mix""]","[""Макароны с сыром из набора с сухим соусом""]",Extended,1
+mm-group-macaroni-and-cheese-loaf,Macaroni and cheese loaf,Рулет с макаронами и сыром,prepared_dish,Prepared dishes,Готовые блюда,"[""Macaroni and cheese loaf""]","[""Рулет с макаронами и сыром""]",Extended,1
+mm-group-macaroni-or-noodles-with-cheese,Macaroni or noodles with cheese,Макароны или лапша с сыром,ingredient,Ingredient,Ингредиент,"[""Macaroni or noodles with cheese""]","[""Макароны или лапша с сыром""]",Extended,2
+mm-group-mackerel,Mackerel,Скумбрия,fish,Fish,Рыба,"[""Mackerel""]","[""Скумбрия""]",Extended,10
+mm-group-malabar-spinach,Malabar spinach,Малабарский шпинат,ingredient,Ingredient,Ингредиент,"[""Malabar spinach""]","[""Малабарский шпинат""]",Extended,1
+mm-group-malt-beverage,Malt beverage,Солодовый напиток,ingredient,Ingredient,Ингредиент,"[""Malt beverage""]","[""Солодовый напиток""]",Extended,1
+mm-group-mammy-apple,Mammy apple,Маммея,ingredient,Ingredient,Ингредиент,"[""Mammy apple""]","[""Маммея""]",Extended,1
+mm-group-mango,Mango,Манго,fruit,Fruit,Фрукты и ягоды,"[""Mango""]","[""Манго""]",Core,2
+mm-group-mango-nectar,Mango nectar,Нектар манго,ingredient,Ingredient,Ингредиент,"[""Mango nectar""]","[""Нектар манго""]",Extended,1
+mm-group-mangosteen,Mangosteen,Мангостин,ingredient,Ingredient,Ингредиент,"[""Mangosteen""]","[""Мангостин""]",Extended,1
+mm-group-maraschino-cherries,Maraschino cherries,Коктейльная вишня,ingredient,Ingredient,Ингредиент,"[""Maraschino cherries""]","[""Коктейльная вишня""]",Extended,1
+mm-group-margarine,Margarine,Маргарин,ingredient,Ingredient,Ингредиент,"[""Margarine""]","[""Маргарин""]",Extended,13
+mm-group-margarine-like,Margarine like,Маргариноподобный продукт,ingredient,Ingredient,Ингредиент,"[""Margarine like""]","[""Маргариноподобный продукт""]",Extended,18
+mm-group-margarine-like-shortening,Margarine like shortening,Маргариноподобный кулинарный жир,ingredient,Ingredient,Ингредиент,"[""Margarine like shortening""]","[""Маргариноподобный кулинарный жир""]",Extended,1
+mm-group-margarine-like-spread-with-yogurt,Margarine like spread with yogurt,Маргариновый спред с йогуртом,ingredient,Ingredient,Ингредиент,"[""Margarine like spread with yogurt""]","[""Маргариновый спред с йогуртом""]",Extended,2
+mm-group-margarine-like-vegetable-oil-spread,Margarine like vegetable oil spread,Маргариновый спред из растительного масла,ingredient,Ingredient,Ингредиент,"[""Margarine like vegetable oil spread""]","[""Маргариновый спред из растительного масла""]",Extended,1
+mm-group-margarine-spread,Margarine spread,Маргариновый спред,ingredient,Ingredient,Ингредиент,"[""Margarine spread""]","[""Маргариновый спред""]",Extended,1
+mm-group-marmalade,Marmalade,Цитрусовый джем,ingredient,Ingredient,Ингредиент,"[""Marmalade""]","[""Цитрусовый джем""]",Extended,1
+mm-group-mashu-roots,Mashu roots,Корни машу,ingredient,Ingredient,Ингредиент,"[""Mashu roots""]","[""Корни машу""]",Extended,1
+mm-group-mayonnaise,Mayonnaise,Майонез,ingredient,Ingredient,Ингредиент,"[""Mayonnaise""]","[""Майонез""]",Extended,4
+mm-group-mayonnaise-dressing,Mayonnaise dressing,Майонезная заправка,ingredient,Ingredient,Ингредиент,"[""Mayonnaise dressing""]","[""Майонезная заправка""]",Extended,1
+mm-group-meat-drippings-lard,Meat drippings lard,Свиной жир от жарки,ingredient,Ingredient,Ингредиент,"[""Meat drippings lard""]","[""Свиной жир от жарки""]",Extended,1
+mm-group-meat-extender,Meat extender,Наполнитель для мясных изделий,ingredient,Ingredient,Ингредиент,"[""Meat extender""]","[""Наполнитель для мясных изделий""]",Extended,1
+mm-group-meatballs,Meatballs,Фрикадельки,ingredient,Ingredient,Ингредиент,"[""Meatballs""]","[""Фрикадельки""]",Extended,2
+mm-group-melon,Melon,Дыня,ingredient,Ingredient,Ингредиент,"[""Melon""]","[""Дыня""]",Extended,4
+mm-group-melon-balls,Melon balls,Шарики из дыни,ingredient,Ingredient,Ингредиент,"[""Melon balls""]","[""Шарики из дыни""]",Extended,1
+mm-group-milk-and-cereal-bar,Milk and cereal bar,Молочно-злаковый батончик,ingredient,Ingredient,Ингредиент,"[""Milk and cereal bar""]","[""Молочно-злаковый батончик""]",Extended,1
+mm-group-milk-buffalo,Milk buffalo,Буйволиное молоко,dairy,Dairy,Молочные продукты,"[""Milk buffalo""]","[""Буйволиное молоко""]",Extended,1
+mm-group-milk-dessert,Milk dessert,Молочный десерт,ingredient,Ingredient,Ингредиент,"[""Milk dessert""]","[""Молочный десерт""]",Extended,1
+mm-group-milk-dessert-bar,Milk dessert bar,Молочный десертный батончик,ingredient,Ingredient,Ингредиент,"[""Milk dessert bar""]","[""Молочный десертный батончик""]",Extended,1
+mm-group-milk-goat,Milk goat,Козье молоко,dairy,Dairy,Молочные продукты,"[""Milk goat""]","[""Козье молоко""]",Extended,1
+mm-group-milk-shakes,Milk shakes,Молочные коктейли,beverage,Beverages,Напитки,"[""Milk shakes""]","[""Молочные коктейли""]",Extended,2
+mm-group-milk-sheep,Milk sheep,Овечье молоко,dairy,Dairy,Молочные продукты,"[""Milk sheep""]","[""Овечье молоко""]",Extended,1
+mm-group-milk-substitutes,Milk substitutes,Заменители молока,ingredient,Ingredient,Ингредиент,"[""Milk substitutes""]","[""Заменители молока""]",Extended,1
+mm-group-millet,Millet,Просо,grain,Grains and pasta,Крупы и макароны,"[""Millet""]","[""Просо""]",Extended,3
+mm-group-millet-flour,Millet flour,Просяная мука,ingredient,Ingredient,Ингредиент,"[""Millet flour""]","[""Просяная мука""]",Extended,1
+mm-group-minestrone,Minestrone,Минестроне,prepared_dish,Prepared dishes,Готовые блюда,"[""Minestrone""]","[""Минестроне""]",Extended,4
+mm-group-miso,Miso,Мисо,ingredient,Ingredient,Ингредиент,"[""Miso""]","[""Мисо""]",Extended,1
+mm-group-molasses,Molasses,Меласса,ingredient,Ingredient,Ингредиент,"[""Molasses""]","[""Меласса""]",Extended,1
+mm-group-mollusks,Mollusks,Моллюски,seafood,Seafood,Морепродукты,"[""Mollusks""]","[""Моллюски""]",Extended,32
+mm-group-monkfish,Monkfish,Морской чёрт,fish,Fish,Рыба,"[""Monkfish""]","[""Морской чёрт""]",Extended,2
+mm-group-moose,Moose,Лосятина,ingredient,Ingredient,Ингредиент,"[""Moose""]","[""Лосятина""]",Extended,2
+mm-group-mortadella,Mortadella,Мортаделла,ingredient,Ingredient,Ингредиент,"[""Mortadella""]","[""Мортаделла""]",Extended,1
+mm-group-mothbeans,Mothbeans,Мотыльковая фасоль,ingredient,Ingredient,Ингредиент,"[""Mothbeans""]","[""Мотыльковая фасоль""]",Extended,3
+mm-group-mountain-yam,Mountain yam,Горный ямс,ingredient,Ingredient,Ингредиент,"[""Mountain yam""]","[""Горный ямс""]",Extended,3
+mm-group-mouse-nuts,Mouse nuts,Мышиные орехи,ingredient,Ingredient,Ингредиент,"[""Mouse nuts""]","[""Мышиные орехи""]",Extended,2
+mm-group-mozzarella,Mozzarella,Моцарелла,dairy,Dairy,Молочные продукты,"[""Mozzarella""]","[""Моцарелла""]",Extended,7
+mm-group-muffin,Muffin,Маффин,bakery,Bakery,Выпечка,"[""Muffin""]","[""Маффин""]",Extended,14
+mm-group-mulberries,Mulberries,Шелковица,ingredient,Ingredient,Ингредиент,"[""Mulberries""]","[""Шелковица""]",Extended,1
+mm-group-mullet,Mullet,Кефаль,fish,Fish,Рыба,"[""Mullet""]","[""Кефаль""]",Extended,2
+mm-group-mung-bean-noodles,Mung bean glass noodles,Крахмальная лапша из маша,grain,Grains and pasta,Крупы и макароны,"[""Mung bean glass noodles"",""mung bean noodles"",""cellophane noodles""]","[""Крахмальная лапша из маша"",""фунчоза из маша"",""стеклянная лапша из маша""]",Extended,1
+mm-group-mung-beans,Mung beans,Маш,ingredient,Ingredient,Ингредиент,"[""Mung beans""]","[""Маш""]",Extended,7
+mm-group-mungo-beans,Mungo beans,Чёрный маш,ingredient,Ingredient,Ингредиент,"[""Mungo beans""]","[""Чёрный маш""]",Extended,3
+mm-group-mush,Mush,Крупяная каша,ingredient,Ingredient,Ингредиент,"[""Mush""]","[""Крупяная каша""]",Extended,1
+mm-group-mushroom,Mushroom,Грибы,vegetable,Vegetables,Овощи,"[""Mushroom""]","[""Грибы""]",Extended,24
+mm-group-mustard,Mustard,Горчица,ingredient,Ingredient,Ингредиент,"[""Mustard""]","[""Горчица""]",Extended,1
+mm-group-mustard-greens,Mustard greens,Листовая горчица,ingredient,Ingredient,Ингредиент,"[""Mustard greens""]","[""Листовая горчица""]",Extended,6
+mm-group-mustard-spinach,Mustard spinach,Горчичный шпинат,ingredient,Ingredient,Ингредиент,"[""Mustard spinach""]","[""Горчичный шпинат""]",Extended,3
+mm-group-mutton,Mutton,Баранина взрослой овцы,ingredient,Ingredient,Ингредиент,"[""Mutton""]","[""Баранина взрослой овцы""]",Extended,1
+mm-group-nance,Nance,Нансе,ingredient,Ingredient,Ингредиент,"[""Nance""]","[""Нансе""]",Extended,2
+mm-group-naranjilla-lulo-pulp,Naranjilla lulo pulp,Мякоть луло,ingredient,Ingredient,Ингредиент,"[""Naranjilla lulo pulp""]","[""Мякоть луло""]",Extended,1
+mm-group-natto,Natto,Натто,ingredient,Ingredient,Ингредиент,"[""Natto""]","[""Натто""]",Extended,1
+mm-group-nectarines,Nectarines,Нектарин,ingredient,Ingredient,Ингредиент,"[""Nectarines""]","[""Нектарин""]",Extended,1
+mm-group-new-zealand-spinach,New zealand spinach,Новозеландский шпинат,ingredient,Ingredient,Ингредиент,"[""New zealand spinach""]","[""Новозеландский шпинат""]",Extended,3
+mm-group-noodles,Noodles,Лапша,grain,Grains and pasta,Крупы и макароны,"[""Noodles""]","[""Лапша""]",Extended,14
+mm-group-nopales,Nopales,Нопалес,ingredient,Ingredient,Ингредиент,"[""Nopales""]","[""Нопалес""]",Extended,2
+mm-group-nutritional-supplement-for-people-with-diabetes,Nutritional supplement for people with diabetes,Пищевая добавка для людей с диабетом,ingredient,Ingredient,Ингредиент,"[""Nutritional supplement for people with diabetes""]","[""Пищевая добавка для людей с диабетом""]",Extended,1
+mm-group-nuts,Nuts,Орехи,nut_seed,Nuts and seeds,Орехи и семена,"[""Nuts""]","[""Орехи""]",Extended,47
+mm-group-nuts-cashew,Nuts cashew,Кешью,nut_seed,Nuts and seeds,Орехи и семена,"[""Nuts cashew""]","[""Кешью""]",Extended,7
+mm-group-nuts-hazelnut,Hazelnuts,Фундук,nut_seed,Nuts and seeds,Орехи и семена,"[""Hazelnuts""]","[""Фундук""]",Extended,3
+mm-group-nuts-pecan,Nuts pecan,Пекан,nut_seed,Nuts and seeds,Орехи и семена,"[""Nuts pecan""]","[""Пекан""]",Extended,5
+mm-group-nuts-pistachio,Nuts pistachio,Фисташки,nut_seed,Nuts and seeds,Орехи и семена,"[""Nuts pistachio""]","[""Фисташки""]",Extended,3
+mm-group-oat,Oats and oatmeal,Овсяные продукты,grain,Grains and pasta,Крупы и макароны,"[""Oats and oatmeal"",""oat"",""oats"",""oatmeal"",""oat flakes""]","[""Овсяные продукты"",""овес"",""овёс"",""овсянка"",""овсяные хлопья""]",Core,11
+mm-group-oat-bran,Oat bran,Овсяные отруби,ingredient,Ingredient,Ингредиент,"[""Oat bran""]","[""Овсяные отруби""]",Extended,2
+mm-group-oat-flour,Oat flour,Овсяная мука,ingredient,Ingredient,Ингредиент,"[""Oat flour""]","[""Овсяная мука""]",Extended,1
+mm-group-octopus-alaska-native,Octopus alaska native,"Осьминог, традиционный продукт аляски",ingredient,Ingredient,Ингредиент,"[""Octopus alaska native""]","[""Осьминог, традиционный продукт аляски""]",Extended,1
+mm-group-oheloberries,Oheloberries,Ягоды охело,ingredient,Ingredient,Ингредиент,"[""Oheloberries""]","[""Ягоды охело""]",Extended,1
+mm-group-oil,Cooking oils,Пищевые масла,oil,Oils and fats,Масла и жиры,"[""Cooking oils""]","[""Пищевые масла""]",Extended,69
+mm-group-okara,Okara,Окара,ingredient,Ingredient,Ингредиент,"[""Okara""]","[""Окара""]",Extended,1
+mm-group-okra,Okra,Бамия,ingredient,Ingredient,Ингредиент,"[""Okra""]","[""Бамия""]",Extended,6
+mm-group-olive,Olive,Оливки и маслины,vegetable,Vegetables,Овощи,"[""Olive""]","[""Оливки и маслины""]",Core,3
+mm-group-olive-loaf,Olive loaf,Мясной хлеб с оливками,ingredient,Ingredient,Ингредиент,"[""Olive loaf""]","[""Мясной хлеб с оливками""]",Extended,1
+mm-group-olive-oil,Olive oil,Оливковое масло,oil,Oils and fats,Масла и жиры,"[""Olive oil""]","[""Оливковое масло""]",Core,1
+mm-group-onion,Onion,Репчатый и зелёный лук,vegetable,Vegetables,Овощи,"[""Onion""]","[""Репчатый и зелёный лук""]",Core,16
+mm-group-onion-rings,Onion rings,Луковые кольца,ingredient,Ingredient,Ингредиент,"[""Onion rings""]","[""Луковые кольца""]",Extended,2
+mm-group-oopah-tunicate,Oopah tunicate,Асцидия упа,ingredient,Ingredient,Ингредиент,"[""Oopah tunicate""]","[""Асцидия упа""]",Extended,1
+mm-group-orange-grapefruit-juice,Orange grapefruit juice,Апельсиново-грейпфрутовый сок,beverage,Beverages,Напитки,"[""Orange grapefruit juice""]","[""Апельсиново-грейпфрутовый сок""]",Extended,1
+mm-group-orange-juice,Orange juice,Апельсиновый сок,ingredient,Ingredient,Ингредиент,"[""Orange juice""]","[""Апельсиновый сок""]",Extended,10
+mm-group-orange-peel,Orange peel,Апельсиновая цедра,ingredient,Ingredient,Ингредиент,"[""Orange peel""]","[""Апельсиновая цедра""]",Extended,1
+mm-group-orange-pineapple-juice-blend,Orange pineapple juice blend,Апельсиново-ананасовый сок,beverage,Beverages,Напитки,"[""Orange pineapple juice blend""]","[""Апельсиново-ананасовый сок""]",Extended,1
+mm-group-oranges,Oranges,Апельсины,ingredient,Ingredient,Ингредиент,"[""Oranges""]","[""Апельсины""]",Extended,5
+mm-group-ostrich,Ostrich,Страусятина,ingredient,Ingredient,Ингредиент,"[""Ostrich""]","[""Страусятина""]",Extended,18
+mm-group-oven-roasted-chicken-breast-roll,Oven roasted chicken breast roll,Рулет из запечённой куриной грудки,ingredient,Ingredient,Ингредиент,"[""Oven roasted chicken breast roll""]","[""Рулет из запечённой куриной грудки""]",Extended,1
+mm-group-owl,Owl,Мясо совы,ingredient,Ingredient,Ингредиент,"[""Owl""]","[""Мясо совы""]",Extended,1
+mm-group-pancake,Pancake,Панкейки,prepared_dish,Prepared dishes,Готовые блюда,"[""Pancake""]","[""Панкейки""]",Core,17
+mm-group-papad,Papad,Папад,ingredient,Ingredient,Ингредиент,"[""Papad""]","[""Папад""]",Extended,1
+mm-group-papaya,Papaya,Папайя,ingredient,Ingredient,Ингредиент,"[""Papaya""]","[""Папайя""]",Extended,2
+mm-group-papaya-nectar,Papaya nectar,Нектар папайи,ingredient,Ingredient,Ингредиент,"[""Papaya nectar""]","[""Нектар папайи""]",Extended,1
+mm-group-parmesan,Parmesan,Пармезан,dairy,Dairy,Молочные продукты,"[""Parmesan""]","[""Пармезан""]",Extended,5
+mm-group-parmesan-cheese-topping,Parmesan cheese topping,Посыпка из пармезана,ingredient,Ingredient,Ингредиент,"[""Parmesan cheese topping""]","[""Посыпка из пармезана""]",Extended,1
+mm-group-parsley,Parsley,Петрушка,herb,Herbs and spices,Зелень и приправы,"[""Parsley"",""parsley leaves""]","[""Петрушка"",""зелень петрушки"",""петрушка зелень""]",Core,2
+mm-group-parsnips,Parsnips,Пастернак,ingredient,Ingredient,Ингредиент,"[""Parsnips""]","[""Пастернак""]",Extended,3
+mm-group-passion-fruit,Passion fruit,Маракуйя,fruit,Fruit,Фрукты и ягоды,"[""Passion fruit""]","[""Маракуйя""]",Core,1
+mm-group-passion-fruit-juice,Passion fruit juice,Сок маракуйи,beverage,Beverages,Напитки,"[""Passion fruit juice""]","[""Сок маракуйи""]",Extended,2
+mm-group-pasta,Pasta,Макаронные изделия,grain,Grains and pasta,Крупы и макароны,"[""Pasta"",""pasta"",""macaroni"",""spaghetti"",""penne pasta""]","[""Макаронные изделия"",""макароны"",""паста"",""спагетти"",""пенне""]",Core,25
+mm-group-pasta-mix,Pasta mix,Смесь для пасты,ingredient,Ingredient,Ингредиент,"[""Pasta mix""]","[""Смесь для пасты""]",Extended,4
+mm-group-pasta-with-sliced-franks-in-tomato-sauce,Pasta with sliced franks in tomato sauce,Макароны с сосисками в томатном соусе,ingredient,Ingredient,Ингредиент,"[""Pasta with sliced franks in tomato sauce""]","[""Макароны с сосисками в томатном соусе""]",Extended,1
+mm-group-pasta-with-tomato-sauce,Pasta with tomato sauce,Макароны с томатным соусом,ingredient,Ingredient,Ингредиент,"[""Pasta with tomato sauce""]","[""Макароны с томатным соусом""]",Extended,1
+mm-group-pastrami,Pastrami,Пастрами,ingredient,Ingredient,Ингредиент,"[""Pastrami""]","[""Пастрами""]",Extended,2
+mm-group-pastry,Pastry,Выпечка,ingredient,Ingredient,Ингредиент,"[""Pastry""]","[""Выпечка""]",Extended,1
+mm-group-pate,Pate,Паштет,ingredient,Ingredient,Ингредиент,"[""Pate""]","[""Паштет""]",Extended,4
+mm-group-pate-de-foie-gras,Foie gras pâté,Паштет из фуа-гра,ingredient,Ingredient,Ингредиент,"[""Foie gras pâté""]","[""Паштет из фуа-гра""]",Extended,1
+mm-group-peach-nectar,Peach nectar,Персиковый нектар,ingredient,Ingredient,Ингредиент,"[""Peach nectar""]","[""Персиковый нектар""]",Extended,2
+mm-group-peaches,Peaches,Персики,fruit,Fruit,Фрукты и ягоды,"[""Peaches""]","[""Персики""]",Extended,15
+mm-group-peanut-butter,Peanut butter,Арахисовая паста,nut_seed,Nuts and seeds,Орехи и семена,"[""Peanut butter""]","[""Арахисовая паста""]",Core,8
+mm-group-peanut-butter-with-omega-3,Peanut butter with omega 3,Арахисовая паста с омега-3,ingredient,Ingredient,Ингредиент,"[""Peanut butter with omega 3""]","[""Арахисовая паста с омега-3""]",Extended,1
+mm-group-peanut-flour,Peanut flour,Арахисовая мука,ingredient,Ingredient,Ингредиент,"[""Peanut flour""]","[""Арахисовая мука""]",Extended,2
+mm-group-peanut-spread,Peanut spread,Арахисовый спред,ingredient,Ingredient,Ингредиент,"[""Peanut spread""]","[""Арахисовый спред""]",Extended,1
+mm-group-peanuts,Peanuts,Арахис,nut_seed,Nuts and seeds,Орехи и семена,"[""Peanuts""]","[""Арахис""]",Extended,15
+mm-group-pear-nectar,Pear nectar,Грушевый нектар,ingredient,Ingredient,Ингредиент,"[""Pear nectar""]","[""Грушевый нектар""]",Extended,2
+mm-group-pears,Pears,Груши,ingredient,Ingredient,Ингредиент,"[""Pears""]","[""Груши""]",Extended,16
+mm-group-peas,Peas,Горох,vegetable,Vegetables,Овощи,"[""Peas""]","[""Горох""]",Extended,21
+mm-group-peas-and-carrots,Peas and carrots,Горошек с морковью,ingredient,Ingredient,Ингредиент,"[""Peas and carrots""]","[""Горошек с морковью""]",Extended,5
+mm-group-peas-and-onions,Peas and onions,Горошек с луком,ingredient,Ingredient,Ингредиент,"[""Peas and onions""]","[""Горошек с луком""]",Extended,4
+mm-group-pectin,Pectin,Пектин,ingredient,Ingredient,Ингредиент,"[""Pectin""]","[""Пектин""]",Extended,2
+mm-group-pepeao,Pepeao,Гриб пепеао,ingredient,Ingredient,Ингредиент,"[""Pepeao""]","[""Гриб пепеао""]",Extended,1
+mm-group-peppered-loaf,Peppered loaf,Мясной хлеб с перцем,ingredient,Ingredient,Ингредиент,"[""Peppered loaf""]","[""Мясной хлеб с перцем""]",Extended,1
+mm-group-peppermint,Peppermint,Перечная мята,ingredient,Ingredient,Ингредиент,"[""Peppermint""]","[""Перечная мята""]",Extended,1
+mm-group-pepperoni,Pepperoni,Пепперони,ingredient,Ingredient,Ингредиент,"[""Pepperoni""]","[""Пепперони""]",Extended,1
+mm-group-peppers,Peppers,Перец,vegetable,Vegetables,Овощи,"[""Peppers""]","[""Перец""]",Extended,1
+mm-group-perch,Perch,Окунь,fish,Fish,Рыба,"[""Perch""]","[""Окунь""]",Extended,4
+mm-group-persimmons,Persimmons,Хурма,ingredient,Ingredient,Ингредиент,"[""Persimmons""]","[""Хурма""]",Extended,3
+mm-group-pheasant,Pheasant,Фазан,ingredient,Ingredient,Ингредиент,"[""Pheasant""]","[""Фазан""]",Extended,5
+mm-group-phyllo-dough,Phyllo dough,Тесто фило,ingredient,Ingredient,Ингредиент,"[""Phyllo dough""]","[""Тесто фило""]",Extended,1
+mm-group-pickle-and-pimiento-loaf,Pickle and pimiento loaf,Мясной хлеб с соленьями и перцем,ingredient,Ingredient,Ингредиент,"[""Pickle and pimiento loaf""]","[""Мясной хлеб с соленьями и перцем""]",Extended,1
+mm-group-pickle-relish,Pickle relish,Огуречный релиш,ingredient,Ingredient,Ингредиент,"[""Pickle relish""]","[""Огуречный релиш""]",Extended,3
+mm-group-picnic-loaf,Picnic loaf,Мясной хлеб для пикника,ingredient,Ingredient,Ингредиент,"[""Picnic loaf""]","[""Мясной хлеб для пикника""]",Extended,1
+mm-group-pie,Pie,Пирог,ingredient,Ingredient,Ингредиент,"[""Pie""]","[""Пирог""]",Extended,28
+mm-group-pie-crust,Pie crust,Основа для пирога,ingredient,Ingredient,Ингредиент,"[""Pie crust""]","[""Основа для пирога""]",Extended,15
+mm-group-pie-fillings,Pie fillings,Начинка для пирога,ingredient,Ingredient,Ингредиент,"[""Pie fillings""]","[""Начинка для пирога""]",Extended,4
+mm-group-pigeon-peas-red-gram,Pigeon peas red gram,Голубиный горох,ingredient,Ingredient,Ингредиент,"[""Pigeon peas red gram""]","[""Голубиный горох""]",Extended,6
+mm-group-pike,Pike,Щука,fish,Fish,Рыба,"[""Pike""]","[""Щука""]",Extended,4
+mm-group-piki-bread,Piki bread,Лепёшка пики,ingredient,Ingredient,Ингредиент,"[""Piki bread""]","[""Лепёшка пики""]",Extended,1
+mm-group-pimento,Pimento,Перец пименто,ingredient,Ingredient,Ингредиент,"[""Pimento""]","[""Перец пименто""]",Extended,1
+mm-group-pineapple,Pineapple,Ананас,fruit,Fruit,Фрукты и ягоды,"[""Pineapple""]","[""Ананас""]",Core,10
+mm-group-pineapple-juice,Pineapple juice,Ананасовый сок,ingredient,Ingredient,Ингредиент,"[""Pineapple juice""]","[""Ананасовый сок""]",Extended,5
+mm-group-pinon-nuts,Pinon nuts,Орехи пиньон,ingredient,Ingredient,Ингредиент,"[""Pinon nuts""]","[""Орехи пиньон""]",Extended,1
+mm-group-pitanga,Pitanga,Питанга,ingredient,Ingredient,Ингредиент,"[""Pitanga""]","[""Питанга""]",Extended,1
+mm-group-pizza,Pizza,Пицца,prepared_dish,Prepared dishes,Готовые блюда,"[""Pizza""]","[""Пицца""]",Extended,7
+mm-group-pizza-rolls,Pizza rolls,Рулетики с начинкой для пиццы,ingredient,Ingredient,Ингредиент,"[""Pizza rolls""]","[""Рулетики с начинкой для пиццы""]",Extended,1
+mm-group-plantains,Plantains,Плантаны,ingredient,Ingredient,Ингредиент,"[""Plantains""]","[""Плантаны""]",Extended,4
+mm-group-plum,Plum,Слива,fruit,Fruit,Фрукты и ягоды,"[""Plum""]","[""Слива""]",Core,11
+mm-group-poi,Poi,Пои,ingredient,Ingredient,Ингредиент,"[""Poi""]","[""Пои""]",Extended,1
+mm-group-pokeberry-shoots,Pokeberry shoots,Побеги лаконоса,ingredient,Ingredient,Ингредиент,"[""Pokeberry shoots""]","[""Побеги лаконоса""]",Extended,3
+mm-group-polish-sausage,Polish sausage,Польская колбаса,ingredient,Ingredient,Ингредиент,"[""Polish sausage""]","[""Польская колбаса""]",Extended,1
+mm-group-pollock,Pollock,Минтай и сайда,fish,Fish,Рыба,"[""Pollock""]","[""Минтай и сайда""]",Extended,6
+mm-group-pomegranate-juice,Pomegranate juice,Гранатовый сок,beverage,Beverages,Напитки,"[""Pomegranate juice""]","[""Гранатовый сок""]",Extended,1
+mm-group-pomegranates,Pomegranates,Гранат,ingredient,Ingredient,Ингредиент,"[""Pomegranates""]","[""Гранат""]",Extended,1
+mm-group-pompano,Pompano,Помпано,fish,Fish,Рыба,"[""Pompano""]","[""Помпано""]",Extended,2
+mm-group-popcorn,Popcorn,Попкорн,ingredient,Ingredient,Ингредиент,"[""Popcorn""]","[""Попкорн""]",Extended,3
+mm-group-popovers,Popovers,Булочки поповер,ingredient,Ingredient,Ингредиент,"[""Popovers""]","[""Булочки поповер""]",Extended,2
+mm-group-pork,Pork,Свинина,meat,Meat,Мясо,"[""Pork""]","[""Свинина""]",Extended,284
+mm-group-pork-and-beef-sausage,Pork and beef sausage,Колбаса из свинины и говядины,ingredient,Ingredient,Ингредиент,"[""Pork and beef sausage""]","[""Колбаса из свинины и говядины""]",Extended,1
+mm-group-pork-and-turkey-sausage,Pork and turkey sausage,Колбаса из свинины и индейки,ingredient,Ingredient,Ингредиент,"[""Pork and turkey sausage""]","[""Колбаса из свинины и индейки""]",Extended,1
+mm-group-pork-ground,Ground pork,Свиной фарш,meat,Meat,Мясо,"[""Ground pork""]","[""Свиной фарш""]",Extended,10
+mm-group-pork-loin,Pork loin,Свиная корейка,ingredient,Ingredient,Ингредиент,"[""Pork loin""]","[""Свиная корейка""]",Extended,2
+mm-group-pork-sausage,Pork sausage,Свиная колбаса,ingredient,Ingredient,Ингредиент,"[""Pork sausage""]","[""Свиная колбаса""]",Extended,7
+mm-group-pork-sausage-rice-links,Pork sausage rice links,Свиные колбаски с рисом,ingredient,Ingredient,Ингредиент,"[""Pork sausage rice links""]","[""Свиные колбаски с рисом""]",Extended,1
+mm-group-pork-shank,Pork shank,Свиная рулька,meat,Meat,Мясо,"[""Pork shank""]","[""Свиная рулька""]",Extended,20
+mm-group-pork-tenderloin,Pork tenderloin,Свиная вырезка,meat,Meat,Мясо,"[""Pork tenderloin""]","[""Свиная вырезка""]",Extended,10
+mm-group-potato,Potato,Картофель,vegetable,Vegetables,Овощи,"[""Potato""]","[""Картофель""]",Core,84
+mm-group-potato-chips,Potato chips,Картофельные чипсы,ingredient,Ingredient,Ингредиент,"[""Potato chips""]","[""Картофельные чипсы""]",Extended,1
+mm-group-potato-flour,Potato flour,Картофельная мука,ingredient,Ingredient,Ингредиент,"[""Potato flour""]","[""Картофельная мука""]",Extended,1
+mm-group-potato-pancakes,Potato pancakes,Картофельные оладьи,ingredient,Ingredient,Ингредиент,"[""Potato pancakes""]","[""Картофельные оладьи""]",Extended,1
+mm-group-potato-puffs,Potato puffs,Картофельные шарики,ingredient,Ingredient,Ингредиент,"[""Potato puffs""]","[""Картофельные шарики""]",Extended,2
+mm-group-potato-salad,Potato salad,Картофельный салат,ingredient,Ingredient,Ингредиент,"[""Potato salad""]","[""Картофельный салат""]",Extended,1
+mm-group-potato-salad-with-egg,Potato salad with egg,Картофельный салат с яйцом,ingredient,Ingredient,Ингредиент,"[""Potato salad with egg""]","[""Картофельный салат с яйцом""]",Extended,1
+mm-group-potato-soup,Potato soup,Картофельный суп,prepared_dish,Prepared dishes,Готовые блюда,"[""Potato soup""]","[""Картофельный суп""]",Extended,4
+mm-group-potsticker-or-wonton,Potsticker or wonton,Потстикеры и вонтоны,ingredient,Ingredient,Ингредиент,"[""Potsticker or wonton""]","[""Потстикеры и вонтоны""]",Extended,1
+mm-group-poultry,Poultry,Птица,ingredient,Ingredient,Ингредиент,"[""Poultry""]","[""Птица""]",Extended,3
+mm-group-poultry-salad-sandwich-spread,Poultry salad sandwich spread,Намазка из мяса птицы,ingredient,Ingredient,Ингредиент,"[""Poultry salad sandwich spread""]","[""Намазка из мяса птицы""]",Extended,1
+mm-group-prairie-turnips,Prairie turnips,Прерийная репа,ingredient,Ingredient,Ингредиент,"[""Prairie turnips""]","[""Прерийная репа""]",Extended,2
+mm-group-pretzels,Pretzels,Крендели,ingredient,Ingredient,Ингредиент,"[""Pretzels""]","[""Крендели""]",Extended,2
+mm-group-prickly-pears,Prickly pears,Плоды опунции,ingredient,Ingredient,Ингредиент,"[""Prickly pears""]","[""Плоды опунции""]",Extended,3
+mm-group-provolone,Provolone,Проволоне,dairy,Dairy,Молочные продукты,"[""Provolone""]","[""Проволоне""]",Extended,2
+mm-group-prune-juice,Prune juice,Сок чернослива,beverage,Beverages,Напитки,"[""Prune juice""]","[""Сок чернослива""]",Extended,1
+mm-group-prune-puree,Prune puree,Пюре из чернослива,ingredient,Ingredient,Ингредиент,"[""Prune puree""]","[""Пюре из чернослива""]",Extended,1
+mm-group-prunes,Prunes,Чернослив,ingredient,Ingredient,Ингредиент,"[""Prunes""]","[""Чернослив""]",Extended,3
+mm-group-pudding,Pudding,Пудинг,ingredient,Ingredient,Ингредиент,"[""Pudding""]","[""Пудинг""]",Extended,50
+mm-group-puff-pastry,Puff pastry,Слоёное тесто,ingredient,Ingredient,Ингредиент,"[""Puff pastry""]","[""Слоёное тесто""]",Extended,2
+mm-group-pulled-pork-in-barbecue-sauce,Pulled pork in barbecue sauce,Рваная свинина в соусе барбекю,ingredient,Ingredient,Ингредиент,"[""Pulled pork in barbecue sauce""]","[""Рваная свинина в соусе барбекю""]",Extended,1
+mm-group-pummelo,Pummelo,Помело,ingredient,Ingredient,Ингредиент,"[""Pummelo""]","[""Помело""]",Extended,1
+mm-group-pumpkin,Pumpkin,Тыква,vegetable,Vegetables,Овощи,"[""Pumpkin""]","[""Тыква""]",Core,6
+mm-group-pumpkin-flowers,Pumpkin flowers,Цветки тыквы,ingredient,Ingredient,Ингредиент,"[""Pumpkin flowers""]","[""Цветки тыквы""]",Extended,2
+mm-group-pumpkin-leaves,Pumpkin leaves,Листья тыквы,ingredient,Ingredient,Ингредиент,"[""Pumpkin leaves""]","[""Листья тыквы""]",Extended,3
+mm-group-pumpkin-pie-mix,Pumpkin pie mix,Смесь для тыквенного пирога,ingredient,Ingredient,Ингредиент,"[""Pumpkin pie mix""]","[""Смесь для тыквенного пирога""]",Extended,1
+mm-group-pumpkin-seed,Pumpkin seed,Тыквенные семечки,nut_seed,Nuts and seeds,Орехи и семена,"[""Pumpkin seed""]","[""Тыквенные семечки""]",Core,5
+mm-group-purslane,Purslane,Портулак,ingredient,Ingredient,Ингредиент,"[""Purslane""]","[""Портулак""]",Extended,3
+mm-group-quail,Quail,Перепёлка,meat,Meat,Мясо,"[""Quail""]","[""Перепёлка""]",Extended,4
+mm-group-quinces,Quinces,Айва,ingredient,Ingredient,Ингредиент,"[""Quinces""]","[""Айва""]",Extended,1
+mm-group-quinoa,Quinoa,Киноа,grain,Grains and pasta,Крупы и макароны,"[""Quinoa""]","[""Киноа""]",Core,2
+mm-group-radicchio,Radicchio,Радиккьо,ingredient,Ingredient,Ингредиент,"[""Radicchio""]","[""Радиккьо""]",Extended,1
+mm-group-radish-seeds,Radish seeds,Семена редиса,ingredient,Ingredient,Ингредиент,"[""Radish seeds""]","[""Семена редиса""]",Extended,1
+mm-group-radishes,Radishes,Редис,ingredient,Ingredient,Ингредиент,"[""Radishes""]","[""Редис""]",Extended,7
+mm-group-raisins,Raisins,Изюм,ingredient,Ingredient,Ингредиент,"[""Raisins""]","[""Изюм""]",Extended,3
+mm-group-rambutan,Rambutan,Рамбутан,ingredient,Ingredient,Ингредиент,"[""Rambutan""]","[""Рамбутан""]",Extended,1
+mm-group-raspberry,Raspberry,Малина,fruit,Fruit,Фрукты и ягоды,"[""Raspberry""]","[""Малина""]",Core,5
+mm-group-ravioli,Ravioli,Равиоли,ingredient,Ingredient,Ингредиент,"[""Ravioli""]","[""Равиоли""]",Extended,3
+mm-group-refried-beans,Refried beans,Жареные бобы,ingredient,Ingredient,Ингредиент,"[""Refried beans""]","[""Жареные бобы""]",Extended,4
+mm-group-rennin,Rennin,Сычужный фермент,ingredient,Ingredient,Ингредиент,"[""Rennin""]","[""Сычужный фермент""]",Extended,4
+mm-group-rhubarb,Rhubarb,Ревень,ingredient,Ingredient,Ингредиент,"[""Rhubarb""]","[""Ревень""]",Extended,4
+mm-group-rice,Rice,Рис,grain,Grains and pasta,Крупы и макароны,"[""Rice""]","[""Рис"",""рисовая крупа""]",Core,26
+mm-group-rice-and-vermicelli-mix,Rice and vermicelli mix,Смесь риса с вермишелью,ingredient,Ingredient,Ингредиент,"[""Rice and vermicelli mix""]","[""Смесь риса с вермишелью""]",Extended,6
+mm-group-rice-and-wheat-cereal-bar,Rice and wheat cereal bar,Рисово-пшеничный батончик,ingredient,Ingredient,Ингредиент,"[""Rice and wheat cereal bar""]","[""Рисово-пшеничный батончик""]",Extended,1
+mm-group-rice-bowl-with-chicken,Rice bowl with chicken,Рис с курицей,ingredient,Ingredient,Ингредиент,"[""Rice bowl with chicken""]","[""Рис с курицей""]",Extended,1
+mm-group-rice-bran,Rice bran,Рисовые отруби,ingredient,Ingredient,Ингредиент,"[""Rice bran""]","[""Рисовые отруби""]",Extended,1
+mm-group-rice-cake,Rice cake,Рисовый хлебец,ingredient,Ingredient,Ингредиент,"[""Rice cake""]","[""Рисовый хлебец""]",Extended,1
+mm-group-rice-crackers,Rice crackers,Рисовые крекеры,ingredient,Ingredient,Ингредиент,"[""Rice crackers""]","[""Рисовые крекеры""]",Extended,1
+mm-group-rice-flour,Rice flour,Рисовая мука,ingredient,Ingredient,Ингредиент,"[""Rice flour""]","[""Рисовая мука"",""мука рисовая""]",Extended,2
+mm-group-rice-milk-beverage,Rice milk drink,Рисовый напиток,beverage,Beverages,Напитки,"[""Rice milk drink"",""rice milk""]","[""Рисовый напиток"",""рисовое молоко"",""напиток из риса""]",Extended,1
+mm-group-rice-mix,Rice mix,Рисовая смесь,ingredient,Ingredient,Ингредиент,"[""Rice mix""]","[""Рисовая смесь""]",Extended,2
+mm-group-rice-noodles,Rice noodles,Рисовая лапша,ingredient,Ingredient,Ингредиент,"[""Rice noodles"",""rice noodle""]","[""Рисовая лапша"",""рисовая лапша"",""лапша рисовая""]",Extended,2
+mm-group-ricotta,Ricotta,Рикотта,dairy,Dairy,Молочные продукты,"[""Ricotta""]","[""Рикотта""]",Extended,2
+mm-group-roast-beef,Roast beef,Ростбиф,ingredient,Ingredient,Ингредиент,"[""Roast beef""]","[""Ростбиф""]",Extended,1
+mm-group-roast-beef-spread,Roast beef spread,Намазка из ростбифа,ingredient,Ingredient,Ингредиент,"[""Roast beef spread""]","[""Намазка из ростбифа""]",Extended,1
+mm-group-rockfish,Rockfish,Тихоокеанский морской окунь,fish,Fish,Рыба,"[""Rockfish""]","[""Тихоокеанский морской окунь""]",Extended,2
+mm-group-rolls,Rolls,Булочки,bakery,Bakery,Выпечка,"[""Rolls""]","[""Булочки""]",Extended,20
+mm-group-rose-apples,Rose apples,Розовое яблоко,ingredient,Ingredient,Ингредиент,"[""Rose apples""]","[""Розовое яблоко""]",Extended,1
+mm-group-rose-hips,Rose hips,Шиповник,ingredient,Ingredient,Ингредиент,"[""Rose hips""]","[""Шиповник""]",Extended,1
+mm-group-roselle,Roselle,Розелла,ingredient,Ingredient,Ингредиент,"[""Roselle""]","[""Розелла""]",Extended,1
+mm-group-rosemary,Rosemary,Розмарин,ingredient,Ingredient,Ингредиент,"[""Rosemary""]","[""Розмарин""]",Extended,1
+mm-group-rowal,Rowal,Ровал,ingredient,Ingredient,Ингредиент,"[""Rowal""]","[""Ровал""]",Extended,1
+mm-group-ruffed-grouse,Ruffed grouse,Воротничковый рябчик,ingredient,Ingredient,Ингредиент,"[""Ruffed grouse""]","[""Воротничковый рябчик""]",Extended,1
+mm-group-rutabagas,Rutabagas,Брюква,ingredient,Ingredient,Ингредиент,"[""Rutabagas""]","[""Брюква""]",Extended,3
+mm-group-rye-flour,Rye flour,Ржаная мука,ingredient,Ingredient,Ингредиент,"[""Rye flour""]","[""Ржаная мука""]",Extended,3
+mm-group-rye-grain,Rye grain,Зерно ржи,ingredient,Ingredient,Ингредиент,"[""Rye grain""]","[""Зерно ржи""]",Extended,1
+mm-group-sablefish,Sablefish,Угольная рыба,fish,Fish,Рыба,"[""Sablefish""]","[""Угольная рыба""]",Extended,3
+mm-group-salad-dressing,Salad dressing,Салатная заправка,sauce,Sauces,Соусы,"[""Salad dressing""]","[""Салатная заправка""]",Extended,53
+mm-group-salami,Salami,Салями,ingredient,Ingredient,Ингредиент,"[""Salami""]","[""Салями""]",Extended,8
+mm-group-salisbury-steak-with-gravy,Salisbury steak with gravy,Солсберийский стейк с подливой,ingredient,Ingredient,Ингредиент,"[""Salisbury steak with gravy""]","[""Солсберийский стейк с подливой""]",Extended,1
+mm-group-salmon,Salmon,Лосось,fish,Fish,Рыба,"[""Salmon""]","[""Лосось""]",Core,44
+mm-group-salmonberries,Salmonberries,Малина великолепная,ingredient,Ingredient,Ингредиент,"[""Salmonberries""]","[""Малина великолепная""]",Extended,1
+mm-group-salsify,Salsify,Козлобородник,ingredient,Ingredient,Ингредиент,"[""Salsify""]","[""Козлобородник""]",Extended,3
+mm-group-salt,Salt,Соль,pantry,Pantry,Бакалея,"[""Salt""]","[""Соль""]",Core,1
+mm-group-sandwich-spread,Sandwich spread,Намазка для сэндвича,prepared_dish,Prepared dishes,Готовые блюда,"[""Sandwich spread""]","[""Намазка для сэндвича""]",Extended,3
+mm-group-sapodilla,Sapodilla,Саподилла,ingredient,Ingredient,Ингредиент,"[""Sapodilla""]","[""Саподилла""]",Extended,1
+mm-group-sapote,Sapote,Сапоте,ingredient,Ingredient,Ингредиент,"[""Sapote""]","[""Сапоте""]",Extended,1
+mm-group-sardine,Sardine,Сардины,fish,Fish,Рыба,"[""Sardine""]","[""Сардины""]",Core,2
+mm-group-sauce,Sauce,Соус,sauce,Sauces,Соусы,"[""Sauce""]","[""Соус""]",Extended,38
+mm-group-sauerkraut,Sauerkraut,Квашеная капуста,vegetable,Vegetables,Овощи,"[""Sauerkraut""]","[""Квашеная капуста""]",Core,1
+mm-group-sausage,Sausage,Колбасное изделие,meat,Meat,Мясо,"[""Sausage""]","[""Колбасное изделие""]",Extended,18
+mm-group-scrapple,Scrapple,Скрэппл,ingredient,Ingredient,Ингредиент,"[""Scrapple""]","[""Скрэппл""]",Extended,1
+mm-group-scup,Scup,Скап,fish,Fish,Рыба,"[""Scup""]","[""Скап""]",Extended,2
+mm-group-sea-cucumber,Sea cucumber,Трепанг,ingredient,Ingredient,Ингредиент,"[""Sea cucumber""]","[""Трепанг""]",Extended,1
+mm-group-sea-lion,Sea lion,Мясо морского льва,ingredient,Ingredient,Ингредиент,"[""Sea lion""]","[""Мясо морского льва""]",Extended,6
+mm-group-seal,Seal,Мясо тюленя,ingredient,Ingredient,Ингредиент,"[""Seal""]","[""Мясо тюленя""]",Extended,7
+mm-group-seasoning-mix,Seasoning mix,Смесь приправ,ingredient,Ingredient,Ингредиент,"[""Seasoning mix""]","[""Смесь приправ""]",Extended,3
+mm-group-seaweed,Seaweed,Водоросли,ingredient,Ingredient,Ингредиент,"[""Seaweed""]","[""Водоросли""]",Extended,8
+mm-group-seeds,Seeds,Семена,nut_seed,Nuts and seeds,Орехи и семена,"[""Seeds""]","[""Семена""]",Extended,16
+mm-group-seeds-flaxseed,Seeds flaxseed,Льняное семя,nut_seed,Nuts and seeds,Орехи и семена,"[""Seeds flaxseed""]","[""Льняное семя""]",Extended,1
+mm-group-seeds-sunflower,Seeds sunflower,Семечки подсолнечника,nut_seed,Nuts and seeds,Орехи и семена,"[""Seeds sunflower""]","[""Семечки подсолнечника""]",Extended,11
+mm-group-semolina,Semolina,Манная крупа,ingredient,Ingredient,Ингредиент,"[""Semolina""]","[""Манная крупа""]",Extended,2
+mm-group-sesame,Sesame,Кунжут,nut_seed,Nuts and seeds,Орехи и семена,"[""Sesame""]","[""Кунжут""]",Core,12
+mm-group-sesbania-flower,Sesbania flower,Цветки сесбании,ingredient,Ingredient,Ингредиент,"[""Sesbania flower""]","[""Цветки сесбании""]",Extended,3
+mm-group-shake,Shake,Коктейль шейк,ingredient,Ingredient,Ингредиент,"[""Shake""]","[""Коктейль шейк""]",Extended,1
+mm-group-shallots,Shallots,Лук-шалот,ingredient,Ingredient,Ингредиент,"[""Shallots""]","[""Лук-шалот""]",Extended,2
+mm-group-sherbet,Sherbet,Шербет,ingredient,Ingredient,Ингредиент,"[""Sherbet""]","[""Шербет""]",Extended,1
+mm-group-shortening,Shortening,Кулинарный жир,ingredient,Ingredient,Ингредиент,"[""Shortening""]","[""Кулинарный жир""]",Extended,10
+mm-group-shortening-bread,Shortening bread,Кулинарный жир для хлеба,ingredient,Ingredient,Ингредиент,"[""Shortening bread""]","[""Кулинарный жир для хлеба""]",Extended,1
+mm-group-shortening-cake-mix,Shortening cake mix,Кулинарный жир для смеси для выпечки,ingredient,Ingredient,Ингредиент,"[""Shortening cake mix""]","[""Кулинарный жир для смеси для выпечки""]",Extended,1
+mm-group-shortening-confectionery,Shortening confectionery,Кондитерский жир,ingredient,Ingredient,Ингредиент,"[""Shortening confectionery""]","[""Кондитерский жир""]",Extended,1
+mm-group-shortening-frying-heavy-duty,Shortening frying heavy duty,Кулинарный жир для интенсивной жарки,ingredient,Ingredient,Ингредиент,"[""Shortening frying heavy duty""]","[""Кулинарный жир для интенсивной жарки""]",Extended,3
+mm-group-shortening-household-soybean-hydrogenated-and-palm,Soybean and palm shortening,Кулинарный жир из соевого и пальмового масел,ingredient,Ingredient,Ингредиент,"[""Soybean and palm shortening""]","[""Кулинарный жир из соевого и пальмового масел""]",Extended,1
+mm-group-shortening-industrial,Shortening industrial,Промышленный кулинарный жир,ingredient,Ingredient,Ингредиент,"[""Shortening industrial""]","[""Промышленный кулинарный жир""]",Extended,2
+mm-group-shrimp,Shrimp,Креветки,seafood,Seafood,Морепродукты,"[""Shrimp""]","[""Креветки""]",Core,2
+mm-group-side-dishes,Side dishes,Гарниры,ingredient,Ingredient,Ингредиент,"[""Side dishes""]","[""Гарниры""]",Extended,1
+mm-group-smelt,Smelt,Корюшка,ingredient,Ingredient,Ингредиент,"[""Smelt""]","[""Корюшка""]",Extended,1
+mm-group-smoked-link-sausage,Smoked link sausage,Копчёные колбаски,ingredient,Ingredient,Ингредиент,"[""Smoked link sausage""]","[""Копчёные колбаски""]",Extended,2
+mm-group-snack,Snack,Закуски,ingredient,Ingredient,Ингредиент,"[""Snack""]","[""Закуски""]",Extended,120
+mm-group-snapper,Snapper,Луциан,fish,Fish,Рыба,"[""Snapper""]","[""Луциан""]",Extended,2
+mm-group-sorghum-flour,Sorghum flour,Сорговая мука,ingredient,Ingredient,Ингредиент,"[""Sorghum flour""]","[""Сорговая мука""]",Extended,2
+mm-group-sorghum-grain,Sorghum grain,Зерно сорго,ingredient,Ingredient,Ингредиент,"[""Sorghum grain""]","[""Зерно сорго""]",Extended,1
+mm-group-soup,Soup,Суп,prepared_dish,Prepared dishes,Готовые блюда,"[""Soup""]","[""Суп""]",Extended,90
+mm-group-sour-cream,Sour cream,Сметана,dairy,Dairy,Молочные продукты,"[""Sour cream""]","[""Сметана""]",Extended,4
+mm-group-sour-dressing,Sour dressing,Кислая заправка,ingredient,Ingredient,Ингредиент,"[""Sour dressing""]","[""Кислая заправка""]",Extended,1
+mm-group-sourdock,Sourdock,Кислый щавель,ingredient,Ingredient,Ингредиент,"[""Sourdock""]","[""Кислый щавель""]",Extended,1
+mm-group-soursop,Soursop,Сметанное яблоко,ingredient,Ingredient,Ингредиент,"[""Soursop""]","[""Сметанное яблоко""]",Extended,1
+mm-group-soy-flour,Soy flour,Соевая мука,ingredient,Ingredient,Ингредиент,"[""Soy flour""]","[""Соевая мука""]",Extended,4
+mm-group-soy-meal,Soy meal,Соевый шрот,ingredient,Ingredient,Ингредиент,"[""Soy meal""]","[""Соевый шрот""]",Extended,1
+mm-group-soy-protein-concentrate,Soy protein concentrate,Концентрат соевого белка,ingredient,Ingredient,Ингредиент,"[""Soy protein concentrate""]","[""Концентрат соевого белка""]",Extended,2
+mm-group-soy-protein-isolate,Soy protein isolate,Изолят соевого белка,ingredient,Ingredient,Ингредиент,"[""Soy protein isolate""]","[""Изолят соевого белка""]",Extended,2
+mm-group-soy-sauce,Soy sauce,Соевый соус,ingredient,Ingredient,Ингредиент,"[""Soy sauce""]","[""Соевый соус""]",Extended,1
+mm-group-soy-sauce-made-from-hydrolyzed-vegetable-protein,Hydrolyzed-protein soy sauce,Соевый соус из гидролизованного белка,ingredient,Ingredient,Ингредиент,"[""Hydrolyzed-protein soy sauce""]","[""Соевый соус из гидролизованного белка""]",Extended,1
+mm-group-soy-sauce-made-from-soy-and-wheat-shoyu,Shoyu soy sauce,Соевый соус сёю,ingredient,Ingredient,Ингредиент,"[""Shoyu soy sauce""]","[""Соевый соус сёю""]",Extended,2
+mm-group-soy-sauce-made-from-soy-tamari,Tamari soy sauce,Соевый соус тамари,ingredient,Ingredient,Ингредиент,"[""Tamari soy sauce""]","[""Соевый соус тамари""]",Extended,1
+mm-group-soybeans,Soybeans,Соевые бобы,legume,Legumes,Бобовые,"[""Soybeans""]","[""Соевые бобы""]",Extended,15
+mm-group-soymilk,Soymilk,Соевый напиток,beverage,Beverages,Напитки,"[""Soymilk""]","[""Соевый напиток""]",Extended,8
+mm-group-soymilk-all-flavors,Soymilk all flavors,Соевые напитки разных вкусов,beverage,Beverages,Напитки,"[""Soymilk all flavors""]","[""Соевые напитки разных вкусов""]",Extended,4
+mm-group-spaghetti-with-meat-sauce,Spaghetti with meat sauce,Спагетти с мясным соусом,ingredient,Ingredient,Ингредиент,"[""Spaghetti with meat sauce""]","[""Спагетти с мясным соусом""]",Extended,1
+mm-group-spanish-rice-mix,Spanish rice mix,Смесь для риса по-испански,ingredient,Ingredient,Ингредиент,"[""Spanish rice mix""]","[""Смесь для риса по-испански""]",Extended,2
+mm-group-spearmint,Spearmint,Колосистая мята,ingredient,Ingredient,Ингредиент,"[""Spearmint""]","[""Колосистая мята""]",Extended,2
+mm-group-spelt,Spelt,Спельта,ingredient,Ingredient,Ингредиент,"[""Spelt""]","[""Спельта""]",Extended,2
+mm-group-spices,Spices,Пряности,herb,Herbs and spices,Зелень и приправы,"[""Spices""]","[""Пряности""]",Extended,41
+mm-group-spinach,Spinach,Шпинат,ingredient,Ingredient,Ингредиент,"[""Spinach""]","[""Шпинат""]",Extended,9
+mm-group-spinach-souffle,Spinach souffle,Суфле из шпината,ingredient,Ingredient,Ингредиент,"[""Spinach souffle""]","[""Суфле из шпината""]",Extended,1
+mm-group-split-pea-soup,Split pea soup,Суп из колотого гороха,ingredient,Ingredient,Ингредиент,"[""Split pea soup""]","[""Суп из колотого гороха""]",Extended,1
+mm-group-split-pea-with-ham-soup,Split pea with ham soup,Гороховый суп с ветчиной,ingredient,Ingredient,Ингредиент,"[""Split pea with ham soup""]","[""Гороховый суп с ветчиной""]",Extended,1
+mm-group-squab,Squab,Молодой голубь,ingredient,Ingredient,Ингредиент,"[""Squab""]","[""Молодой голубь""]",Extended,3
+mm-group-squash,Squash,Тыквенные,vegetable,Vegetables,Овощи,"[""Squash""]","[""Тыквенные""]",Extended,43
+mm-group-squirrel,Squirrel,Беличье мясо,ingredient,Ingredient,Ингредиент,"[""Squirrel""]","[""Беличье мясо""]",Extended,1
+mm-group-steelhead-trout,Steelhead trout,Стальноголовая форель,ingredient,Ingredient,Ингредиент,"[""Steelhead trout""]","[""Стальноголовая форель""]",Extended,2
+mm-group-stew,Stew,Рагу,prepared_dish,Prepared dishes,Готовые блюда,"[""Stew""]","[""Рагу""]",Extended,6
+mm-group-stew-soup,Stew soup,Густой суп-рагу,prepared_dish,Prepared dishes,Готовые блюда,"[""Stew soup""]","[""Густой суп-рагу""]",Extended,1
+mm-group-stinging-nettles,Stinging nettles,Крапива,ingredient,Ingredient,Ингредиент,"[""Stinging nettles""]","[""Крапива""]",Extended,1
+mm-group-strawberry,Strawberry,Клубника,fruit,Fruit,Фрукты и ягоды,"[""Strawberry""]","[""Клубника""]",Core,5
+mm-group-strawberry-flavor-beverage-mix,Strawberry flavor beverage mix,Смесь для клубничного напитка,ingredient,Ingredient,Ингредиент,"[""Strawberry flavor beverage mix""]","[""Смесь для клубничного напитка""]",Extended,1
+mm-group-strudel,Strudel,Штрудель,ingredient,Ingredient,Ингредиент,"[""Strudel""]","[""Штрудель""]",Extended,1
+mm-group-sturgeon,Sturgeon,Осётр,fish,Fish,Рыба,"[""Sturgeon""]","[""Осётр""]",Extended,3
+mm-group-succotash,Succotash,Суккоташ,ingredient,Ingredient,Ингредиент,"[""Succotash""]","[""Суккоташ""]",Extended,8
+mm-group-sugar,Sugar,Сахар,ingredient,Ingredient,Ингредиент,"[""Sugar""]","[""Сахар""]",Core,5
+mm-group-sugar-apples,Sugar apples,Сахарное яблоко,ingredient,Ingredient,Ингредиент,"[""Sugar apples""]","[""Сахарное яблоко""]",Extended,1
+mm-group-swamp-cabbage,Swamp cabbage,Водяной шпинат,ingredient,Ingredient,Ингредиент,"[""Swamp cabbage""]","[""Водяной шпинат""]",Extended,1
+mm-group-swamp-cabbage-skunk-cabbage,Swamp cabbage skunk cabbage,Симплокарпус,ingredient,Ingredient,Ингредиент,"[""Swamp cabbage skunk cabbage""]","[""Симплокарпус""]",Extended,2
+mm-group-sweet-corn,Sweet corn,Сладкая кукуруза,vegetable,Vegetables,Овощи,"[""Sweet corn""]","[""Сладкая кукуруза""]",Core,34
+mm-group-sweet-potato,Sweet potato,Батат,ingredient,Ingredient,Ингредиент,"[""Sweet potato""]","[""Батат""]",Extended,15
+mm-group-sweet-potato-leaves,Sweet potato leaves,Листья батата,ingredient,Ingredient,Ингредиент,"[""Sweet potato leaves""]","[""Листья батата""]",Extended,3
+mm-group-sweet-potato-puffs,Sweet potato puffs,Шарики из батата,ingredient,Ingredient,Ингредиент,"[""Sweet potato puffs""]","[""Шарики из батата""]",Extended,1
+mm-group-sweet-rolls,Sweet rolls,Сладкие булочки,ingredient,Ingredient,Ингредиент,"[""Sweet rolls""]","[""Сладкие булочки""]",Extended,4
+mm-group-sweetener,Sweetener,Подсластитель,ingredient,Ingredient,Ингредиент,"[""Sweetener""]","[""Подсластитель""]",Extended,2
+mm-group-sweeteners,Sweeteners,Подсластители,ingredient,Ingredient,Ингредиент,"[""Sweeteners""]","[""Подсластители""]",Extended,6
+mm-group-swiss,Swiss,Швейцарский сыр,dairy,Dairy,Молочные продукты,"[""Swiss""]","[""Швейцарский сыр""]",Extended,5
+mm-group-swisswurst,Swisswurst,Колбаски свиссвурст,ingredient,Ingredient,Ингредиент,"[""Swisswurst""]","[""Колбаски свиссвурст""]",Extended,1
+mm-group-swordfish,Swordfish,Рыба-меч,fish,Fish,Рыба,"[""Swordfish""]","[""Рыба-меч""]",Extended,2
+mm-group-syrup,Syrup,Сироп,ingredient,Ingredient,Ингредиент,"[""Syrup""]","[""Сироп""]",Extended,19
+mm-group-table-wine,Table wine,Столовое вино,beverage,Beverages,Напитки,"[""Table wine""]","[""Столовое вино""]",Core,3
+mm-group-taco-shells,Taco shells,Основа для тако,prepared_dish,Prepared dishes,Готовые блюда,"[""Taco shells""]","[""Основа для тако""]",Extended,2
+mm-group-tahini,Tahini,Тахини,nut_seed,Nuts and seeds,Орехи и семена,"[""Tahini""]","[""Тахини""]",Core,2
+mm-group-tamales,Tamales,Тамале,ingredient,Ingredient,Ингредиент,"[""Tamales""]","[""Тамале""]",Extended,1
+mm-group-tamales-navajo,Tamales navajo,Тамале навахо,ingredient,Ingredient,Ингредиент,"[""Tamales navajo""]","[""Тамале навахо""]",Extended,1
+mm-group-tamarind-nectar,Tamarind nectar,Нектар тамаринда,ingredient,Ingredient,Ингредиент,"[""Tamarind nectar""]","[""Нектар тамаринда""]",Extended,1
+mm-group-tamarinds,Tamarinds,Тамаринд,ingredient,Ingredient,Ингредиент,"[""Tamarinds""]","[""Тамаринд""]",Extended,1
+mm-group-tangerine-juice,Tangerine juice,Мандариновый сок,beverage,Beverages,Напитки,"[""Tangerine juice""]","[""Мандариновый сок""]",Extended,2
+mm-group-tangerines,Tangerines,Мандарины,ingredient,Ingredient,Ингредиент,"[""Tangerines""]","[""Мандарины""]",Extended,4
+mm-group-tapioca,Tapioca,Тапиока,ingredient,Ingredient,Ингредиент,"[""Tapioca""]","[""Тапиока""]",Extended,1
+mm-group-taquitos,Taquitos,Такитос,ingredient,Ingredient,Ингредиент,"[""Taquitos""]","[""Такитос""]",Extended,2
+mm-group-taro,Taro,Таро,ingredient,Ingredient,Ингредиент,"[""Taro""]","[""Таро""]",Extended,8
+mm-group-taro-leaves,Taro leaves,Листья таро,ingredient,Ingredient,Ингредиент,"[""Taro leaves""]","[""Листья таро""]",Extended,2
+mm-group-taro-shoots,Taro shoots,Побеги таро,ingredient,Ingredient,Ингредиент,"[""Taro shoots""]","[""Побеги таро""]",Extended,2
+mm-group-tea,Tea,Чай,beverage,Beverages,Напитки,"[""Tea""]","[""Чай""]",Core,35
+mm-group-teff,Teff,Теф,ingredient,Ingredient,Ингредиент,"[""Teff""]","[""Теф""]",Extended,2
+mm-group-tempeh,Tempeh,Темпе,ingredient,Ingredient,Ингредиент,"[""Tempeh""]","[""Темпе""]",Extended,2
+mm-group-tennis-bread,Tennis bread,Хлеб теннис,ingredient,Ingredient,Ингредиент,"[""Tennis bread""]","[""Хлеб теннис""]",Extended,1
+mm-group-thuringer,Thuringer,Тюрингская колбаса,ingredient,Ingredient,Ингредиент,"[""Thuringer""]","[""Тюрингская колбаса""]",Extended,1
+mm-group-thyme,Thyme,Тимьян,ingredient,Ingredient,Ингредиент,"[""Thyme""]","[""Тимьян""]",Extended,1
+mm-group-tilapia,Tilapia,Тилапия,fish,Fish,Рыба,"[""Tilapia""]","[""Тилапия""]",Extended,2
+mm-group-toaster-pastries,Toaster pastries,Слойки для тостера,ingredient,Ingredient,Ингредиент,"[""Toaster pastries""]","[""Слойки для тостера""]",Extended,4
+mm-group-tofu,Tofu,Тофу,ingredient,Ingredient,Ингредиент,"[""Tofu""]","[""Тофу""]",Extended,12
+mm-group-tofu-yogurt,Tofu yogurt,Йогурт из тофу,ingredient,Ingredient,Ингредиент,"[""Tofu yogurt""]","[""Йогурт из тофу""]",Extended,1
+mm-group-tomatillos,Tomatillos,Томатильо,ingredient,Ingredient,Ингредиент,"[""Tomatillos""]","[""Томатильо""]",Extended,1
+mm-group-tomato,Tomato,Помидор,vegetable,Vegetables,Овощи,"[""Tomato""]","[""Помидор""]",Core,14
+mm-group-tomato-and-vegetable-juice,Tomato and vegetable juice,Томатно-овощной сок,beverage,Beverages,Напитки,"[""Tomato and vegetable juice""]","[""Томатно-овощной сок""]",Extended,1
+mm-group-tomato-bisque,Tomato bisque,Томатный суп-биск,prepared_dish,Prepared dishes,Готовые блюда,"[""Tomato bisque""]","[""Томатный суп-биск""]",Extended,3
+mm-group-tomato-juice,Tomato juice,Томатный сок,beverage,Beverages,Напитки,"[""Tomato juice""]","[""Томатный сок""]",Extended,2
+mm-group-tomato-powder,Tomato powder,Томатный порошок,ingredient,Ingredient,Ингредиент,"[""Tomato powder""]","[""Томатный порошок""]",Extended,1
+mm-group-tomato-products,Tomato products,Продукты из томатов,ingredient,Ingredient,Ингредиент,"[""Tomato products""]","[""Продукты из томатов""]",Extended,9
+mm-group-tomato-sauce,Tomato sauce,Томатный соус,sauce,Sauces,Соусы,"[""Tomato sauce""]","[""Томатный соус""]",Core,2
+mm-group-tomato-soup,Tomato soup,Томатный суп,prepared_dish,Prepared dishes,Готовые блюда,"[""Tomato soup""]","[""Томатный суп""]",Core,6
+mm-group-tomato-soup-mixed,Tomato soup mixed,Томатный суп с рисом или говядиной,prepared_dish,Prepared dishes,Готовые блюда,"[""Tomato soup mixed""]","[""Томатный суп с рисом или говядиной""]",Extended,4
+mm-group-tonic-water,Tonic water,Тоник,beverage,Beverages,Напитки,"[""Tonic water""]","[""Тоник""]",Extended,1
+mm-group-toppings,Toppings,Посыпки и топинги,ingredient,Ingredient,Ингредиент,"[""Toppings""]","[""Посыпки и топинги""]",Extended,5
+mm-group-tortellini,Tortellini,Тортеллини,ingredient,Ingredient,Ингредиент,"[""Tortellini""]","[""Тортеллини""]",Extended,1
+mm-group-tortilla,Tortilla,Тортилья,ingredient,Ingredient,Ингредиент,"[""Tortilla""]","[""Тортилья""]",Extended,8
+mm-group-tortilla-chips,Tortilla chips,Чипсы тортилья,ingredient,Ingredient,Ингредиент,"[""Tortilla chips""]","[""Чипсы тортилья""]",Extended,2
+mm-group-tostada-shells,Tostada shells,Основа для тостады,ingredient,Ingredient,Ингредиент,"[""Tostada shells""]","[""Основа для тостады""]",Extended,1
+mm-group-tree-fern,Tree fern,Древовидный папоротник,ingredient,Ingredient,Ингредиент,"[""Tree fern""]","[""Древовидный папоротник""]",Extended,2
+mm-group-triticale,Triticale,Тритикале,ingredient,Ingredient,Ингредиент,"[""Triticale""]","[""Тритикале""]",Extended,1
+mm-group-triticale-flour,Triticale flour,Мука из тритикале,ingredient,Ingredient,Ингредиент,"[""Triticale flour""]","[""Мука из тритикале""]",Extended,1
+mm-group-trout,Trout,Форель,fish,Fish,Рыба,"[""Trout""]","[""Форель""]",Extended,7
+mm-group-tuna,Tuna,Тунец,fish,Fish,Рыба,"[""Tuna"",""tuna""]","[""Тунец"",""тунец""]",Core,15
+mm-group-turbot,Turbot,Тюрбо,fish,Fish,Рыба,"[""Turbot""]","[""Тюрбо""]",Extended,2
+mm-group-turkey,Turkey,Индейка,meat,Meat,Мясо,"[""Turkey""]","[""Индейка""]",Extended,68
+mm-group-turkey-and-gravy,Turkey and gravy,Индейка с подливой,ingredient,Ingredient,Ингредиент,"[""Turkey and gravy""]","[""Индейка с подливой""]",Extended,1
+mm-group-turkey-and-pork-sausage,Turkey and pork sausage,Колбаса из индейки и свинины,ingredient,Ingredient,Ингредиент,"[""Turkey and pork sausage""]","[""Колбаса из индейки и свинины""]",Extended,1
+mm-group-turkey-bacon,Turkey bacon,Бекон из индейки,ingredient,Ingredient,Ингредиент,"[""Turkey bacon""]","[""Бекон из индейки""]",Extended,2
+mm-group-turkey-breast,Turkey breast,Грудка индейки,meat,Meat,Мясо,"[""Turkey breast""]","[""Грудка индейки""]",Extended,17
+mm-group-turkey-drumstick,Turkey drumstick,Голень индейки,meat,Meat,Мясо,"[""Turkey drumstick""]","[""Голень индейки""]",Extended,9
+mm-group-turkey-ham,Turkey ham,Ветчина из индейки,ingredient,Ingredient,Ингредиент,"[""Turkey ham""]","[""Ветчина из индейки""]",Extended,1
+mm-group-turkey-leg,Turkey leg,Ножка индейки,meat,Meat,Мясо,"[""Turkey leg""]","[""Ножка индейки""]",Extended,2
+mm-group-turkey-pot-pie,Turkey pot pie,Закрытый пирог с индейкой,ingredient,Ingredient,Ингредиент,"[""Turkey pot pie""]","[""Закрытый пирог с индейкой""]",Extended,1
+mm-group-turkey-roast,Turkey roast,Жаркое из индейки,ingredient,Ingredient,Ингредиент,"[""Turkey roast""]","[""Жаркое из индейки""]",Extended,1
+mm-group-turkey-sausage,Turkey sausage,Колбаса из индейки,ingredient,Ingredient,Ингредиент,"[""Turkey sausage""]","[""Колбаса из индейки""]",Extended,2
+mm-group-turkey-sticks,Turkey sticks,Палочки из индейки,ingredient,Ingredient,Ингредиент,"[""Turkey sticks""]","[""Палочки из индейки""]",Extended,1
+mm-group-turkey-thigh,Turkey thigh,Бедро индейки,meat,Meat,Мясо,"[""Turkey thigh""]","[""Бедро индейки""]",Extended,9
+mm-group-turkey-wing,Turkey wing,Крыло индейки,meat,Meat,Мясо,"[""Turkey wing""]","[""Крыло индейки""]",Extended,11
+mm-group-turnip-greens,Turnip greens,Ботва репы,ingredient,Ingredient,Ингредиент,"[""Turnip greens""]","[""Ботва репы""]",Extended,8
+mm-group-turnip-greens-and-turnips,Turnip greens and turnips,Репа с ботвой,ingredient,Ingredient,Ингредиент,"[""Turnip greens and turnips""]","[""Репа с ботвой""]",Extended,3
+mm-group-turnips,Turnips,Репа,ingredient,Ingredient,Ингредиент,"[""Turnips""]","[""Репа""]",Extended,6
+mm-group-turnover,Turnover,Пирожок из сложенного теста,ingredient,Ingredient,Ингредиент,"[""Turnover""]","[""Пирожок из сложенного теста""]",Extended,4
+mm-group-turtle,Turtle,Мясо черепахи,ingredient,Ingredient,Ингредиент,"[""Turtle""]","[""Мясо черепахи""]",Extended,1
+mm-group-usda-commodity,Usda commodity foods,Продукты программы минсельхоза сша,ingredient,Ingredient,Ингредиент,"[""Usda commodity foods""]","[""Продукты программы минсельхоза сша""]",Extended,29
+mm-group-usda-commodity-chicken,Usda commodity chicken,Курица программы минсельхоза сша,ingredient,Ingredient,Ингредиент,"[""Usda commodity chicken""]","[""Курица программы минсельхоза сша""]",Extended,1
+mm-group-usda-commodity-food,Usda prepared commodity foods,Готовые продукты программы минсельхоза сша,ingredient,Ingredient,Ингредиент,"[""Usda prepared commodity foods""]","[""Готовые продукты программы минсельхоза сша""]",Extended,2
+mm-group-usda-commodity-peaches,Usda commodity peaches,Персики программы минсельхоза сша,ingredient,Ingredient,Ингредиент,"[""Usda commodity peaches""]","[""Персики программы минсельхоза сша""]",Extended,1
+mm-group-usda-commodity-pears,Usda commodity pears,Груши программы минсельхоза сша,ingredient,Ingredient,Ингредиент,"[""Usda commodity pears""]","[""Груши программы минсельхоза сша""]",Extended,2
+mm-group-vanilla-extract,Vanilla extract,Ванильный экстракт,ingredient,Ingredient,Ингредиент,"[""Vanilla extract""]","[""Ванильный экстракт""]",Extended,3
+mm-group-veal,Veal,Телятина,meat,Meat,Мясо,"[""Veal""]","[""Телятина""]",Extended,83
+mm-group-veal-ground,Ground veal,Телячий фарш,meat,Meat,Мясо,"[""Ground veal""]","[""Телячий фарш""]",Extended,3
+mm-group-veal-shank,Veal shank,Телячья голяшка,meat,Meat,Мясо,"[""Veal shank""]","[""Телячья голяшка""]",Extended,10
+mm-group-veal-top-round,Veal top round,"Телятина, верхняя часть бедра",meat,Meat,Мясо,"[""Veal top round""]","[""Телятина, верхняя часть бедра""]",Extended,12
+mm-group-vegetable-broth,Vegetable broth,Овощной бульон,prepared_dish,Prepared dishes,Готовые блюда,"[""Vegetable broth""]","[""Овощной бульон""]",Extended,1
+mm-group-vegetable-juice-cocktail,Vegetable juice cocktail,Овощной соковый коктейль,beverage,Beverages,Напитки,"[""Vegetable juice cocktail""]","[""Овощной соковый коктейль""]",Extended,2
+mm-group-vegetable-oil,Vegetable oil,Растительное масло,ingredient,Ingredient,Ингредиент,"[""Vegetable oil""]","[""Растительное масло""]",Extended,1
+mm-group-vegetable-oil-butter-spread,Vegetable oil butter spread,Растительно-сливочный спред,ingredient,Ingredient,Ингредиент,"[""Vegetable oil butter spread""]","[""Растительно-сливочный спред""]",Extended,1
+mm-group-vegetable-soup,Vegetable soup,Овощной суп,prepared_dish,Prepared dishes,Готовые блюда,"[""Vegetable soup""]","[""Овощной суп""]",Core,8
+mm-group-vegetables,Vegetables,Овощи,ingredient,Ingredient,Ингредиент,"[""Vegetables""]","[""Овощи""]",Extended,6
+mm-group-vegetarian-fillets,Vegetarian fillets,Вегетарианское филе,ingredient,Ingredient,Ингредиент,"[""Vegetarian fillets""]","[""Вегетарианское филе""]",Extended,1
+mm-group-vegetarian-meatloaf-or-patties,Vegetarian meatloaf or patties,Вегетарианские котлеты и рулеты,ingredient,Ingredient,Ингредиент,"[""Vegetarian meatloaf or patties""]","[""Вегетарианские котлеты и рулеты""]",Extended,1
+mm-group-veggie-burgers-or-soyburgers,Veggie burgers or soyburgers,Овощные и соевые бургеры,ingredient,Ingredient,Ингредиент,"[""Veggie burgers or soyburgers""]","[""Овощные и соевые бургеры""]",Extended,1
+mm-group-vermicelli,Vermicelli,Вермишель,ingredient,Ingredient,Ингредиент,"[""Vermicelli""]","[""Вермишель""]",Extended,1
+mm-group-vinegar,Vinegar,Уксус,ingredient,Ingredient,Ингредиент,"[""Vinegar""]","[""Уксус""]",Extended,4
+mm-group-vinespinach,Vinespinach,Вьющийся шпинат,ingredient,Ingredient,Ингредиент,"[""Vinespinach""]","[""Вьющийся шпинат""]",Extended,1
+mm-group-vital-wheat-gluten,Vital wheat gluten,Пшеничная клейковина,ingredient,Ingredient,Ингредиент,"[""Vital wheat gluten""]","[""Пшеничная клейковина""]",Extended,1
+mm-group-vodka,Vodka,Водка,beverage,Beverages,Напитки,"[""Vodka""]","[""Водка""]",Core,1
+mm-group-waffle,Waffle,Вафли,prepared_dish,Prepared dishes,Готовые блюда,"[""Waffle""]","[""Вафли""]",Extended,10
+mm-group-walnut,Walnut,Грецкий орех,nut_seed,Nuts and seeds,Орехи и семена,"[""Walnut""]","[""Грецкий орех""]",Core,4
+mm-group-walrus,Walrus,Мясо моржа,ingredient,Ingredient,Ингредиент,"[""Walrus""]","[""Мясо моржа""]",Extended,4
+mm-group-wasabi,Wasabi,Васаби,ingredient,Ingredient,Ингредиент,"[""Wasabi""]","[""Васаби""]",Extended,2
+mm-group-waterchestnuts,Waterchestnuts,Водяной орех,ingredient,Ingredient,Ингредиент,"[""Waterchestnuts""]","[""Водяной орех""]",Extended,2
+mm-group-watercress,Watercress,Водяной кресс,ingredient,Ingredient,Ингредиент,"[""Watercress""]","[""Водяной кресс""]",Extended,1
+mm-group-watermelon,Watermelon,Арбуз,fruit,Fruit,Фрукты и ягоды,"[""Watermelon""]","[""Арбуз""]",Core,1
+mm-group-waxgourd,Waxgourd,Восковая тыква,ingredient,Ingredient,Ингредиент,"[""Waxgourd""]","[""Восковая тыква""]",Extended,3
+mm-group-whale,Whale,Китовое мясо,ingredient,Ingredient,Ингредиент,"[""Whale""]","[""Китовое мясо""]",Extended,7
+mm-group-wheat,Wheat,Пшеница,grain,Grains and pasta,Крупы и макароны,"[""Wheat""]","[""Пшеница""]",Extended,7
+mm-group-wheat-bran,Wheat bran,Пшеничные отруби,ingredient,Ingredient,Ингредиент,"[""Wheat bran""]","[""Пшеничные отруби""]",Extended,1
+mm-group-wheat-flour,Wheat flour,Пшеничная мука,ingredient,Ingredient,Ингредиент,"[""Wheat flour""]","[""Пшеничная мука""]",Core,23
+mm-group-wheat-germ,Wheat germ,Зародыши пшеницы,ingredient,Ingredient,Ингредиент,"[""Wheat germ""]","[""Зародыши пшеницы""]",Extended,1
+mm-group-whey,Whey,Молочная сыворотка,ingredient,Ingredient,Ингредиент,"[""Whey""]","[""Молочная сыворотка""]",Extended,4
+mm-group-whipped-cream-substitute,Whipped cream substitute,Заменитель взбитых сливок,ingredient,Ingredient,Ингредиент,"[""Whipped cream substitute""]","[""Заменитель взбитых сливок""]",Extended,1
+mm-group-whipped-topping,Whipped topping,Взбитый топинг,ingredient,Ingredient,Ингредиент,"[""Whipped topping""]","[""Взбитый топинг""]",Extended,1
+mm-group-whiskey,Whiskey,Виски,beverage,Beverages,Напитки,"[""Whiskey""]","[""Виски""]",Core,1
+mm-group-whiskey-sour-mix,Whiskey sour mix,Смесь для виски-сауэра,ingredient,Ingredient,Ингредиент,"[""Whiskey sour mix""]","[""Смесь для виски-сауэра""]",Extended,1
+mm-group-white-bean,White bean,Белая фасоль,legume,Legumes,Бобовые,"[""White bean""]","[""Белая фасоль""]",Core,1
+mm-group-whitefish,Whitefish,Сиг,fish,Fish,Рыба,"[""Whitefish""]","[""Сиг""]",Extended,8
+mm-group-whiting,Whiting,Мерланг,fish,Fish,Рыба,"[""Whiting""]","[""Мерланг""]",Extended,2
+mm-group-wild-rice,Wild rice,Дикий рис,ingredient,Ingredient,Ингредиент,"[""Wild rice""]","[""Дикий рис""]",Extended,2
+mm-group-willow,Willow,Ива,ingredient,Ingredient,Ингредиент,"[""Willow""]","[""Ива""]",Extended,2
+mm-group-winged-bean,Winged bean,Крылатые бобы,ingredient,Ingredient,Ингредиент,"[""Winged bean""]","[""Крылатые бобы""]",Extended,1
+mm-group-winged-bean-leaves,Winged bean leaves,Листья крылатых бобов,ingredient,Ingredient,Ингредиент,"[""Winged bean leaves""]","[""Листья крылатых бобов""]",Extended,1
+mm-group-winged-bean-tuber,Winged bean tuber,Клубни крылатых бобов,ingredient,Ingredient,Ингредиент,"[""Winged bean tuber""]","[""Клубни крылатых бобов""]",Extended,1
+mm-group-winged-beans,Winged beans,Крылатая фасоль,ingredient,Ingredient,Ингредиент,"[""Winged beans""]","[""Крылатая фасоль""]",Extended,5
+mm-group-wocas,Wocas,Вокас,ingredient,Ingredient,Ингредиент,"[""Wocas""]","[""Вокас""]",Extended,2
+mm-group-wonton-wrappers-includes-egg-roll-wrappers,Wonton and egg roll wrappers,Оболочки для вонтонов и рулетиков,ingredient,Ingredient,Ингредиент,"[""Wonton and egg roll wrappers""]","[""Оболочки для вонтонов и рулетиков""]",Extended,1
+mm-group-yachtwurst,Yachtwurst,Колбаса яхтвурст,ingredient,Ingredient,Ингредиент,"[""Yachtwurst""]","[""Колбаса яхтвурст""]",Extended,1
+mm-group-yam,Yam,Ямс,ingredient,Ingredient,Ингредиент,"[""Yam""]","[""Ямс""]",Extended,3
+mm-group-yambean-jicama,Yambean jicama,Хикама,ingredient,Ingredient,Ингредиент,"[""Yambean jicama""]","[""Хикама""]",Extended,3
+mm-group-yardlong-bean,Yardlong bean,Длинноплодная вигна,ingredient,Ingredient,Ингредиент,"[""Yardlong bean""]","[""Длинноплодная вигна""]",Extended,6
+mm-group-yautia-tannier,Yautia tannier,Яутия,ingredient,Ingredient,Ингредиент,"[""Yautia tannier""]","[""Яутия""]",Extended,1
+mm-group-yeast-extract-spread,Yeast extract spread,Паста из дрожжевого экстракта,ingredient,Ingredient,Ингредиент,"[""Yeast extract spread""]","[""Паста из дрожжевого экстракта""]",Extended,1
+mm-group-yellow-rice-with-seasoning,Yellow rice with seasoning,Жёлтый рис с приправами,ingredient,Ingredient,Ингредиент,"[""Yellow rice with seasoning""]","[""Жёлтый рис с приправами""]",Extended,1
+mm-group-yogurt,Yogurt,Йогурт,dairy,Dairy,Молочные продукты,"[""Yogurt""]","[""Йогурт""]",Core,30
+mm-group-yogurt-parfait,Yogurt parfait,Йогуртовый десерт,ingredient,Ingredient,Ингредиент,"[""Yogurt parfait""]","[""Йогуртовый десерт""]",Extended,1
+mm-group-yokan,Yokan,Ёкан,ingredient,Ingredient,Ингредиент,"[""Yokan""]","[""Ёкан""]",Extended,1
+mm-group-zucchini,Zucchini,Кабачок цукини,vegetable,Vegetables,Овощи,"[""Zucchini""]","[""Кабачок цукини""]",Core,2
+mm-group-zwieback,Zwieback,Двухкратно выпеченные сухари,ingredient,Ingredient,Ингредиент,"[""Zwieback""]","[""Двухкратно выпеченные сухари""]",Extended,1

@@ -410,6 +410,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         ingredients: parsed.ingredients,
         confidence: parsed.confidence,
         nutrition: parsed.nutrition,
+        nutrition_complete: parsed.nutrition_complete,
         source_type: "photo",
         telegram_file_id: null,
         prediction: parsed.prediction,
@@ -472,7 +473,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         });
         return;
       }
-      const { ingredients, confidence, nutrition, prediction, prediction_translated, prediction_language } =
+      const { ingredients, confidence, nutrition, nutrition_complete, prediction, prediction_translated, prediction_language } =
         parsed;
       if (!previousMealData) {
         setTextDescription(trimmed);
@@ -484,6 +485,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         ingredients,
         confidence,
         nutrition,
+        nutrition_complete,
         source_type: "text",
         telegram_file_id: null,
         prediction,
@@ -932,6 +934,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               mealData={{
                 ingredients: ui.mealData.ingredients,
                 nutrition: ui.mealData.nutrition,
+                nutrition_complete: ui.mealData.nutrition_complete,
                 prediction: ui.mealData.prediction,
                 prediction_translated: ui.mealData.prediction_translated,
                 prediction_language: ui.mealData.prediction_language,
@@ -943,6 +946,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                   ...md,
                   ingredients: comp.ingredients,
                   nutrition: comp.nutrition,
+                  nutrition_complete: comp.nutrition_complete,
                   prediction: comp.prediction,
                   prediction_translated: comp.prediction_translated,
                   prediction_language: comp.prediction_language,

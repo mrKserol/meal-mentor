@@ -9,7 +9,6 @@ import pandas as pd
 from app.core.config import (
     FOOD_ALIASES_PATH,
     NUTRITION_CSV_PATH,
-    NUTRITION_ENABLE_SEMANTIC,
     nutrition_debug_matching,
 )
 from app.infrastructure.nutrition.food_aliases import FoodAliasIndex
@@ -70,13 +69,6 @@ try:
     _HAS_RAPIDFUZZ = True
 except ImportError:
     _HAS_RAPIDFUZZ = False
-
-try:
-    from sentence_transformers import SentenceTransformer, util
-
-    _HAS_SENTENCE_TRANSFORMERS = True
-except ImportError:
-    _HAS_SENTENCE_TRANSFORMERS = False
 
 _SKIP_SCALE_KEYS = frozenset(
     {
@@ -172,9 +164,7 @@ class NutritionService:
         self._aliases: FoodAliasIndex = FoodAliasIndex(aliases_path or FOOD_ALIASES_PATH)
         self._data: dict[str, dict[str, Any]] = {}
         self._ingredients: list[str] = []
-        self._model = None
-        self._embeddings = None
-        self._semantic_load_failed = False
+        self._semantic = None
         if self._path:
             self._load_data()
 
@@ -278,30 +268,6 @@ class NutritionService:
         self._data = dataset.to_dict("index")
         self._ingredients = list(self._data.keys())
 
-    def _ensure_semantic_model(self) -> bool:
-        if not NUTRITION_ENABLE_SEMANTIC:
-            return False
-        if not _HAS_SENTENCE_TRANSFORMERS or not self._ingredients:
-            return False
-        if self._embeddings is not None:
-            return True
-        if self._semantic_load_failed:
-            return False
-        try:
-            self._model = SentenceTransformer("all-MiniLM-L6-v2")
-            self._embeddings = self._model.encode(
-                self._ingredients,
-                convert_to_tensor=True,
-            )
-            return True
-        except Exception as e:
-            self._semantic_load_failed = True
-            logger.warning(
-                "Semantic nutrition search disabled (could not load model): %s",
-                e,
-            )
-            return False
-
     def _fuzzy_match(self, name: str, threshold: float = 0.6) -> str | None:
         q = name.lower().strip()
         matches = get_close_matches(q, self._data.keys(), n=1, cutoff=threshold)
@@ -310,18 +276,12 @@ class NutritionService:
         return matches[0] if matches else None
 
     def _semantic_match(self, name: str, threshold: float = 0.6) -> str | None:
-        if not self._ensure_semantic_model() or self._embeddings is None:
-            return None
-        q = name.lower().strip()
-        try:
-            query_emb = self._model.encode(q, convert_to_tensor=True)
-        except Exception:
-            return None
-        cos_scores = util.pytorch_cos_sim(query_emb, self._embeddings)[0]
-        best_val, best_idx = cos_scores.max(0)
-        if float(best_val) < threshold:
-            return None
-        return self._ingredients[int(best_idx)]
+        from app.infrastructure.nutrition.semantic_search import SemanticSearch
+
+        if self._semantic is None:
+            self._semantic = SemanticSearch([(name, name) for name in self._ingredients])
+        matches = self._semantic.search(name.lower().strip(), threshold=threshold)
+        return matches[0][0] if matches else None
 
     def _candidate_search(self, query: str, limit: int = 20) -> list[tuple[str, float]]:
         q = (query or "").strip()

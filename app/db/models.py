@@ -337,6 +337,7 @@ class MealItem(Base):
     confidence = Column(Integer, nullable=True)
     raw_recognition_text = Column(Text, nullable=True)
     nutrition_match_name = Column(String(512), nullable=True)
+    nutrition_snapshot = Column(JSON(none_as_null=True), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     meal = relationship("Meal", back_populates="items")

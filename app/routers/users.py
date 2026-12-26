@@ -58,7 +58,8 @@ from app.services.usage_limits import (
     record_photo_recognition_usage,
     record_text_ai_usage,
 )
-from app.core.use_cases.meal_update import update_meal_composition
+from app.core.use_cases.catalog_nutrition import active_catalog, public_match
+from app.core.use_cases.meal_update import preview_meal_composition, update_meal_composition
 from app.services.ingredient_checker import analyze_label_from_image_bytes, format_label_result_for_telegram
 from app.services.nutrition_targets import (
     create_or_update_active_nutrition_target,
@@ -229,6 +230,14 @@ def resolve_my_ingredient_name(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="name is required")
 
     user_lang = current_user.language or "ru"
+    catalog = active_catalog()
+    if catalog:
+        snapshot = catalog.match(name, body.state or "unknown")
+        return FoodNameResolveResponse(
+            status="success", input_name=name, canonical_name=name, display_name=name,
+            language=user_lang, default_state=body.state or "unknown", source="catalog_v3",
+            nutrition_match=public_match(snapshot),
+        )
     aliases = FoodAliasIndex(FOOD_ALIASES_PATH)
     resolver = FoodNameResolver(aliases)
     resolved = resolver.resolve(name, language=user_lang)
@@ -371,6 +380,20 @@ def get_my_meals_for_day(
     additive_raw = sum_additive_intakes_for_local_date(db, current_user, date_q)
     additive_totals = DayNutritionTotals(**day_additive_totals_response(additive_raw))
     return WebMealsDayResponse(date=date_q, items=rows, additive_totals=additive_totals)
+
+
+class WebMealPreviewRequest(BaseModel):
+    ingredients: dict[str, Any]
+
+
+@router.post("/me/meals/{meal_id}/recalculate")
+def preview_my_meal(
+    meal_id: int,
+    body: WebMealPreviewRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return preview_meal_composition(db, current_user.id, meal_id, body.ingredients).to_api_dict()
 
 
 @router.patch("/me/meals/{meal_id}", response_model=WebMealUpdateResponse)

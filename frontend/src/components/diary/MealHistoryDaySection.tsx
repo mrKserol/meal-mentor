@@ -458,10 +458,14 @@ function MealDayDetailModal({
           <p className="text-sm leading-relaxed text-slate-800">
             <span className="font-medium text-slate-900">Состав:</span> {meal.composition}
           </p>
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-900">{formatIntRu(meal.calories)} kcal</p>
-            <MealMacroInline proteinG={totM.p} fatG={totM.f} carbsG={totM.c} className="text-sm font-normal" />
-          </div>
+          {meal.nutrition_complete === false ? (
+            <p className="text-sm font-medium text-amber-900">Итог блюда неполный</p>
+          ) : (
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-slate-900">{formatIntRu(meal.calories)} kcal</p>
+              <MealMacroInline proteinG={totM.p} fatG={totM.f} carbsG={totM.c} className="text-sm font-normal" />
+            </div>
+          )}
 
           <div className="space-y-2">
               <button
@@ -490,13 +494,20 @@ function MealDayDetailModal({
                               {it.display_name || it.name_translated || it.item_name || "—"}
                               {it.estimated_weight_g != null ? ` · ${it.estimated_weight_g} г` : ""}
                             </span>
-                            <MealMacroInline
-                              proteinG={im.p}
-                              fatG={im.f}
-                              carbsG={im.c}
-                              fiberG={im.fiber}
-                              className="mt-1 block text-xs text-slate-500"
-                            />
+                            {it.nutrition_match?.status === "unresolved" || it.nutrition_match?.status === "needs_clarification" ? (
+                              <p className="text-xs text-amber-900">
+                                {it.nutrition_match.status === "unresolved" ? "Нет данных" : "Уточните продукт"}
+                              </p>
+                            ) : (
+                              <MealMacroInline
+                                proteinG={im.p}
+                                fatG={im.f}
+                                carbsG={im.c}
+                                fiberG={im.fiber}
+                                className="mt-1 block text-xs text-slate-500"
+                              />
+                            )}
+                            {it.nutrition_match?.status === "estimated" && <p className="text-xs text-amber-900">Оценка</p>}
                           </div>
                           <div className="shrink-0 text-right text-slate-500">
                             {it.calories != null ? (
@@ -650,11 +661,11 @@ function MealDayRowContent({ meal }: { meal: WebMealDayRow }) {
 
   return (
     <div className="flex w-full items-start gap-3 p-4 text-left transition hover:bg-slate-50 md:p-5">
-      <div className="flex w-[4.5rem] shrink-0 flex-col items-end pt-0.5 sm:w-16">
+      {meal.nutrition_complete !== false && <div className="flex w-[4.5rem] shrink-0 flex-col items-end pt-0.5 sm:w-16">
         <span className="text-base font-bold leading-none text-slate-900">{formatIntRu(meal.calories)}</span>
         <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">kcal</span>
         <MealMacroLines proteinG={tm.p} fatG={tm.f} carbsG={tm.c} className="mt-1" />
-      </div>
+      </div>}
       {thumb ? (
         <img src={thumb} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
       ) : (
@@ -663,6 +674,7 @@ function MealDayRowContent({ meal }: { meal: WebMealDayRow }) {
       <div className="min-w-0 flex-1">
         <h3 className="text-base font-semibold leading-snug text-slate-900">{pred}</h3>
         <p className="mt-1 text-sm text-slate-600">Приём пищи в {meal.time_local}</p>
+        {meal.nutrition_complete === false && <p className="text-sm text-amber-900">Итог блюда неполный</p>}
         <p className="mt-2 hidden text-sm leading-relaxed text-slate-700 md:block">
           <span className="font-medium text-slate-800">Состав:</span> {meal.composition}
         </p>

@@ -1,12 +1,38 @@
-"""Recalculate stored meal line item when weight changes."""
+"""Weight changes use saved nutrition and never search for another product."""
 
 from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.core.use_cases.meal_analysis import _scaled_row_to_nutrition_dict
+from app.core.use_cases.catalog_nutrition import nutrition_projection, scaled_nutrients
+from app.db.nutrition_columns import INTEGER_NUTRITION_KEYS, MEAL_ITEM_NUTRITION_KEYS
 from app.db.repository import get_meal_by_id_for_user, get_user_by_telegram_id, update_meal_item_weight
-from app.infrastructure.nutrition.csv_nutrition_provider import NutritionService
+
+
+def stored_item_nutrition(item, grams):
+    """Return compatibility columns and the immutable anchor for a stored item."""
+    snapshot = item.nutrition_snapshot
+    if snapshot and snapshot.get("kind") != "legacy":
+        scaled = scaled_nutrients(snapshot, grams) if grams is not None else None
+        return nutrition_projection(scaled or {}), snapshot
+
+    nutrition = {
+        key: getattr(item.nutrition, key)
+        for key in MEAL_ITEM_NUTRITION_KEYS if item.nutrition and getattr(item.nutrition, key) is not None
+    }
+    if grams == item.estimated_weight_g:
+        return nutrition, snapshot
+    if not snapshot:
+        # A historical zero may have been produced by the legacy lookup for
+        # missing data; require a recorded match and positive energy as evidence.
+        if not item.estimated_weight_g or not item.nutrition_match_name or not nutrition.get("calories"):
+            raise ValueError("Уточните продукт перед изменением веса")
+        snapshot = {"kind": "legacy", "grams": item.estimated_weight_g, "nutrition": nutrition}
+    if grams is None:
+        return {}, snapshot
+    factor = grams / snapshot["grams"]
+    values = {key: value * factor for key, value in snapshot["nutrition"].items()}
+    return {key: round(value) if key in INTEGER_NUTRITION_KEYS else value for key, value in values.items()}, snapshot
 
 
 def recalculate_meal_item_weight(
@@ -19,38 +45,21 @@ def recalculate_meal_item_weight(
     user = get_user_by_telegram_id(db, telegram_id)
     if not user:
         return {"status": "error", "error": "user not found"}
-    meal = get_meal_by_id_for_user(db, meal_id, user.id)
+    meal = get_meal_by_id_for_user(db, meal_id, user.id, lock=True)
     if not meal:
         return {"status": "error", "error": "meal not found"}
     item = next((i for i in meal.items if i.id == item_id), None)
     if not item:
         return {"status": "error", "error": "item not found"}
-    svc = NutritionService()
-    if not svc.is_available:
-        ok = update_meal_item_weight(
-            db,
-            meal_id,
-            user.id,
-            item_id,
-            new_weight_g,
-            nutrition=None,
-        )
-        return {"status": "ok" if ok else "error", "note": "nutrition csv unavailable"}
-    state = getattr(item, "ingredient_state", None) or "unknown"
-    rows = svc.search({item.item_name: {"grams": new_weight_g, "state": state}}, search_type="fuzzy")
-    row: dict[str, Any] = {}
-    for block in rows:
-        for _k, data in block.items():
-            if data and isinstance(data, dict):
-                row = data
-                break
-    nut = _scaled_row_to_nutrition_dict(row) if row else {}
+    try:
+        nutrition, snapshot = stored_item_nutrition(item, new_weight_g)
+    except ValueError as exc:
+        return {"status": "error", "error": str(exc)}
     ok = update_meal_item_weight(
-        db,
-        meal_id,
-        user.id,
-        item_id,
-        new_weight_g,
-        nutrition=nut if nut else None,
+        db, meal_id, user.id, item_id, new_weight_g, nutrition=nutrition, nutrition_snapshot=snapshot,
     )
-    return {"status": "ok" if ok else "error", "nutrition": nut}
+    return {
+        "status": "ok" if ok else "error",
+        "nutrition": nutrition or None,
+        "nutrients": scaled_nutrients(snapshot, new_weight_g),
+    }

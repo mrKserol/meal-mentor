@@ -138,6 +138,7 @@ def create_meal(
             confidence=spec.get("confidence"),
             raw_recognition_text=spec.get("raw_recognition_text"),
             nutrition_match_name=spec.get("nutrition_match_name"),
+            nutrition_snapshot=spec.get("nutrition_snapshot"),
         )
         db.add(item)
         db.flush()
@@ -166,7 +167,11 @@ def get_meals(
     return q.offset(offset).limit(limit).all()
 
 
-def get_meal_by_id_for_user(db: Session, meal_id: int, user_id: int) -> Optional[Meal]:
+def get_meal_by_id_for_user(db: Session, meal_id: int, user_id: int, *, lock: bool = False) -> Optional[Meal]:
+    if lock:
+        # Lock the parent before loading children; PostgreSQL cannot lock the
+        # nullable side of the joined eager-load.
+        db.query(Meal.id).filter(Meal.id == meal_id, Meal.user_id == user_id).with_for_update().first()
     return (
         db.query(Meal)
         .options(joinedload(Meal.items).joinedload(MealItem.nutrition))
@@ -223,6 +228,7 @@ def update_meal_item_weight(
     estimated_weight_g: int,
     *,
     nutrition: Optional[dict[str, Any]] = None,
+    nutrition_snapshot: Optional[dict[str, Any]] = None,
 ) -> bool:
     """Update one line item weight and optional full nutrition row (caller supplies recalculated dict)."""
     meal = db.query(Meal).filter(Meal.id == meal_id, Meal.user_id == user_id).first()
@@ -232,6 +238,8 @@ def update_meal_item_weight(
     if not item:
         return False
     item.estimated_weight_g = estimated_weight_g
+    if nutrition_snapshot is not None:
+        item.nutrition_snapshot = nutrition_snapshot
     if nutrition is not None:
         n = item.nutrition
         if n is None:
@@ -297,6 +305,7 @@ def replace_meal_items_for_user(
             confidence=spec.get("confidence"),
             raw_recognition_text=spec.get("raw_recognition_text"),
             nutrition_match_name=spec.get("nutrition_match_name"),
+            nutrition_snapshot=spec.get("nutrition_snapshot"),
         )
         db.add(row)
         db.flush()
@@ -341,6 +350,7 @@ def append_meal_item_rows(
             confidence=spec.get("confidence"),
             raw_recognition_text=spec.get("raw_recognition_text"),
             nutrition_match_name=spec.get("nutrition_match_name"),
+            nutrition_snapshot=spec.get("nutrition_snapshot"),
         )
         db.add(row)
         db.flush()

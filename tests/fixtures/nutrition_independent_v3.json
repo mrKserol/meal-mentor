@@ -1,0 +1,18 @@
+[
+  {"input":{"белый длиннозерный рис вареный без соли":{"grams":160,"state":"cooked"}},"group_id":"mm-group-rice","food_id":"mm-pilot-6636","state":"cooked"},
+  {"input":{"rice noodles, dry":{"grams":75,"state":"dry"}},"group_id":"mm-group-rice-noodles","food_id":"mm-food-0354","state":"dry"},
+  {"input":{"rice noodles, cooked":160},"group_id":"mm-group-rice-noodles","food_id":"mm-food-0159","state":"cooked"},
+  {"input":{"морковь варёная без соли":110},"group_id":"mm-group-carrot","food_id":"mm-pilot-3809","state":"boiled"},
+  {"input":{"сырая морковка":60},"group_id":"mm-group-carrot","food_id":"mm-pilot-0584","state":"raw"},
+  {"input":{"топлёный говяжий жир":9},"group_id":"mm-group-beef-tallow","food_id":"mm-pilot-0430","state":"rendered"},
+  {"input":{"cow milk 2 percent":{"weight":180,"state":"fluid"}},"group_id":"mm-group-cow-milk","food_id":"mm-pilot-7262","state":"fluid"},
+  {"input":{"coconut milk canned":35},"group_id":"mm-group-coconut-milk","food_id":"mm-pilot-7400","state":"canned"},
+  {"input":{"plain bottled drinking water":250},"group_id":"mm-group-drinking-water","food_id":"mm-pilot-1240","state":"ready_to_drink"},
+  {"input":{"варёная курица без уточнения части":130},"group_id":null,"food_id":null,"state":null},
+  {"input":{"говядина варёная без уточнения отруба":90},"group_id":null,"food_id":null,"state":null},
+  {"input":{"холодная окрошка на квасе":275},"group_id":null,"food_id":null,"state":null},
+  {"input":{"blueberry kombucha home brewed":200},"group_id":null,"food_id":null,"state":null},
+  {"input":{"творог домашний зернистый 5%":100},"group_id":null,"food_id":null,"state":null},
+  {"input":{"Coca-Cola Zero Sugar Cherry":330},"group_id":"mm-group-cola","food_id":null,"state":null},
+  {"input":{"квас хлебный домашний":230},"group_id":null,"food_id":null,"state":null}
+]

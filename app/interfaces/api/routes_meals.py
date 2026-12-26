@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.schemas import MealLogRequest
+from app.core.use_cases.catalog_nutrition import public_match, scaled_nutrients
 from app.core.use_cases.meal_analysis import (
     analyze_and_log_meal_legacy,
     analyze_meal_from_image_base64,
@@ -196,6 +197,12 @@ def _absolute_url(request: Request, path: str | None) -> str | None:
 
 
 def _meal_to_json(meal, request: Request) -> dict[str, Any]:
+    items = [_item_to_json(item) for item in meal.items]
+    has_catalog_items = any(item["nutrition_match"] is not None for item in items)
+    complete = None
+    if has_catalog_items:
+        keys = ("calories", "protein_g", "fat_g", "carbs_g")
+        complete = all(item["nutrition"] and all(item["nutrition"][key] is not None for key in keys) for item in items)
     return {
         "id": meal.id,
         "meal_datetime": meal.meal_datetime.isoformat(),
@@ -207,25 +214,24 @@ def _meal_to_json(meal, request: Request) -> dict[str, Any]:
         "meal_photo_thumb": meal.meal_photo_thumb,
         "meal_photo_large_url": _absolute_url(request, meal.meal_photo_large),
         "meal_photo_thumb_url": _absolute_url(request, meal.meal_photo_thumb),
-        "items": [
-            {
-                "id": it.id,
-                "item_name": it.item_name,
-                "estimated_weight_g": it.estimated_weight_g,
-                "nutrition": (
-                    {
-                        "calories": it.nutrition.calories,
-                        "protein_g": it.nutrition.protein_g,
-                        "fat_g": it.nutrition.fat_g,
-                        "carbs_g": it.nutrition.carbs_g,
-                        "fiber_g": it.nutrition.fiber_g,
-                    }
-                    if it.nutrition
-                    else None
-                ),
-            }
-            for it in meal.items
-        ],
+        "items": items,
+        "nutrition_complete": complete,
+    }
+
+
+def _item_to_json(item):
+    match = public_match(item.nutrition_snapshot)
+    grams = item.estimated_weight_g
+    nutrients = scaled_nutrients(item.nutrition_snapshot, grams) if grams is not None else None
+    fields = {"calories": "calories", "protein_g": "protein", "fat_g": "fat", "carbs_g": "carbohydrate", "fiber_g": "fiber"}
+    return {
+        "id": item.id, "item_name": item.item_name, "estimated_weight_g": grams,
+        "ingredient_state": item.ingredient_state, "nutrition_match": match,
+        "nutrients": nutrients,
+        "nutrition": {
+            column: nutrients[field]["value"] if nutrients else getattr(item.nutrition, column)
+            for column, field in fields.items()
+        } if nutrients or item.nutrition else None,
     }
 
 

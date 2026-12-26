@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.core.use_cases.catalog_nutrition import public_match, scaled_nutrients
 from app.db.models import Meal, User
 from app.schemas.auth import WebMealDayItemLine, WebMealDayRow
 from app.services.diary_snapshot import (
@@ -23,13 +24,25 @@ def build_web_meal_day_row(meal: Meal, user: User) -> WebMealDayRow:
     sodium_mg = 0
     saturated_fat_g = 0.0
     lines: list[WebMealDayItemLine] = []
+    has_catalog_items = False
+    fields = {"calories": "calories", "protein_g": "protein", "fat_g": "fat", "carbs_g": "carbohydrate", "fiber_g": "fiber"}
     for it in meal.items:
         n = it.nutrition
         if n is not None:
             sugar_g += int(n.sugar_g or 0)
             sodium_mg += int(n.sodium_mg or 0)
             saturated_fat_g += float(n.saturated_fat_g or 0)
-        display_name = it.name_translated or it.item_name
+        match = public_match(it.nutrition_snapshot)
+        has_catalog_items |= match is not None
+        nutrients = scaled_nutrients(it.nutrition_snapshot, it.estimated_weight_g) if it.estimated_weight_g is not None else None
+        values = {
+            column: nutrients[key]["value"] if nutrients else (getattr(n, column) if n else None)
+            for column, key in fields.items()
+        }
+        profile = (match or {}).get("profile")
+        display_name = (
+            profile["name_en"] if user.language == "en" else profile["name_ru"] or profile["name_en"]
+        ) if profile else it.name_translated or it.item_name
         lines.append(
             WebMealDayItemLine(
                 id=it.id,
@@ -39,14 +52,18 @@ def build_web_meal_day_row(meal: Meal, user: User) -> WebMealDayRow:
                 display_name=display_name,
                 ingredient_state=it.ingredient_state,
                 estimated_weight_g=it.estimated_weight_g,
-                calories=n.calories if n else None,
-                protein_g=n.protein_g if n else None,
-                fat_g=n.fat_g if n else None,
-                carbs_g=n.carbs_g if n else None,
-                fiber_g=float(n.fiber_g) if n and n.fiber_g is not None else None,
+                nutrition_match=match,
+                nutrients=nutrients,
+                **values,
             )
         )
     display_prediction = meal.prediction_translated or meal.prediction
+    macro_columns = ("calories", "protein_g", "fat_g", "carbs_g")
+    complete = None
+    if has_catalog_items:
+        complete = all(getattr(line, key) is not None for line in lines for key in macro_columns)
+        for key in macro_columns:
+            tot[key] = sum(getattr(line, key) or 0 for line in lines)
     return WebMealDayRow(
         id=meal.id,
         prediction=meal.prediction,
@@ -60,6 +77,7 @@ def build_web_meal_day_row(meal: Meal, user: User) -> WebMealDayRow:
         meal_type_label=_meal_type_label(meal.meal_type),
         composition=meal_composition_line(meal),
         calories=tot["calories"],
+        nutrition_complete=complete,
         protein_g=tot["protein_g"],
         fat_g=tot["fat_g"],
         carbs_g=tot["carbs_g"],

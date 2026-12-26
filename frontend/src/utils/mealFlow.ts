@@ -2,18 +2,48 @@
 export const LOW_CONFIDENCE_THRESHOLD = 0.5;
 
 export type MealNutrition = {
-  calories: number;
-  proteins: number;
-  fats: number;
-  carbohydrates: number;
+  calories: number | null;
+  proteins: number | null;
+  fats: number | null;
+  carbohydrates: number | null;
 };
+
+export type NutritionCandidate = {
+  food_id: string;
+  group_id: string;
+  name_ru: string;
+  name_en: string;
+  state: string;
+  facets: string[];
+};
+
+export type NutritionMatch = {
+  status: "exact" | "estimated" | "needs_clarification" | "unresolved";
+  food_id: string | null;
+  group_id: string | null;
+  reason: string;
+  candidates: NutritionCandidate[];
+  requires_split?: boolean;
+  profile?: NutritionCandidate;
+};
+
+export type IngredientNutrients = Record<string, { value: number | null; unit: string }>;
+
+export function formatMealNutrient(value: number | null): string {
+  return value == null ? "–" : value.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+}
 
 /** Legacy: number; structured: { grams, state?, display fields } */
 export type IngredientEntry =
   | number
   | string
   | {
-      grams: number;
+      grams: number | null;
+      selected_food_id?: string;
+      nutrition_receipt?: string;
+      rematch?: boolean;
+      nutrition_match?: NutritionMatch | null;
+      nutrients?: IngredientNutrients | null;
       state?: string;
       name_translated?: string;
       name_language?: string;
@@ -25,6 +55,7 @@ export type MealAnalyzePayload = {
   ingredients: Record<string, IngredientEntry>;
   confidence: number | null;
   nutrition: MealNutrition | null;
+  nutrition_complete?: boolean;
   prediction: string | null;
   prediction_translated: string | null;
   prediction_language: string | null;
@@ -119,10 +150,10 @@ export function parseAnalyzeResponse(raw: Record<string, unknown>): MealAnalyzeP
   if (nut && typeof nut === "object" && !Array.isArray(nut)) {
     const n = nut as Record<string, unknown>;
     nutrition = {
-      calories: Number(n.calories ?? 0),
-      proteins: Number(n.proteins ?? 0),
-      fats: Number(n.fats ?? 0),
-      carbohydrates: Number(n.carbohydrates ?? 0),
+      calories: typeof n.calories === "number" ? n.calories : null,
+      proteins: typeof n.proteins === "number" ? n.proteins : null,
+      fats: typeof n.fats === "number" ? n.fats : null,
+      carbohydrates: typeof n.carbohydrates === "number" ? n.carbohydrates : null,
     };
   }
   return {
@@ -130,6 +161,7 @@ export function parseAnalyzeResponse(raw: Record<string, unknown>): MealAnalyzeP
     ingredients,
     confidence,
     nutrition,
+    nutrition_complete: typeof raw.nutrition_complete === "boolean" ? raw.nutrition_complete : undefined,
     prediction,
     prediction_translated,
     prediction_language,
@@ -184,7 +216,7 @@ export function formatMealAnalyzedDetail(
   } else {
     lines.push("—");
   }
-  if (nutrition) {
+  if (nutrition && Object.values(nutrition).every((value) => value != null)) {
     lines.push("");
     lines.push("БЖУ (оценка):");
     lines.push(
@@ -199,6 +231,7 @@ export function formatMealAnalyzedDetail(
 export type MealCompositionState = {
   ingredients: Record<string, IngredientEntry>;
   nutrition: MealNutrition | null;
+  nutrition_complete?: boolean;
   prediction: string | null;
   prediction_translated?: string | null;
   prediction_language?: string | null;
@@ -219,8 +252,11 @@ export function webMealRowToComposition(meal: {
     display_name?: string | null;
     estimated_weight_g: number | null;
     ingredient_state?: string | null;
+    nutrition_match?: NutritionMatch | null;
+    nutrients?: IngredientNutrients | null;
   }>;
   calories: number;
+  nutrition_complete?: boolean | null;
   protein_g?: number;
   fat_g?: number;
   carbs_g?: number;
@@ -232,7 +268,9 @@ export function webMealRowToComposition(meal: {
     const name = (it.item_name || "").trim();
     if (name) {
       ingredients[name] = {
-        grams: it.estimated_weight_g ?? 0,
+        grams: it.estimated_weight_g,
+        nutrition_match: it.nutrition_match,
+        nutrients: it.nutrients,
         state: it.ingredient_state || undefined,
         name_translated: it.name_translated || undefined,
         name_language: it.name_language || undefined,
@@ -242,11 +280,12 @@ export function webMealRowToComposition(meal: {
   }
   return {
     ingredients,
+    nutrition_complete: meal.nutrition_complete ?? undefined,
     nutrition: {
-      calories: meal.calories,
-      proteins: meal.protein_g ?? 0,
-      fats: meal.fat_g ?? 0,
-      carbohydrates: meal.carbs_g ?? 0,
+      calories: meal.nutrition_complete === false ? null : meal.calories,
+      proteins: meal.nutrition_complete === false ? null : meal.protein_g ?? null,
+      fats: meal.nutrition_complete === false ? null : meal.fat_g ?? null,
+      carbohydrates: meal.nutrition_complete === false ? null : meal.carbs_g ?? null,
     },
     prediction: meal.prediction,
     prediction_translated: meal.prediction_translated ?? meal.display_prediction ?? null,

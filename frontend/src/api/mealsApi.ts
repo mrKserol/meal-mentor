@@ -72,9 +72,23 @@ export async function analyzeMealImageWithText(
 
 export async function recalculateMealNutrition(
   ingredients: Record<string, IngredientEntry>,
+  savedMeal?: { id: number; accessToken: string },
 ): Promise<Record<string, unknown>> {
+  const request = Object.fromEntries(Object.entries(ingredients).map(([name, entry]) => {
+    if (typeof entry !== "object" || entry === null) return [name, entry];
+    const { nutrition_match, nutrients, ...input } = entry;
+    return [name, input];
+  }));
+  if (savedMeal) {
+    const { data } = await authClient.post<Record<string, unknown>>(
+      `/users/me/meals/${savedMeal.id}/recalculate`,
+      { ingredients: request },
+      { headers: { Authorization: `Bearer ${savedMeal.accessToken}` } },
+    );
+    return data;
+  }
   const { data } = await axios.post<Record<string, unknown>>(`${API_URL}/meals/recalculate`, {
-    ingredients,
+    ingredients: request,
   });
   return data;
 }

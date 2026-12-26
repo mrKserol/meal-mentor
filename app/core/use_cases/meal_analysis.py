@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.schemas import MacroTotals, MealAnalysisResult, MealLogRequest, MealLogResponse
+from app.core.use_cases.catalog_nutrition import active_catalog, aggregate_entries, catalog_entries, catalog_specs
 from app.db.repository import create_meal, get_or_create_user
 from app.infrastructure.ai.openai_food_client import OpenAIVisionService
 from app.infrastructure.nutrition.csv_nutrition_provider import NutritionService, safe_float
@@ -201,6 +202,9 @@ def _build_meal_items(ingredients: dict[str, Any], nutrition_svc: NutritionServi
 
 def build_meal_item_specs_from_ingredients(ingredients: dict[str, Any]) -> list[dict[str, Any]]:
     """Build persistable line items from an ingredients dict (for appending to an existing meal)."""
+    catalog = active_catalog()
+    if catalog is not None:
+        return catalog_specs(catalog_entries(ingredients, catalog))
     return _build_meal_items(ingredients, _get_nutrition())
 
 
@@ -225,8 +229,8 @@ def enrich_meal_display_fields(
     if prediction and not prediction_translated and _has_cyrillic(prediction):
         prediction_translated = prediction
 
-    nutrition_svc = _get_nutrition()
-    aliases = nutrition_svc.aliases if nutrition_svc.is_available else None
+    nutrition_svc = _get_nutrition() if result.nutrition_complete is None else None
+    aliases = nutrition_svc.aliases if nutrition_svc and nutrition_svc.is_available else None
 
     enriched: dict[str, Any] = {}
     for key, val in (result.ingredients or {}).items():
@@ -258,11 +262,23 @@ def enrich_meal_display_fields(
         confidence=result.confidence,
         nutrition=result.nutrition,
         nutrition_full=result.nutrition_full,
+        nutrition_complete=result.nutrition_complete,
         prediction=prediction,
         prediction_translated=prediction_translated,
         prediction_language=prediction_language,
         error=result.error,
     )
+
+
+def _recognition_ingredients(ingredients: dict[str, Any] | None) -> dict[str, Any] | None:
+    if ingredients is None:
+        return None
+    return {
+        name: {key: value for key, value in entry.items() if key in {
+            "grams", "weight", "state", "name_translated", "name_language",
+        }} if isinstance(entry, dict) else entry
+        for name, entry in ingredients.items()
+    }
 
 
 def _meal_result_from_vision_dict(out: dict[str, Any]) -> MealAnalysisResult:
@@ -284,25 +300,10 @@ def _meal_result_from_vision_dict(out: dict[str, Any]) -> MealAnalysisResult:
     prediction_translated = pt.strip() if isinstance(pt, str) and pt.strip() else None
     pl = out.get("prediction_language")
     prediction_language = pl.strip().lower() if isinstance(pl, str) and pl.strip() else None
-    nutrition_svc = _get_nutrition()
-    nutrition = None
-    nutrition_full: dict[str, float] | None = None
-    if nutrition_svc.is_available and ingredients:
-        agg = nutrition_svc.aggregate_nutrition(ingredients)
-        nutrition_full = nutrition_svc.aggregate_nutrition_full(ingredients)
-        if agg is not None:
-            nutrition = MacroTotals(**agg)
-    return MealAnalysisResult(
-        status="success",
-        ingredients=ingredients,
-        confidence=conf,
-        nutrition=nutrition,
-        nutrition_full=nutrition_full,
-        prediction=prediction,
-        prediction_translated=prediction_translated,
-        prediction_language=prediction_language,
-        error="",
-    )
+    result = recalculate_nutrition_from_ingredients(_recognition_ingredients(ingredients))
+    return result.model_copy(update={
+        "confidence": conf, "prediction": prediction, "prediction_translated": prediction_translated, "prediction_language": prediction_language,
+    })
 
 
 def analyze_meal_from_image_base64(
@@ -329,7 +330,7 @@ def analyze_meal_from_text(
     vision = _get_vision()
     raw = vision.analyze_text(
         user_text,
-        previous_ingredients=previous_ingredients,
+        previous_ingredients=_recognition_ingredients(previous_ingredients),
         previous_prediction=previous_prediction,
         correction=correction,
         correction_history=correction_history,
@@ -354,7 +355,7 @@ def analyze_meal_from_image_and_text(
     raw = vision.analyze_image_with_user_text(
         image_base64,
         user_text,
-        previous_ingredients=previous_ingredients,
+        previous_ingredients=_recognition_ingredients(previous_ingredients),
         previous_prediction=previous_prediction,
         initial_comment=initial_comment,
         correction_history=correction_history,
@@ -372,6 +373,16 @@ def recalculate_nutrition_from_ingredients(ingredients: dict[str, Any]) -> MealA
             prediction=None,
             nutrition=MacroTotals(),
             error="",
+        )
+
+    catalog = active_catalog()
+    if catalog is not None:
+        entries = catalog_entries(ingredients, catalog)
+        macros, totals, complete = aggregate_entries(entries)
+        public = {key: {k: v for k, v in entry.items() if k != "_snapshot"} for key, entry in entries.items()}
+        return MealAnalysisResult(
+            status="success", ingredients=public, nutrition=MacroTotals(**macros),
+            nutrition_full=totals, nutrition_complete=complete,
         )
 
     nutrition_svc = _get_nutrition()
@@ -445,8 +456,7 @@ def persist_meal_to_database(db: Session, req: MealLogRequest) -> MealLogRespons
         username=req.username,
         first_name=req.first_name,
     )
-    nutrition_svc = _get_nutrition()
-    items = _build_meal_items(ingredients, nutrition_svc)
+    items = build_meal_item_specs_from_ingredients(ingredients)
     lg, th = resolve_meal_photo_urls_for_save(
         user.id,
         image_base64=req.image_base64,

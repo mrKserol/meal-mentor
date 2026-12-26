@@ -1,0 +1,3349 @@
+{
+  "version": 3,
+  "heldout": [
+    {
+      "id": "rice-en-dry",
+      "language": "en",
+      "query": "dry white long grain unenriched rice",
+      "input_state": "dry",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-4730",
+        "state": "dry",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-ru-dry",
+      "language": "ru",
+      "query": "рис длиннозёрный белый сухой необогащённый",
+      "input_state": "dry",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-4730",
+        "state": "dry",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-en-boiled",
+      "language": "en",
+      "query": "long grain white unenriched rice without added salt cooked",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-ru-boiled",
+      "language": "ru",
+      "query": "белый длиннозёрный необогащённый рис варёный без соли",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-en-salted",
+      "language": "en",
+      "query": "long grain white unenriched rice cooked with salt",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-5502",
+        "state": "cooked",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-ru-salted",
+      "language": "ru",
+      "query": "рис белый длиннозёрный необогащённый с солью варёный",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-5502",
+        "state": "cooked",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-en-brown",
+      "language": "en",
+      "query": "long grain brown rice cooked",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-1849",
+        "state": "cooked",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-ru-brown",
+      "language": "ru",
+      "query": "длиннозёрный бурый рис варёный",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-1849",
+        "state": "cooked",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-en-clarify",
+      "language": "en",
+      "query": "plain white rice",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "rice-ru-clarify",
+      "language": "ru",
+      "query": "рис обычный белый",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "rice-en-typical",
+      "language": "en",
+      "query": "plain rice cooked",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "rice-ru-typical",
+      "language": "ru",
+      "query": "обычный рис варёный",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "rice-en-conflict",
+      "language": "en",
+      "query": "uncooked white rice",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "rice-ru-conflict",
+      "language": "ru",
+      "query": "белый рис в сухом виде",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "rice-noodles-en-dry",
+      "language": "en",
+      "query": "uncooked rice noodles",
+      "input_state": "dry",
+      "expected": {
+        "group_id": "mm-group-rice-noodles",
+        "food_id": "mm-food-0354",
+        "state": "dry",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-noodles-ru-dry",
+      "language": "ru",
+      "query": "рисовая лапша сухая",
+      "input_state": "dry",
+      "expected": {
+        "group_id": "mm-group-rice-noodles",
+        "food_id": "mm-food-0354",
+        "state": "dry",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-noodles-en-cooked",
+      "language": "en",
+      "query": "boiled rice noodles",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice-noodles",
+        "food_id": "mm-food-0159",
+        "state": "cooked",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-noodles-ru-cooked",
+      "language": "ru",
+      "query": "лапша рисовая варёная",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": "mm-group-rice-noodles",
+        "food_id": "mm-food-0159",
+        "state": "cooked",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-noodles-en-clarify",
+      "language": "en",
+      "query": "plain rice noodles",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-rice-noodles",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "rice-noodles-ru-clarify",
+      "language": "ru",
+      "query": "простая рисовая лапша",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-rice-noodles",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "milk-en-2",
+      "language": "en",
+      "query": "cow milk 2 percent unfortified",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-cow-milk",
+        "food_id": "mm-pilot-7262",
+        "state": "fluid",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "milk-ru-2",
+      "language": "ru",
+      "query": "коровье молоко 2 процента без обогащения",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-cow-milk",
+        "food_id": "mm-pilot-7262",
+        "state": "fluid",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "milk-en-1",
+      "language": "en",
+      "query": "unfortified cow milk 1 percent",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-cow-milk",
+        "food_id": "mm-pilot-4859",
+        "state": "fluid",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "milk-ru-1",
+      "language": "ru",
+      "query": "коровье молоко без обогащения 1 процент",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-cow-milk",
+        "food_id": "mm-pilot-4859",
+        "state": "fluid",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "milk-en-clarify",
+      "language": "en",
+      "query": "plain cow milk",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-cow-milk",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "milk-ru-clarify",
+      "language": "ru",
+      "query": "обычное коровье молоко",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-cow-milk",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "coconut-milk-en-canned",
+      "language": "en",
+      "query": "coconut milk from a can",
+      "input_state": "canned",
+      "expected": {
+        "group_id": "mm-group-coconut-milk",
+        "food_id": "mm-pilot-7400",
+        "state": "canned",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "coconut-milk-ru-canned",
+      "language": "ru",
+      "query": "молоко из кокоса консервированное",
+      "input_state": "canned",
+      "expected": {
+        "group_id": "mm-group-coconut-milk",
+        "food_id": "mm-pilot-7400",
+        "state": "canned",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "coconut-milk-en-raw",
+      "language": "en",
+      "query": "fresh raw coconut milk",
+      "input_state": "raw",
+      "expected": {
+        "group_id": "mm-group-coconut-milk",
+        "food_id": "mm-pilot-6289",
+        "state": "raw",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "coconut-milk-ru-raw",
+      "language": "ru",
+      "query": "молоко кокосовое сырое",
+      "input_state": "raw",
+      "expected": {
+        "group_id": "mm-group-coconut-milk",
+        "food_id": "mm-pilot-6289",
+        "state": "raw",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "coconut-milk-en-clarify",
+      "language": "en",
+      "query": "plain coconut milk",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-coconut-milk",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "coconut-milk-ru-clarify",
+      "language": "ru",
+      "query": "простое кокосовое молоко",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-coconut-milk",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "coconut-drink-en",
+      "language": "en",
+      "query": "sweetened coconut milk drink",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-coconut-milk-beverage",
+        "food_id": "mm-food-7056",
+        "state": "unspecified",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "coconut-drink-ru",
+      "language": "ru",
+      "query": "подслащённый напиток из кокосового молока",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-coconut-milk-beverage",
+        "food_id": "mm-food-7056",
+        "state": "unspecified",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "lettuce-en-typical",
+      "language": "en",
+      "query": "plain leaf lettuce",
+      "input_state": "raw",
+      "expected": {
+        "group_id": "mm-group-lettuce",
+        "food_id": "mm-pilot-1176",
+        "state": "raw",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "lettuce-ru-typical",
+      "language": "ru",
+      "query": "салат листовой обычный",
+      "input_state": "raw",
+      "expected": {
+        "group_id": "mm-group-lettuce",
+        "food_id": "mm-pilot-1176",
+        "state": "raw",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "lettuce-en-romaine",
+      "language": "en",
+      "query": "raw romaine leaves",
+      "input_state": "raw",
+      "expected": {
+        "group_id": "mm-group-lettuce",
+        "food_id": "mm-pilot-0816",
+        "state": "raw",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "lettuce-ru-romaine",
+      "language": "ru",
+      "query": "свежий листовой салат ромэн",
+      "input_state": "raw",
+      "expected": {
+        "group_id": "mm-group-lettuce",
+        "food_id": "mm-pilot-0816",
+        "state": "raw",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "egg-en-fried",
+      "language": "en",
+      "query": "whole chicken egg fried",
+      "input_state": "fried",
+      "expected": {
+        "group_id": "mm-group-egg",
+        "food_id": "mm-pilot-1085",
+        "state": "fried",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "egg-ru-fried",
+      "language": "ru",
+      "query": "целое яйцо куриное жареное",
+      "input_state": "fried",
+      "expected": {
+        "group_id": "mm-group-egg",
+        "food_id": "mm-pilot-1085",
+        "state": "fried",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "egg-en-boiled",
+      "language": "en",
+      "query": "whole chicken egg hard boiled",
+      "input_state": "boiled",
+      "expected": {
+        "group_id": "mm-group-egg",
+        "food_id": "mm-pilot-1813",
+        "state": "boiled",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "egg-ru-boiled",
+      "language": "ru",
+      "query": "яйцо куриное целое вкрутую",
+      "input_state": "boiled",
+      "expected": {
+        "group_id": "mm-group-egg",
+        "food_id": "mm-pilot-1813",
+        "state": "boiled",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "butter-en-salted",
+      "language": "en",
+      "query": "butter with added salt",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-butter",
+        "food_id": "mm-food-0490",
+        "state": "as_sold",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "butter-ru-salted",
+      "language": "ru",
+      "query": "сливочное масло с добавленной солью",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-butter",
+        "food_id": "mm-food-0490",
+        "state": "as_sold",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "butter-en-ambiguous",
+      "language": "en",
+      "query": "plain dairy butter",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-butter",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "butter-ru-ambiguous",
+      "language": "ru",
+      "query": "обычное молочное сливочное масло",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-butter",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "tuna-en-oil",
+      "language": "en",
+      "query": "light canned tuna packed in oil",
+      "input_state": "canned",
+      "expected": {
+        "group_id": "mm-group-tuna",
+        "food_id": "mm-pilot-3588",
+        "state": "canned",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "tuna-ru-oil",
+      "language": "ru",
+      "query": "тунец светлый консервированный в масле",
+      "input_state": "canned",
+      "expected": {
+        "group_id": "mm-group-tuna",
+        "food_id": "mm-pilot-3588",
+        "state": "canned",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "tuna-en-water",
+      "language": "en",
+      "query": "light tuna canned in water",
+      "input_state": "canned",
+      "expected": {
+        "group_id": "mm-group-tuna",
+        "food_id": "mm-pilot-4523",
+        "state": "canned",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "tuna-ru-water",
+      "language": "ru",
+      "query": "тунец светлый в воде консервированный",
+      "input_state": "canned",
+      "expected": {
+        "group_id": "mm-group-tuna",
+        "food_id": "mm-pilot-4523",
+        "state": "canned",
+        "status": "estimated"
+      }
+    },
+    {
+      "id": "tuna-en-clarify",
+      "language": "en",
+      "query": "tuna canned plain",
+      "input_state": "canned",
+      "expected": {
+        "group_id": "mm-group-tuna",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "tuna-ru-clarify",
+      "language": "ru",
+      "query": "тунец в банке обычный",
+      "input_state": "canned",
+      "expected": {
+        "group_id": "mm-group-tuna",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "chicken-en-grilled",
+      "language": "en",
+      "query": "skinless grilled chicken breast meat without added solution",
+      "input_state": "grilled",
+      "expected": {
+        "group_id": "mm-group-chicken-breast",
+        "food_id": "mm-pilot-6908",
+        "state": "grilled",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "chicken-ru-grilled",
+      "language": "ru",
+      "query": "грудка куриная без кожи на гриле без добавленного раствора",
+      "input_state": "grilled",
+      "expected": {
+        "group_id": "mm-group-chicken-breast",
+        "food_id": "mm-pilot-6908",
+        "state": "grilled",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "dill-en-dry",
+      "language": "en",
+      "query": "dill weed dried",
+      "input_state": "dry",
+      "expected": {
+        "group_id": "mm-group-dill",
+        "food_id": "mm-pilot-1210",
+        "state": "dry",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "dill-ru-dry",
+      "language": "ru",
+      "query": "зелень укропа сушёная",
+      "input_state": "dry",
+      "expected": {
+        "group_id": "mm-group-dill",
+        "food_id": "mm-pilot-1210",
+        "state": "dry",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "parsley-en-fresh",
+      "language": "en",
+      "query": "parsley leaves fresh",
+      "input_state": "raw",
+      "expected": {
+        "group_id": "mm-group-parsley",
+        "food_id": "mm-pilot-0508",
+        "state": "raw",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "parsley-ru-fresh",
+      "language": "ru",
+      "query": "петрушка зелень свежая",
+      "input_state": "raw",
+      "expected": {
+        "group_id": "mm-group-parsley",
+        "food_id": "mm-pilot-0508",
+        "state": "raw",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "unknown-en-soda",
+      "language": "en",
+      "query": "galactic jasmine soda",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "unknown-ru-soda",
+      "language": "ru",
+      "query": "газировка сиреневая лунная",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "unknown-en-borscht",
+      "language": "en",
+      "query": "homestyle beet borscht",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "unknown-ru-borscht",
+      "language": "ru",
+      "query": "борщ со свёклой домашний",
+      "input_state": "cooked",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "unknown-en-kombucha",
+      "language": "en",
+      "query": "pear ginger kombucha",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "unknown-ru-kombucha",
+      "language": "ru",
+      "query": "комбуча груша имбирь",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "unknown-en-zero",
+      "language": "en",
+      "query": "caffeine-free Coca-Cola Zero Sugar",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-cola",
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "unknown-ru-zero",
+      "language": "ru",
+      "query": "кока-кола зеро без кофеина",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-cola",
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "archive-en-new",
+      "language": "en",
+      "query": "McDonalds classic Big Mac burger",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "archive-ru-new",
+      "language": "ru",
+      "query": "макдоналдс бургер классический биг мак",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "unknown-en-ru-enmix",
+      "language": "en",
+      "query": "coconut rice noodle milk hybrid",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "unknown-ru-withword",
+      "language": "ru",
+      "query": "пудинг из молока единорога",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "rice-flour-en",
+      "language": "en",
+      "query": "brown flour of rice",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "rice-flour-ru",
+      "language": "ru",
+      "query": "мука рисовая бурая",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-rice-flour",
+        "food_id": "mm-food-0341",
+        "state": "unspecified",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-flour-identified-en",
+      "language": "en",
+      "query": "brown rice flour for pantry",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "almond-drink-en",
+      "language": "en",
+      "query": "unsweetened almond milk beverage",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-almond-milk-beverage",
+        "food_id": null,
+        "state": null,
+        "status": "needs_clarification"
+      }
+    },
+    {
+      "id": "rice-drink-en",
+      "language": "en",
+      "query": "plain unsweetened rice milk",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-rice-milk-beverage",
+        "food_id": "mm-food-1592",
+        "state": "unspecified",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "rice-drink-ru",
+      "language": "ru",
+      "query": "рисовое молоко неподслащённое",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-rice-milk-beverage",
+        "food_id": "mm-food-1592",
+        "state": "unspecified",
+        "status": "exact"
+      }
+    },
+    {
+      "id": "oil-no-dairy-en",
+      "language": "en",
+      "query": "unsweetened coconut oil drink",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "raw-milk-fat-conflict-ru",
+      "language": "ru",
+      "query": "молоко из кокоса 2 процента",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": "mm-group-coconut-milk",
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "milk-canned-conflict-en",
+      "language": "en",
+      "query": "canned ordinary cow's milk",
+      "input_state": "canned",
+      "expected": {
+        "group_id": "mm-group-cow-milk",
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    },
+    {
+      "id": "tonic-unknown-ru",
+      "language": "ru",
+      "query": "тоник космический сиреневый",
+      "input_state": "unknown",
+      "expected": {
+        "group_id": null,
+        "food_id": null,
+        "state": null,
+        "status": "unresolved"
+      }
+    }
+  ],
+  "regression": [
+    {
+      "id": "fresh-dill-en",
+      "language": "en",
+      "query": "dill",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0412",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "fresh-dill-ru",
+      "language": "ru",
+      "query": "укроп",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0412",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "dried-dill-ru",
+      "language": "ru",
+      "query": "укроп сушёный",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1210",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "parsley-en",
+      "language": "en",
+      "query": "parsley",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0508",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "parsley-ru",
+      "language": "ru",
+      "query": "петрушка",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0508",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "cucumber-en",
+      "language": "en",
+      "query": "cucumber",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-1219",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "cucumber-ru",
+      "language": "ru",
+      "query": "огурец",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-1219",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "peeled-cucumber",
+      "language": "ru",
+      "query": "огурец очищенный",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0118",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "tomato-raw-en",
+      "language": "en",
+      "query": "tomato",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-4072",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "tomato-raw-ru",
+      "language": "ru",
+      "query": "помидор",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-4072",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "tomato-dried",
+      "language": "en",
+      "query": "sun-dried tomatoes",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0251",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "tomato-dried-oil",
+      "language": "ru",
+      "query": "вяленые помидоры в масле",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-2950",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "tomato-sauce",
+      "language": "en",
+      "query": "tomato sauce",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-2001",
+        "state": "canned"
+      }
+    },
+    {
+      "id": "rice-dry-en",
+      "language": "en",
+      "query": "rice",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-4730",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "rice-dry-ru",
+      "language": "ru",
+      "query": "рис сухой",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-4730",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "rice-cooked-en",
+      "language": "en",
+      "query": "rice",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "rice-cooked-ru",
+      "language": "ru",
+      "query": "рис",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "rice-salted",
+      "language": "ru",
+      "query": "рис варёный с солью",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-5502",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "rice-dry-unmatched-state",
+      "language": "en",
+      "query": "dry rice",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "rice-unclear",
+      "language": "en",
+      "query": "rice",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "brown-rice",
+      "language": "en",
+      "query": "brown rice",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1849",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "pasta-penne",
+      "language": "en",
+      "query": "penne pasta",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-4030",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "pasta-spaghetti",
+      "language": "en",
+      "query": "spaghetti",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-4030",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "pasta-with-salt",
+      "language": "en",
+      "query": "salted pasta",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-3107",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "buckwheat-dry",
+      "language": "ru",
+      "query": "гречка",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-1902",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "buckwheat-cooked",
+      "language": "en",
+      "query": "buckwheat",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1601",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "buckwheat-milk-unclear",
+      "language": "ru",
+      "query": "гречневая каша",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "oat-accent",
+      "language": "ru",
+      "query": "овёс",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0677",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "oat-no-accent",
+      "language": "ru",
+      "query": "овес",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0677",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "oat-named-en",
+      "language": "en",
+      "query": "oats",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0677",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "oat-grain-cooked",
+      "language": "en",
+      "query": "oat groats",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "oat-grain-no-state",
+      "language": "ru",
+      "query": "овес",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "oats-rolled",
+      "language": "ru",
+      "query": "овсяные хлопья",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-4225",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "oats-cooked-en",
+      "language": "en",
+      "query": "oatmeal",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-8328",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "oats-cooked-ru",
+      "language": "ru",
+      "query": "овсяная каша",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-8328",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "oats-grain-not-flakes",
+      "language": "ru",
+      "query": "овёс",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "milk-unknown",
+      "language": "ru",
+      "query": "молоко",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "milk-full-fat",
+      "language": "ru",
+      "query": "молоко 3,25%",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-6615",
+        "state": "fluid"
+      }
+    },
+    {
+      "id": "milk-one-percent",
+      "language": "ru",
+      "query": "молоко 1%",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-4859",
+        "state": "fluid"
+      }
+    },
+    {
+      "id": "milk-two-percent",
+      "language": "en",
+      "query": "2% milk",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-7262",
+        "state": "fluid"
+      }
+    },
+    {
+      "id": "milk-fortified",
+      "language": "en",
+      "query": "fortified 2% milk",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-7417",
+        "state": "fluid"
+      }
+    },
+    {
+      "id": "feta",
+      "language": "ru",
+      "query": "фета",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0591",
+        "state": "as_sold"
+      }
+    },
+    {
+      "id": "cornstarch",
+      "language": "ru",
+      "query": "кукурузный крахмал",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0000",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "almonds-fresh",
+      "language": "en",
+      "query": "almonds",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-0538",
+        "state": "unroasted"
+      }
+    },
+    {
+      "id": "almonds-salt",
+      "language": "ru",
+      "query": "миндаль жареный солёный",
+      "input_state": "roasted",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-2919",
+        "state": "roasted"
+      }
+    },
+    {
+      "id": "egg-grilled-rejected",
+      "language": "en",
+      "query": "boiled egg",
+      "input_state": "grilled",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "egg-boiled-ru",
+      "language": "ru",
+      "query": "варёное яйцо",
+      "input_state": "boiled",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1813",
+        "state": "boiled"
+      }
+    },
+    {
+      "id": "egg-fried-en",
+      "language": "en",
+      "query": "fried eggs",
+      "input_state": "fried",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1085",
+        "state": "fried"
+      }
+    },
+    {
+      "id": "chicken-breast-fried",
+      "language": "ru",
+      "query": "куриная грудка",
+      "input_state": "fried",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-5768",
+        "state": "fried"
+      }
+    },
+    {
+      "id": "chicken-breast-grilled",
+      "language": "en",
+      "query": "chicken breast",
+      "input_state": "grilled",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-6908",
+        "state": "grilled"
+      }
+    },
+    {
+      "id": "chicken-leg-boiled",
+      "language": "en",
+      "query": "chicken leg with skin",
+      "input_state": "boiled",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "chicken-leg-stewed",
+      "language": "en",
+      "query": "chicken leg with skin",
+      "input_state": "stewed",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-5490",
+        "state": "stewed"
+      }
+    },
+    {
+      "id": "tomato-soup",
+      "language": "en",
+      "query": "tomato soup",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-6537",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "lentil-soup-ham",
+      "language": "en",
+      "query": "lentil soup with ham",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-4020",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "lentil-soup-generic",
+      "language": "en",
+      "query": "lentil soup",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "soup-generic",
+      "language": "en",
+      "query": "soup",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "borscht-en",
+      "language": "en",
+      "query": "borscht",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "borscht-ru",
+      "language": "ru",
+      "query": "борщ",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kombucha-en",
+      "language": "en",
+      "query": "kombucha",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kombucha-flavoured",
+      "language": "ru",
+      "query": "комбуча со вкусом манго и киви",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kefir",
+      "language": "ru",
+      "query": "кефир",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kvass",
+      "language": "ru",
+      "query": "квас",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "cottage-cheese",
+      "language": "en",
+      "query": "2% cottage cheese",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-2678",
+        "state": "as_sold"
+      }
+    },
+    {
+      "id": "tvorog-zero",
+      "language": "ru",
+      "query": "творог 0%",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "tvorog-two",
+      "language": "ru",
+      "query": "творог 2%",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "tvorog-five",
+      "language": "ru",
+      "query": "творог 5%",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "tvorog-nine",
+      "language": "ru",
+      "query": "творог 9%",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "milk-tea",
+      "language": "en",
+      "query": "milk tea",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "raw-dates",
+      "language": "en",
+      "query": "dates",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "cola-regular",
+      "language": "en",
+      "query": "regular cola",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-2585",
+        "state": "ready_to_drink"
+      }
+    },
+    {
+      "id": "cola-regular-ru",
+      "language": "ru",
+      "query": "кола с сахаром",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-2585",
+        "state": "ready_to_drink"
+      }
+    },
+    {
+      "id": "cola-zero",
+      "language": "en",
+      "query": "Coke Zero",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "cola-zero-ru",
+      "language": "ru",
+      "query": "Кока-Кола Зеро",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "cola-sugar-free",
+      "language": "ru",
+      "query": "кола без сахара",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "cola-or-pepper-saccharin",
+      "language": "en",
+      "query": "cola or pepper soda with saccharin",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-7495",
+        "state": "ready_to_drink"
+      }
+    },
+    {
+      "id": "cola-or-pepper-aspartame",
+      "language": "en",
+      "query": "cola or pepper soda with aspartame",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-7857",
+        "state": "ready_to_drink"
+      }
+    },
+    {
+      "id": "coffee",
+      "language": "en",
+      "query": "coffee",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-4572",
+        "state": "brewed"
+      }
+    },
+    {
+      "id": "true-zero-water-ru",
+      "language": "ru",
+      "query": "вода",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1240",
+        "state": "ready_to_drink",
+        "calories_per_100g": 0
+      }
+    },
+    {
+      "id": "true-zero-water-en",
+      "language": "en",
+      "query": "water",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1240",
+        "state": "ready_to_drink",
+        "calories_per_100g": 0
+      }
+    },
+    {
+      "id": "coconut-water",
+      "language": "ru",
+      "query": "кокосовая вода",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-5425",
+        "state": "ready_to_drink"
+      }
+    },
+    {
+      "id": "coconut-milk-canned",
+      "language": "en",
+      "query": "coconut milk",
+      "input_state": "canned",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-7400",
+        "state": "canned"
+      }
+    },
+    {
+      "id": "coconut-milk-raw",
+      "language": "en",
+      "query": "coconut milk",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-6289",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "coconut-milk-unclear",
+      "language": "en",
+      "query": "coconut milk",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "watermelon",
+      "language": "ru",
+      "query": "арбуз",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0452",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "tuna-water",
+      "language": "en",
+      "query": "canned tuna in water",
+      "input_state": "canned",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-4523",
+        "state": "canned"
+      }
+    },
+    {
+      "id": "tuna-oil",
+      "language": "en",
+      "query": "canned tuna in oil",
+      "input_state": "canned",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-3588",
+        "state": "canned"
+      }
+    },
+    {
+      "id": "tuna-unspecified",
+      "language": "en",
+      "query": "tuna",
+      "input_state": "canned",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "salted-pickles",
+      "language": "ru",
+      "query": "огурцы солёные с укропом",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-2288",
+        "state": "pickled"
+      }
+    },
+    {
+      "id": "sweet-pickles",
+      "language": "en",
+      "query": "sweet pickles",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-5881",
+        "state": "pickled"
+      }
+    },
+    {
+      "id": "smoked-herring",
+      "language": "en",
+      "query": "smoked herring",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-1622",
+        "state": "smoked"
+      }
+    },
+    {
+      "id": "smoked-trout",
+      "language": "en",
+      "query": "smoked trout",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "white-sesame",
+      "language": "en",
+      "query": "white sesame seeds",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "unknown-en",
+      "language": "en",
+      "query": "qzxv ingredient 404",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "unknown-ru",
+      "language": "ru",
+      "query": "невиданный крунделёт",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "archive-fast-food",
+      "language": "en",
+      "query": "Big Mac McDonald’s",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "ambiguous-ru",
+      "language": "ru",
+      "query": "сыр",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "lettuce-generic-en",
+      "language": "en",
+      "query": "lettuce",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-1176",
+        "state": "raw",
+        "required_alternatives": [
+          "mm-pilot-0816",
+          "mm-pilot-3495"
+        ]
+      }
+    },
+    {
+      "id": "lettuce-generic-ru",
+      "language": "ru",
+      "query": "листовой салат",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-1176",
+        "state": "raw",
+        "required_alternatives": [
+          "mm-pilot-0816",
+          "mm-pilot-3495"
+        ]
+      }
+    },
+    {
+      "id": "lettuce-romaine-en",
+      "language": "en",
+      "query": "romaine lettuce",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0816",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "lettuce-romaine-ru",
+      "language": "ru",
+      "query": "салат ромэн",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-0816",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "lettuce-iceberg-en",
+      "language": "en",
+      "query": "iceberg lettuce",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-3495",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "lettuce-iceberg-ru",
+      "language": "ru",
+      "query": "салат айсберг",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-3495",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "cola-brand-regular-en",
+      "language": "en",
+      "query": "Coca-Cola",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-2585",
+        "state": "ready_to_drink",
+        "required_alternatives": [
+          "mm-pilot-4044"
+        ]
+      }
+    },
+    {
+      "id": "cola-brand-regular-ru",
+      "language": "ru",
+      "query": "кока-кола обычная",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-2585",
+        "state": "ready_to_drink",
+        "required_alternatives": [
+          "mm-pilot-4044"
+        ]
+      }
+    },
+    {
+      "id": "cola-brand-zero-en",
+      "language": "en",
+      "query": "Coca-Cola Zero",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "cola-brand-zero-ru",
+      "language": "ru",
+      "query": "кока кола зеро",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "cola-generic-zero-en",
+      "language": "en",
+      "query": "cola zero",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "cola-generic-zero-ru",
+      "language": "ru",
+      "query": "кола зеро",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "coca-cola-orthography-en",
+      "language": "en",
+      "query": "coca cola",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-2585",
+        "state": "ready_to_drink",
+        "required_alternatives": [
+          "mm-pilot-4044"
+        ]
+      }
+    },
+    {
+      "id": "full-syrup-no-name-en",
+      "language": "en",
+      "query": "sugar-free gloopy tonic",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "full-syrup-no-name-ru",
+      "language": "ru",
+      "query": "глёпная газировка корневищная",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "milk-clarify-en",
+      "language": "en",
+      "query": "milk",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-6615",
+          "mm-pilot-7262",
+          "mm-pilot-4859",
+          "mm-pilot-7173"
+        ]
+      }
+    },
+    {
+      "id": "milk-clarify-ru",
+      "language": "ru",
+      "query": "коровье молоко",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-6615",
+          "mm-pilot-7262",
+          "mm-pilot-4859",
+          "mm-pilot-7173"
+        ]
+      }
+    },
+    {
+      "id": "rice-both-en",
+      "language": "en",
+      "query": "white rice",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-4730",
+          "mm-pilot-6636"
+        ]
+      }
+    },
+    {
+      "id": "rice-both-ru",
+      "language": "ru",
+      "query": "белый рис",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-4730",
+          "mm-pilot-6636"
+        ]
+      }
+    },
+    {
+      "id": "rice-variety-en",
+      "language": "en",
+      "query": "rice dry white long grain",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-4730",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "rice-variety-ru",
+      "language": "ru",
+      "query": "сухой белый длиннозерный рис",
+      "input_state": "dry",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-4730",
+        "state": "dry"
+      }
+    },
+    {
+      "id": "rice-unsalted-en",
+      "language": "en",
+      "query": "rice without salt cooked",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "rice-unsalted-ru",
+      "language": "ru",
+      "query": "вареный рис без соли",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "generic-rice-boiled-ru",
+      "language": "ru",
+      "query": "рис",
+      "input_state": "boiled",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked",
+        "required_alternatives": [
+          "mm-pilot-5502"
+        ]
+      }
+    },
+    {
+      "id": "generic-rice-boiled-en",
+      "language": "en",
+      "query": "rice",
+      "input_state": "boiled",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-6636",
+        "state": "cooked",
+        "required_alternatives": [
+          "mm-pilot-5502"
+        ]
+      }
+    },
+    {
+      "id": "tuna-water-ru",
+      "language": "ru",
+      "query": "тунец в воде",
+      "input_state": "canned",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-4523",
+        "state": "canned"
+      }
+    },
+    {
+      "id": "tuna-oil-ru",
+      "language": "ru",
+      "query": "тунец в масле",
+      "input_state": "canned",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-3588",
+        "state": "canned"
+      }
+    },
+    {
+      "id": "tuna-unsalted-ru",
+      "language": "ru",
+      "query": "тунец в воде без соли",
+      "input_state": "canned",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-6785",
+        "state": "canned"
+      }
+    },
+    {
+      "id": "tuna-clarify-ru",
+      "language": "ru",
+      "query": "тунец консервированный",
+      "input_state": "canned",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-4523",
+          "mm-pilot-3588",
+          "mm-pilot-6785"
+        ]
+      }
+    },
+    {
+      "id": "butter-clarify-en",
+      "language": "en",
+      "query": "butter",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-food-0158",
+          "mm-food-0490"
+        ]
+      }
+    },
+    {
+      "id": "butter-clarify-ru",
+      "language": "ru",
+      "query": "сливочное масло",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-food-0158",
+          "mm-food-0490"
+        ]
+      }
+    },
+    {
+      "id": "butter-salted-en",
+      "language": "en",
+      "query": "salted butter",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-food-0490",
+        "state": "as_sold"
+      }
+    },
+    {
+      "id": "butter-salted-ru",
+      "language": "ru",
+      "query": "солёное сливочное масло",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-food-0490",
+        "state": "as_sold"
+      }
+    },
+    {
+      "id": "butter-unsalted-en",
+      "language": "en",
+      "query": "unsalted butter",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-food-0158",
+        "state": "as_sold"
+      }
+    },
+    {
+      "id": "butter-unsalted-ru",
+      "language": "ru",
+      "query": "несолёное сливочное масло",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-food-0158",
+        "state": "as_sold"
+      }
+    },
+    {
+      "id": "bun-standalone-en",
+      "language": "en",
+      "query": "bun",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-1640"
+        ]
+      }
+    },
+    {
+      "id": "bun-context-en",
+      "language": "en",
+      "query": "bun",
+      "input_state": "unknown",
+      "context": "dish:burger",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1640",
+        "state": "baked"
+      }
+    },
+    {
+      "id": "bun-standalone-ru",
+      "language": "ru",
+      "query": "булочка",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-1640"
+        ]
+      }
+    },
+    {
+      "id": "bun-context-ru",
+      "language": "ru",
+      "query": "булочка",
+      "input_state": "unknown",
+      "context": "dish:burger",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1640",
+        "state": "baked"
+      }
+    },
+    {
+      "id": "kefir-generic-en",
+      "language": "en",
+      "query": "kefir",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kefir-generic-ru",
+      "language": "ru",
+      "query": "обычный кефир",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kefir-brand-en",
+      "language": "en",
+      "query": "lifeway plain kefir",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kefir-brand-ru",
+      "language": "ru",
+      "query": "кефир lifeway нежирный",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kefir-strawberry-en",
+      "language": "en",
+      "query": "lifeway strawberry kefir",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kefir-strawberry-ru",
+      "language": "ru",
+      "query": "кефир lifeway клубничный",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "zero-brand-other-en",
+      "language": "en",
+      "query": "zevia cola",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "zero-brand-other-ru",
+      "language": "ru",
+      "query": "кола zevia",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "generic-mac-no-brand",
+      "language": "en",
+      "query": "big mac",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "brand-mac-ru",
+      "language": "ru",
+      "query": "биг мак макдональдс",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "bk-brand-en",
+      "language": "en",
+      "query": "burger king cheeseburger",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "bk-brand-ru",
+      "language": "ru",
+      "query": "чизбургер бургер кинг",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "previous_explicit_archive_query_is_outside_general_index",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "veg-soup-ru",
+      "language": "ru",
+      "query": "овощной суп",
+      "input_state": "cooked",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-3795",
+        "state": "cooked"
+      }
+    },
+    {
+      "id": "borscht-no-state-ru",
+      "language": "ru",
+      "query": "борщ домашний",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "borscht-no-state-en",
+      "language": "en",
+      "query": "borscht",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "black-tea-en",
+      "language": "en",
+      "query": "black tea",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-5294",
+        "state": "brewed"
+      }
+    },
+    {
+      "id": "black-tea-ru",
+      "language": "ru",
+      "query": "чёрный чай",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-5294",
+        "state": "brewed"
+      }
+    },
+    {
+      "id": "tea-generic-en",
+      "language": "en",
+      "query": "tea",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-5294",
+        "state": "brewed",
+        "required_alternatives": [
+          "mm-pilot-2237"
+        ]
+      }
+    },
+    {
+      "id": "tea-generic-ru",
+      "language": "ru",
+      "query": "чай",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-5294",
+        "state": "brewed",
+        "required_alternatives": [
+          "mm-pilot-2237"
+        ]
+      }
+    },
+    {
+      "id": "greek-yogurt-ru",
+      "language": "ru",
+      "query": "греческий йогурт",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-pilot-1766",
+        "state": "fermented"
+      }
+    },
+    {
+      "id": "yogurt-generic-en",
+      "language": "en",
+      "query": "plain yogurt",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-5351",
+        "state": "fermented",
+        "required_alternatives": [
+          "mm-pilot-4289",
+          "mm-pilot-5350",
+          "mm-pilot-1766"
+        ]
+      }
+    },
+    {
+      "id": "yogurt-generic-ru",
+      "language": "ru",
+      "query": "натуральный йогурт",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "estimated",
+        "food_id": "mm-pilot-5351",
+        "state": "fermented",
+        "required_alternatives": [
+          "mm-pilot-4289",
+          "mm-pilot-5350",
+          "mm-pilot-1766"
+        ]
+      }
+    },
+    {
+      "id": "kombucha-zero-en",
+      "language": "en",
+      "query": "zero sugar kombucha",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "kombucha-zero-ru",
+      "language": "ru",
+      "query": "комбуча без сахара",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "ryazhenka-en",
+      "language": "en",
+      "query": "ryazhenka",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "ryazhenka-ru",
+      "language": "ru",
+      "query": "ряженка",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "tvorog-dom-ru",
+      "language": "ru",
+      "query": "домашний творог",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "tvorog-translit-en",
+      "language": "en",
+      "query": "tvorog",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    },
+    {
+      "id": "Pasta-Mac-raw",
+      "language": "en",
+      "query": "pasta",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-0030",
+          "mm-pilot-4030",
+          "mm-pilot-1046"
+        ]
+      }
+    },
+    {
+      "id": "crust-generic-en",
+      "language": "en",
+      "query": "shrimp",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-7356",
+          "mm-pilot-7983"
+        ]
+      }
+    },
+    {
+      "id": "crust-generic-ru",
+      "language": "ru",
+      "query": "креветки",
+      "input_state": "unknown",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "needs_clarification",
+        "food_id": null,
+        "state": null,
+        "required_alternatives": [
+          "mm-pilot-7356",
+          "mm-pilot-7983"
+        ]
+      }
+    },
+    {
+      "id": "cabbage-en",
+      "language": "en",
+      "query": "cabbage",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-food-0586",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "cabbage-ru",
+      "language": "ru",
+      "query": "капуста кочанная",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-food-0586",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "beetroot-en",
+      "language": "en",
+      "query": "beetroot",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-food-0650",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "beetroot-ru",
+      "language": "ru",
+      "query": "свёкла",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "exact",
+        "food_id": "mm-food-0650",
+        "state": "raw"
+      }
+    },
+    {
+      "id": "pear-unknown-phrase",
+      "language": "ru",
+      "query": "груша воображаемого сорта Глюкиз",
+      "input_state": "raw",
+      "context": "",
+      "tolerance": "",
+      "expected": {
+        "status": "unresolved",
+        "food_id": null,
+        "state": null
+      }
+    }
+  ],
+  "verification": {
+    "groups": 908,
+    "profile_links": 6552,
+    "excluded_brand_sources": [
+      "640",
+      "1458",
+      "2439",
+      "3328"
+    ],
+    "previous": {
+      "alias_keys": 9953,
+      "bytes": 6208589,
+      "file": "food_aliases_v2.json"
+    },
+    "group_lookup": {
+      "name_and_synonym_spellings": 1907,
+      "curated_rule_keys": 1374,
+      "bytes_by_file": {
+        "nutrition_search_index.csv": 155753,
+        "food_group_mapping.csv": 593322,
+        "food_group_policy.json": 539875
+      },
+      "total_bytes_including_links_and_policy": 1288950
+    },
+    "heldout": {
+      "ru": {
+        "queries": 39,
+        "groups_expected": 33,
+        "groups_correct": 33,
+        "profiles_expected": 24,
+        "profiles_correct": 24,
+        "clarifications_expected": 7,
+        "clarifications_returned": 7,
+        "unresolved_returned": 8,
+        "estimates_returned": 5,
+        "exact_returned": 19,
+        "contract_pass": 39,
+        "no_profile_expected": 15,
+        "false_profiles": 0,
+        "no_group_expected": 6,
+        "false_groups": 0
+      },
+      "en": {
+        "queries": 41,
+        "groups_expected": 33,
+        "groups_correct": 33,
+        "profiles_expected": 23,
+        "profiles_correct": 23,
+        "clarifications_expected": 8,
+        "clarifications_returned": 8,
+        "unresolved_returned": 10,
+        "estimates_returned": 5,
+        "exact_returned": 18,
+        "contract_pass": 41,
+        "no_profile_expected": 18,
+        "false_profiles": 0,
+        "no_group_expected": 8,
+        "false_groups": 0
+      }
+    },
+    "regression": {
+      "passed": 171,
+      "archive_routes_removed": 10
+    },
+    "measure": "Offline reference contract; not a production search benchmark."
+  }
+}

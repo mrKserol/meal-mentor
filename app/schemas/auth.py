@@ -210,6 +210,7 @@ class FoodNameResolveResponse(BaseModel):
     category: str | None = None
     source: str | None = None
     confidence: float | None = None
+    nutrition_match: dict[str, Any] | None = None
     error: str = ""
 
 
@@ -225,10 +226,12 @@ class WebMealDayItemLine(BaseModel):
     display_name: str | None = None
     ingredient_state: str | None = None
     estimated_weight_g: int | None = None
-    calories: int | None = None
-    protein_g: int | None = None
-    fat_g: int | None = None
-    carbs_g: int | None = None
+    nutrition_match: dict[str, Any] | None = None
+    nutrients: dict[str, Any] | None = None
+    calories: int | float | None = None
+    protein_g: int | float | None = None
+    fat_g: int | float | None = None
+    carbs_g: int | float | None = None
     fiber_g: float | None = None
 
 
@@ -244,10 +247,11 @@ class WebMealDayRow(BaseModel):
     meal_type: str | None = None
     meal_type_label: str
     composition: str
-    calories: int
-    protein_g: int = 0
-    fat_g: int = 0
-    carbs_g: int = 0
+    calories: int | float
+    nutrition_complete: bool | None = None
+    protein_g: int | float = 0
+    fat_g: int | float = 0
+    carbs_g: int | float = 0
     fiber_g: float = 0.0
     sugar_g: int = 0
     sodium_mg: int = 0

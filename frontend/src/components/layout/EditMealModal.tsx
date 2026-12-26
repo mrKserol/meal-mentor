@@ -90,6 +90,7 @@ export function EditMealModal({ open, meal, accessToken, onClose, onSaved }: Edi
           {error ? <p className="mb-3 text-sm text-red-600">{error}</p> : null}
           <MealCompositionForm
             mealData={mealData}
+            mealId={meal.id}
             onMealDataChange={setMealData}
             accessToken={accessToken}
             savePrompt="Сохранить изменения в приеме пищи?"

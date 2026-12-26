@@ -1,3 +1,5 @@
+import type { IngredientNutrients, NutritionMatch } from "../utils/mealFlow";
+
 export interface WebMealDayItemLine {
   id: number;
   item_name: string | null;
@@ -6,6 +8,8 @@ export interface WebMealDayItemLine {
   display_name?: string | null;
   ingredient_state?: string | null;
   estimated_weight_g: number | null;
+  nutrition_match?: NutritionMatch | null;
+  nutrients?: IngredientNutrients | null;
   calories: number | null;
   protein_g: number | null;
   fat_g: number | null;
@@ -25,6 +29,7 @@ export interface WebMealDayRow {
   meal_type: string | null;
   meal_type_label: string;
   composition: string;
+  nutrition_complete?: boolean | null;
   calories: number;
   protein_g?: number;
   fat_g?: number;

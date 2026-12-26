@@ -10,10 +10,10 @@ from pydantic import BaseModel, Field
 class MacroTotals(BaseModel):
     """Aggregated macros from nutrition.csv lookup (same keys as legacy API dict)."""
 
-    calories: int = 0
-    proteins: int = 0
-    fats: int = 0
-    carbohydrates: int = 0
+    calories: float | int | None = 0
+    proteins: float | int | None = 0
+    fats: float | int | None = 0
+    carbohydrates: float | int | None = 0
 
 
 class DetectedIngredient(BaseModel):
@@ -30,7 +30,8 @@ class MealAnalysisResult(BaseModel):
     ingredients: dict[str, Any] = Field(default_factory=dict)
     confidence: float | None = None
     nutrition: MacroTotals | None = None
-    nutrition_full: dict[str, float] | None = None
+    nutrition_full: dict[str, float | None] | None = None
+    nutrition_complete: bool | None = None
     prediction: str | None = None
     prediction_translated: str | None = None
     prediction_language: str | None = None
@@ -53,6 +54,8 @@ class MealAnalysisResult(BaseModel):
             out["prediction_language"] = self.prediction_language
         if self.nutrition is not None:
             out["nutrition"] = self.nutrition.model_dump()
+        if self.nutrition_complete is not None:
+            out["nutrition_complete"] = self.nutrition_complete
         if self.nutrition_full is not None:
             out["nutrition_full"] = self.nutrition_full
         return out

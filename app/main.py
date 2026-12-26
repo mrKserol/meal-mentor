@@ -19,11 +19,13 @@ from app.routers.consents import router as consents_router
 from app.routers.curator import router as curator_router
 from app.routers.user_additives import router as user_additives_router
 from app.routers.users import router as users_web_router
+from app.core.use_cases.catalog_nutrition import active_catalog
 from app.core.use_cases.meal_analysis import analyze_meal_from_image_base64
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    active_catalog()
     init_db()
     yield
     # shutdown if needed
