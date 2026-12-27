@@ -1,4 +1,8 @@
 from pathlib import Path
+from collections import defaultdict
+from functools import lru_cache
+import json
+import os
 
 from app.core.config import PROMPT_PATH as _PHOTO_PATH, PROMPT2_PATH as _TEXT_PATH
 
@@ -68,3 +72,46 @@ else:
 
 # Backward compatibility
 VISION_SYSTEM_PROMPT = PHOTO_PROMPT
+
+@lru_cache(maxsize=4)
+def preferred_catalog_names(catalog) -> tuple[str, ...]:
+    """One real, unambiguous English term per flat v4 food key.
+
+    Prefer an alias that covers the most states of that key, then the
+    shortest spelling. No nutrition values, synthetic terms or ID list.
+    """
+    from app.infrastructure.nutrition.nutrition_v4_lookup import normalize
+
+    groups = defaultdict(list)
+    for row in catalog.rows.values():
+        groups[row["food_key"]].append(row)
+    result = []
+    for key, rows in groups.items():
+        terms = {term for row in rows
+                 for term in (row["name_en"], *json.loads(row["aliases_en"]))}
+        ranked = []
+        for term in terms:
+            matches = catalog.index.get(normalize(term), {})
+            if {row["food_key"] for row in matches.values()} == {key}:
+                ranked.append((-len(matches), len(term.split()), len(term), term.casefold(), term))
+        if ranked:
+            result.append(min(ranked)[-1])
+    return tuple(sorted(result, key=str.casefold))
+
+
+def with_catalog_vocabulary(prompt: str) -> str:
+    """Optional soft preference for current v4; never a restriction on food."""
+    if os.getenv("NUTRITION_PROMPT_VOCABULARY", "true").lower() in {"0", "false", "no", "off"}:
+        return prompt
+    if os.getenv("NUTRITION_PROVIDER", "legacy").strip().lower() != "v4":
+        return prompt
+    # Import lazily to avoid coupling module import to catalog initialization.
+    from app.core.use_cases.catalog_nutrition import active_catalog
+    catalog = active_catalog()
+    if not catalog or catalog.provider != "v4":
+        return prompt
+    names = preferred_catalog_names(catalog)
+    return (prompt + "\n\nPreferred catalog vocabulary (suggestions, not a whitelist): "
+            "Use a listed English name only if it accurately describes the food; "
+            "do not invent a variety or recipe, and use an accurate unlisted name when needed.\n"
+            + ", ".join(names))

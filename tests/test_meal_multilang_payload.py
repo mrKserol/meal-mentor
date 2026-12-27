@@ -131,7 +131,7 @@ def test_photo_messages_include_user_comment() -> None:
 )
 def test_meal_requests_use_model_for_each_input(monkeypatch, photo_model, photo_options) -> None:
     monkeypatch.setattr(openai_food_client, "OPENAI_PHOTO_MODEL", photo_model)
-    monkeypatch.setattr(openai_food_client, "OPENAI_MODEL", "gpt-4o")
+    monkeypatch.setattr(openai_food_client, "OPENAI_TEXT_MODEL", "gpt-4o", raising=False)
     client = Mock()
     create = client.chat.completions.create
     create.return_value = SimpleNamespace(
@@ -157,7 +157,6 @@ def test_meal_requests_use_model_for_each_input(monkeypatch, photo_model, photo_
 
 def test_timeweb_key_routes_all_meal_requests(monkeypatch) -> None:
     monkeypatch.setattr(openai_client, "OPENAI_API_KEY", "existing-openai-key")
-    monkeypatch.setattr(openai_food_client, "OPENAI_MODEL", "gpt-4o")
     monkeypatch.setattr(openai_client, "TIMEWEB_AI_TOKEN", "timeweb-key")
     openai_factory = Mock()
     timeweb_factory = Mock()
@@ -179,7 +178,10 @@ def test_timeweb_key_routes_all_meal_requests(monkeypatch) -> None:
     timeweb_factory.assert_called_once_with("timeweb-key")
     assert photo_completion.call_count == 3
     text_call, *photo_calls = photo_completion.call_args_list
-    assert text_call.kwargs["model"] == "openai/gpt-4o"
+    assert text_call.kwargs["model"] == "openai/gpt-6-luna"
+    assert text_call.kwargs["max_completion_tokens"] == 1024
+    assert text_call.kwargs["reasoning_effort"] == "low"
+    assert "temperature" not in text_call.kwargs and "max_tokens" not in text_call.kwargs
     for call in photo_calls:
         assert call.kwargs["model"] == "openai/gpt-6-luna"
         assert call.kwargs["max_completion_tokens"] == 1024
@@ -237,3 +239,89 @@ def test_text_correction_prompt_includes_previous_result_and_history() -> None:
     assert "Previous AI recognition" in body
     assert "яиц было 3" in body
     assert result["status"] == "success"
+
+def test_text_luna_fallback_uses_compatible_request_options(monkeypatch):
+    client = Mock()
+    client.chat.completions.create.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"ingredients":{"rice":100}}'))]
+    )
+    monkeypatch.setattr(openai_client, "create_openai_client", Mock(return_value=client))
+    service = OpenAIVisionService(api_key="test")
+    assert service.analyze_text("рис")["status"] == "success"
+    request = client.chat.completions.create.call_args.kwargs
+    assert request["model"] == "gpt-6-luna"
+    assert request["max_completion_tokens"] == 1024
+    assert request["reasoning_effort"] == "low"
+    assert "max_tokens" not in request and "temperature" not in request
+
+
+def test_v4_preferred_names_are_real_english_aliases_and_cover_catalog(monkeypatch):
+    from app.core.prompts import preferred_catalog_names
+    from app.core.use_cases.catalog_nutrition import active_catalog
+    from app.infrastructure.nutrition.nutrition_v4_lookup import normalize
+    monkeypatch.setenv("NUTRITION_PROVIDER", "v4")
+    monkeypatch.delenv("NUTRITION_V4_PATH", raising=False)
+    monkeypatch.delenv("NUTRITION_PROMPT_VOCABULARY", raising=False)
+    catalog = active_catalog()
+    names = preferred_catalog_names(catalog)
+    assert len(names) == len({row["food_key"] for row in catalog.rows.values()})
+    assert len(set(map(normalize, names))) == len(names)
+    grouped = [{row["food_key"] for row in catalog.index[normalize(name)].values()} for name in names]
+    assert all(len(keys) == 1 for keys in grouped)
+    assert set.union(*grouped) == {row["food_key"] for row in catalog.rows.values()}
+    assert len(", ".join(names)) < 6500
+    assert {"rice", "buckwheat", "zucchini", "cola zero", "water"} <= {x.casefold() for x in names}
+    assert {"feta", "feta cheese"} & {x.casefold() for x in names}
+    service = OpenAIVisionService(api_key="test")
+    for prompt in (service.photo_prompt, service.text_prompt):
+        assert "Preferred catalog vocabulary" in prompt
+        assert ", ".join(names) in prompt
+        assert "not a whitelist" in prompt
+        assert len(prompt) < 12000
+    monkeypatch.setenv("NUTRITION_PROMPT_VOCABULARY", "false")
+    disabled = OpenAIVisionService(api_key="test")
+    assert "Preferred catalog vocabulary" not in disabled.photo_prompt
+    assert "Preferred catalog vocabulary" not in disabled.text_prompt
+
+
+def test_vocab_does_not_change_explicit_prompts_or_legacy(monkeypatch):
+    monkeypatch.setenv("NUTRITION_PROVIDER", "legacy")
+    service = OpenAIVisionService(api_key="test")
+    assert "Preferred catalog vocabulary" not in service.photo_prompt
+    monkeypatch.setenv("NUTRITION_PROVIDER", "v4")
+    service = OpenAIVisionService(api_key="test", photo_prompt="PHOTO_PROMPT", text_prompt="TEXT_PROMPT")
+    assert service.photo_prompt == "PHOTO_PROMPT"
+    assert service.text_prompt == "TEXT_PROMPT"
+
+
+def test_compact_prompts_preserve_recognition_contract():
+    from app.core.prompts import PHOTO_PROMPT, TEXT_PROMPT
+    for prompt in (PHOTO_PROMPT, TEXT_PROMPT):
+        assert len(prompt) < 7000
+        assert "grams" in prompt and "state" in prompt and "unknown" in prompt
+        for term in ("prediction_translated", "name_language", "confidence", "JSON",
+                     "coconut water", "coca cola zero", "kombucha", "beef tallow",
+                     "chocolate truffle", "mixed vegetables", "milk tea", "sesame seeds"):
+            assert term in prompt
+    assert "only the visible" in PHOTO_PROMPT.lower()
+    assert "do not invent" in PHOTO_PROMPT.lower()
+    assert "provided weight" in TEXT_PROMPT.lower()
+
+
+def test_food_usage_logging_counts_only(monkeypatch, caplog):
+    import logging
+    client = Mock()
+    client.chat.completions.create.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"ingredients":{"rice":100}}'))],
+        usage=SimpleNamespace(prompt_tokens=3456, completion_tokens=456,
+                              prompt_tokens_details=SimpleNamespace(cached_tokens=1024),
+                              completion_tokens_details=SimpleNamespace(reasoning_tokens=123)),
+    )
+    monkeypatch.setattr(openai_client, "create_openai_client", Mock(return_value=client))
+    with caplog.at_level(logging.INFO):
+        service = OpenAIVisionService(api_key="test")
+        assert service.analyze_text("my-private-test-meal")["status"] == "success"
+    assert "meal_ai_usage" in caplog.text
+    for value in ("prompt_tokens=3456", "completion_tokens=456", "cached_tokens=1024", "reasoning_tokens=123"):
+        assert value in caplog.text
+    assert "my-private-test-meal" not in caplog.text and "rice" not in caplog.text

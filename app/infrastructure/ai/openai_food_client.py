@@ -1,9 +1,15 @@
 import json
+import hashlib
+import logging
+from time import perf_counter
 from typing import Any
 
-from app.core.config import OPENAI_MODEL, OPENAI_PHOTO_MODEL, TIMEWEB_GENERAL_MODEL, TIMEWEB_PHOTO_MODEL
-from app.core.prompts import PHOTO_PROMPT, TEXT_PROMPT
+from app.core.config import OPENAI_PHOTO_MODEL, OPENAI_TEXT_MODEL, TIMEWEB_PHOTO_MODEL, TIMEWEB_TEXT_MODEL
+from app.core.prompts import PHOTO_PROMPT, TEXT_PROMPT, with_catalog_vocabulary
 from app.infrastructure.ai.openai_client import AICompletionClient
+
+# Uvicorn already configures this logger at INFO in deployed API containers.
+logger = logging.getLogger("uvicorn.error")
 
 
 def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
@@ -89,31 +95,54 @@ class OpenAIVisionService:
         max_tokens: int = 1024,
     ):
         self.ai = AICompletionClient(openai_key=api_key, use_timeweb=not (api_key or model))
-        self.model = model or OPENAI_MODEL
+        self.model = model or OPENAI_TEXT_MODEL
         self.photo_model = model or OPENAI_PHOTO_MODEL
-        self.photo_prompt = photo_prompt or PHOTO_PROMPT
-        self.text_prompt = text_prompt or TEXT_PROMPT
+        self.photo_prompt = photo_prompt or with_catalog_vocabulary(PHOTO_PROMPT)
+        self.text_prompt = text_prompt or with_catalog_vocabulary(TEXT_PROMPT)
         self.temperature = temperature
         self.max_tokens = max_tokens
 
     def _accepts_meal(self, content: str) -> bool:
         return self._parse_content(content)["status"] == "success"
 
-    def _create_photo_completion(self, messages: list):
+    def _create_food_completion(self, messages: list, *, mode: str, timeweb_model: str, openai_model: str):
+        prompt = self.photo_prompt if mode.startswith("photo") else self.text_prompt
+        revision = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
+
         def request(client, model):
+            started = perf_counter()
             if model.rsplit("/", 1)[-1].startswith("gpt-6"):
-                return client.chat.completions.create(
+                response = client.chat.completions.create(
                     model=model, messages=messages,
                     max_completion_tokens=self.max_tokens, reasoning_effort="low",
                 )
-            return client.chat.completions.create(
-                model=model, messages=messages,
-                max_tokens=self.max_tokens, temperature=self.temperature,
-            )
+            else:
+                response = client.chat.completions.create(
+                    model=model, messages=messages,
+                    max_tokens=self.max_tokens, temperature=self.temperature,
+                )
+            usage = getattr(response, "usage", None)
+            if usage is not None:
+                # Only provider counters and revision/latency; never prompts, photos or user IDs.
+                logger.info(
+                    "meal_ai_usage mode=%s model=%s revision=%s prompt_tokens=%s completion_tokens=%s "
+                    "cached_tokens=%s reasoning_tokens=%s latency_ms=%.0f",
+                    mode, model, revision,
+                    getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None),
+                    getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", None),
+                    getattr(getattr(usage, "completion_tokens_details", None), "reasoning_tokens", None),
+                    (perf_counter() - started) * 1000,
+                )
+            return response
 
         return self.ai.complete(
-            timeweb_model=TIMEWEB_PHOTO_MODEL, openai_model=self.photo_model,
+            timeweb_model=timeweb_model, openai_model=openai_model,
             request=request, accepts=self._accepts_meal,
+        )
+
+    def _create_photo_completion(self, messages: list, *, mode: str = "photo"):
+        return self._create_food_completion(
+            messages, mode=mode, timeweb_model=TIMEWEB_PHOTO_MODEL, openai_model=self.photo_model,
         )
 
     def _build_photo_messages(self, image_base64: str, user_comment: str | None = None) -> list:
@@ -127,10 +156,7 @@ class OpenAIVisionService:
 Пользователь добавил комментарий к фото:
 "{user_comment.strip()}"
 
-Учитывай этот комментарий при распознавании блюда и ингредиентов.
-Если визуальный анализ противоречит комментарию пользователя, отдавай приоритет комментарию, если он выглядит правдоподобно.
-Например, если на фото напиток похож на кофе, но пользователь написал "это цикорий", используй "chicory drink" / "цикорий".
-Если пользователь написал "салат с йогуртовой заправкой", не определяй заправку как майонез без дополнительных оснований.
+При конфликте с изображением отдавай приоритет комментарию, если он правдоподобен. Не заменяй явно названный продукт другим.
 """.strip()
         return [
             {
@@ -282,73 +308,7 @@ Initial user comment for the photo:
 User clarification:
 "{user_text.strip()}"
 
-Important correction mode:
-- The user is correcting the previous AI recognition, not necessarily describing every visible item from scratch.
-- User text overrides image interpretation when it specifies the edible part or product (e.g. photo shows a whole coconut, user writes "coconut water" / "кокосовая вода" → return coconut water, not coconut meat).
-- Use the user's clarification as the primary hint for the items they mention.
-- Keep previously detected ingredients if they are still visible in the image and the user did not explicitly remove or deny them.
-- Replace only the ingredients that the user's clarification clearly corrects.
-- If the user says "это пшенная каша и орехи фундук", then replace wrong grain/nut identifications, but do not remove visible eggs, cheese, dates, chocolate, sauces or other side items.
-- Still use the image to estimate visible ingredients and their weights.
-- Estimate ONLY the food currently visible in the image.
-- Do NOT infer the original/full portion size.
-- Do NOT compensate for food that may have already been eaten.
-- Include visible vegetables, fruits, nuts, sweets, sauces, dressings and side ingredients from the image.
-- If an item is visible but uncertain, include it with the most likely name and lower confidence.
-- Return ONLY valid JSON in the same format:
-{{
-  "prediction": "short English base dish name",
-  "prediction_translated": "short natural dish name in the user's language",
-  "prediction_language": "ru",
-  "ingredients": {{
-    "ingredient_name": {{
-      "name_translated": "name in user language",
-      "name_language": "ru",
-      "grams": 100,
-      "state": "cooked"
-    }}
-  }},
-  "confidence": 0.0
-}}
-
-Never use translated ingredient names as JSON keys. Ingredient keys must stay in English.
-
-Example:
-Previous AI recognition:
-prediction: "Кус-кус с яйцами и сыром"
-previous_ingredients:
-{{
-  "couscous": 150,
-  "boiled egg": 100,
-  "cheese": 30,
-  "almonds": 20,
-  "dates": 40,
-  "chocolate truffle": 15
-}}
-
-User clarification:
-"это пшеная каша и орехи фундук"
-
-Correct output:
-{{
-  "prediction": "Millet porridge with eggs, cheese, hazelnuts, dates and chocolate truffle",
-  "prediction_translated": "Пшенная каша с яйцами, сыром, фундуком, финиками и шоколадным трюфелем",
-  "prediction_language": "ru",
-  "ingredients": {{
-    "millet porridge": {{"name_translated": "пшенная каша", "name_language": "ru", "grams": 150, "state": "cooked"}},
-    "boiled egg": {{"name_translated": "яйцо", "name_language": "ru", "grams": 100, "state": "boiled"}},
-    "cheese": {{"name_translated": "сыр", "name_language": "ru", "grams": 30, "state": "unknown"}},
-    "hazelnuts": {{"name_translated": "фундук", "name_language": "ru", "grams": 20, "state": "raw"}},
-    "dates": {{"name_translated": "финики", "name_language": "ru", "grams": 40, "state": "dry"}},
-    "chocolate truffle": {{"name_translated": "шоколадный трюфель", "name_language": "ru", "grams": 15, "state": "unknown"}}
-  }},
-  "confidence": 0.82
-}}
-
-Incorrect:
-- Do not remove "chocolate truffle" just because the user did not mention it.
-- Do not remove dates, eggs or cheese if they are still visible.
-- Do not start the ingredient list from scratch unless the user explicitly says the previous list is completely wrong.
+Correction mode: user clarification overrides only items it actually corrects. Keep valid, still-visible ingredients and weights unless the user removes or changes them. Do not invent hidden items, compensate for eaten portions, or discard unmentioned visible sides, sauces, cheese or sweets. Re-estimate only the visible remaining edible food when correction changes the portion. Return ONLY the JSON contract above with English ingredient keys and translated display names.
 """.strip()
 
             resp = self._create_photo_completion(
@@ -361,6 +321,7 @@ Incorrect:
                         ],
                     }
                 ],
+                mode="photo_correction",
             )
 
             choice = resp.choices[0] if resp.choices else None
@@ -437,15 +398,10 @@ Important correction mode:
 """.strip()
             else:
                 body = f"{self.text_prompt}\n\nMeal description:\n{user_text.strip()}"
-            resp = self.ai.complete(
-                timeweb_model=TIMEWEB_GENERAL_MODEL, openai_model=self.model,
-                request=lambda client, model: client.chat.completions.create(
-                    model=model,
-                    messages=[{"role": "user", "content": body}],
-                    max_tokens=self.max_tokens,
-                    temperature=self.temperature,
-                ),
-                accepts=self._accepts_meal,
+            resp = self._create_food_completion(
+                [{"role": "user", "content": body}],
+                mode="text_correction" if correction and correction.strip() else "text",
+                timeweb_model=TIMEWEB_TEXT_MODEL, openai_model=self.model,
             )
             choice = resp.choices[0] if resp.choices else None
             if not choice or not choice.message or not choice.message.content:

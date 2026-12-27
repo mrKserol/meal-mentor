@@ -24,6 +24,9 @@ OPENAI_PHOTO_MODEL = os.getenv("OPENAI_PHOTO_MODEL", "").strip() or "gpt-6-luna"
 TIMEWEB_AI_TOKEN = os.getenv("TIMEWEB_AI_TOKEN", "").strip()
 TIMEWEB_PHOTO_MODEL = os.getenv("TIMEWEB_PHOTO_MODEL", "").strip() or "openai/gpt-6-luna"
 TIMEWEB_GENERAL_MODEL = os.getenv("TIMEWEB_GENERAL_MODEL", "").strip() or "openai/gpt-4o"
+# Food-description recognition is independent of label/additive analysis.
+TIMEWEB_TEXT_MODEL = os.getenv("TIMEWEB_TEXT_MODEL", "").strip() or "openai/gpt-6-luna"
+OPENAI_TEXT_MODEL = os.getenv("OPENAI_TEXT_MODEL", "").strip() or "gpt-6-luna"
 TIMEWEB_CHAT_MODEL = os.getenv("TIMEWEB_CHAT_MODEL", "").strip() or "openai/gpt-5.4-mini"
 OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-5.4-mini")
 OPENAI_CHAT_TEMPERATURE = float(os.getenv("OPENAI_CHAT_TEMPERATURE", "0.3"))
