@@ -49,6 +49,7 @@ from app.core.use_cases.meal_analysis import (
     analyze_meal_from_text,
     build_meal_item_specs_from_ingredients,
     resolve_meal_photo_urls_for_save,
+    recalculate_nutrition_from_ingredients,
 )
 from app.services.usage_limits import (
     check_label_analysis_limits,
@@ -59,6 +60,8 @@ from app.services.usage_limits import (
     record_text_ai_usage,
 )
 from app.core.use_cases.catalog_nutrition import active_catalog, public_match
+from app.services.personal_foods import (FoodName, FoodMacros, PersonalFoodInput, create_personal_food,
+    estimate_personal_macros, personal_option, personal_options, sign_estimate)
 from app.core.use_cases.meal_update import preview_meal_composition, update_meal_composition
 from app.services.ingredient_checker import analyze_label_from_image_bytes, format_label_result_for_telegram
 from app.services.nutrition_targets import (
@@ -219,10 +222,37 @@ def analyze_my_meal_image_text(
     return run_photo_draft_operation(db, current_user.id, body.photo_draft_id, key, perform)
 
 
+def _require_v4():
+    catalog = active_catalog()
+    if catalog is None or catalog.provider != "v4":
+        raise HTTPException(409, "Личный справочник доступен только с Nutrition v4.")
+
+
+@router.post("/me/ingredients/personal")
+def create_my_personal_food(body: PersonalFoodInput, current_user: User = Depends(get_current_user),
+                            db: Session = Depends(get_db)):
+    _require_v4()
+    return personal_option(create_personal_food(db, current_user.id, body))
+
+
+@router.post("/me/ingredients/estimate")
+def estimate_my_personal_food(body: FoodName, current_user: User = Depends(get_current_user),
+                              db: Session = Depends(get_db)):
+    _require_v4()
+    check_text_ai_limits(db, current_user)
+    try:
+        macros = FoodMacros.model_validate(estimate_personal_macros(body.name)).model_dump()
+    except Exception:
+        raise HTTPException(503, "Не удалось получить КБЖУ. Можно ввести значения вручную.")
+    record_text_ai_usage(db, current_user)
+    return {"macros": macros, "estimate_token": sign_estimate(current_user.id, body.name, macros)}
+
+
 @router.post("/me/ingredients/resolve", response_model=FoodNameResolveResponse)
 def resolve_my_ingredient_name(
     body: FoodNameResolveRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Resolve a user-typed ingredient name to canonical name for nutrition lookup."""
     name = (body.name or "").strip()
@@ -241,7 +271,8 @@ def resolve_my_ingredient_name(
             status="success", input_name=name, canonical_name=name, display_name=name,
             language=user_lang, default_state=body.state or "unknown", source=f"catalog_{catalog.provider}",
             nutrition_match=public_match(snapshot, state),
-            options=catalog.editor_options(name, state, current_food_id=body.current_food_id)
+            options=(personal_options(db, current_user.id, name, body.current_food_id)
+                     + catalog.editor_options(name, state, current_food_id=body.current_food_id))
             if catalog.provider == "v4" else None,
         )
     aliases = FoodAliasIndex(FOOD_ALIASES_PATH)
@@ -312,7 +343,7 @@ def save_my_meal(
         ingredients: dict[str, Any] = body.ingredients or {}
         if not ingredients:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="ingredients required")
-        items = build_meal_item_specs_from_ingredients(ingredients)
+        items = build_meal_item_specs_from_ingredients(ingredients, db=db, user_id=current_user.id)
         meal_dt = datetime.utcnow()
         if body.meal_local_datetime:
             try:
@@ -390,6 +421,12 @@ def get_my_meals_for_day(
 
 class WebMealPreviewRequest(BaseModel):
     ingredients: dict[str, Any]
+
+
+@router.post("/me/meals/recalculate")
+def preview_my_new_meal(body: WebMealPreviewRequest, current_user: User = Depends(get_current_user),
+                        db: Session = Depends(get_db)):
+    return recalculate_nutrition_from_ingredients(body.ingredients, db=db, user_id=current_user.id).to_api_dict()
 
 
 @router.post("/me/meals/{meal_id}/recalculate")

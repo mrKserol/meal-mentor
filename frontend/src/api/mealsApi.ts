@@ -73,6 +73,7 @@ export async function analyzeMealImageWithText(
 export async function recalculateMealNutrition(
   ingredients: Record<string, IngredientEntry>,
   savedMeal?: { id: number; accessToken: string },
+  accessToken?: string,
 ): Promise<Record<string, unknown>> {
   const request = Object.fromEntries(Object.entries(ingredients).map(([name, entry]) => {
     if (typeof entry !== "object" || entry === null) return [name, entry];
@@ -84,6 +85,13 @@ export async function recalculateMealNutrition(
       `/users/me/meals/${savedMeal.id}/recalculate`,
       { ingredients: request },
       { headers: { Authorization: `Bearer ${savedMeal.accessToken}` } },
+    );
+    return data;
+  }
+  if (accessToken) {
+    const { data } = await authClient.post<Record<string, unknown>>(
+      "/users/me/meals/recalculate", { ingredients: request },
+      { headers: { Authorization: `Bearer ${accessToken}` } },
     );
     return data;
   }
@@ -104,6 +112,8 @@ export type NutritionProductOption = {
   estimate_basis: string | null;
   reason: string | null;
   calories_per_100g: number | null;
+  source?: string;
+  macros?: PersonalFoodMacros;
 };
 
 export type FoodNameResolveResult = {
@@ -153,4 +163,21 @@ export async function saveMyMealToDiary(
   await authClient.post("/users/me/meals/save", payload, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
+}
+
+export type PersonalFoodMacros = { calories: number; proteins: number; fats: number; carbohydrates: number };
+
+export async function estimatePersonalFood(accessToken: string, name: string) {
+  const { data } = await authClient.post<{ macros: PersonalFoodMacros; estimate_token: string }>(
+    "/users/me/ingredients/estimate", { name }, { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  return data;
+}
+
+export async function createPersonalFood(accessToken: string, name: string, macros: PersonalFoodMacros, estimateToken?: string) {
+  const { data } = await authClient.post<NutritionProductOption>(
+    "/users/me/ingredients/personal", { name, ...macros, estimate_token: estimateToken },
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  return data;
 }

@@ -315,6 +315,24 @@ class Meal(Base):
     )
 
 
+class UserFood(Base):
+    __tablename__ = "user_foods"
+    id = Column(String(36), primary_key=True)
+    user_id = Column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(255), nullable=False)
+    name_key = Column(String(255), nullable=False)
+    calories = Column(Float, nullable=False)
+    proteins = Column(Float, nullable=False)
+    fats = Column(Float, nullable=False)
+    carbohydrates = Column(Float, nullable=False)
+    source = Column(String(32), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    __table_args__ = (
+        UniqueConstraint("user_id", "name_key", "calories", "proteins", "fats", "carbohydrates", "source",
+                         name="uq_user_food_profile"),
+    )
+
+
 class WebMealPhotoOperation(Base):
     __tablename__ = "web_meal_photo_operations"
 

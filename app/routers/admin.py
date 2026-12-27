@@ -275,8 +275,16 @@ def delete_user(
     db.query(FeatureUsage).filter(FeatureUsage.user_id == user_id).delete(synchronize_session=False)
     db.query(RefreshToken).filter(RefreshToken.user_id == user_id).delete(synchronize_session=False)
 
+    from app.db.models import UserFood
+    db.query(UserFood).filter(UserFood.user_id == user_id).delete(synchronize_session=False)
     db.delete(user)
     db.commit()
+
+
+@router.get("/nutrition/catalog-gaps")
+def nutrition_catalog_gaps(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    from app.services.personal_foods import catalog_gaps
+    return catalog_gaps(db)
 
 
 @router.get("/plans", response_model=list[AdminPlanResponse])

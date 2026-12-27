@@ -19,7 +19,7 @@ from app.core.use_cases.meal_item_edit import stored_item_nutrition
 from app.db.repository import get_meal_by_id_for_user, replace_meal_items_for_user
 
 
-def _edited_specs(ingredients, meal):
+def _edited_specs(ingredients, meal, db=None):
     saved = {item.item_name: item for item in meal.items}
     saved_by_id = {item.id: item for item in meal.items}
     pending = {}
@@ -58,7 +58,7 @@ def _edited_specs(ingredients, meal):
     if pending:
         catalog = active_catalog()
         if catalog:
-            entries = catalog_entries(pending, catalog)
+            entries = catalog_entries(pending, catalog, db=db, user_id=meal.user_id)
             matches = catalog_specs(entries)
             for key, spec in zip(entries, matches):
                 spec["nutrition_receipt"] = entries[key]["nutrition_receipt"]
@@ -76,7 +76,7 @@ def preview_meal_composition(db, user_id, meal_id, ingredients):
     if meal is None:
         return MealAnalysisResult(status="error", error="meal not found")
     try:
-        specs = _edited_specs(ingredients, meal)
+        specs = _edited_specs(ingredients, meal, db)
     except ValueError as exc:
         return MealAnalysisResult(status="error", error=str(exc))
     entries = {}
@@ -132,7 +132,7 @@ def update_meal_composition(
     if not meal:
         return {"status": "error", "error": "meal not found"}
     try:
-        specs = _edited_specs(ingredients, meal)
+        specs = _edited_specs(ingredients, meal, db)
     except ValueError as exc:
         return {"status": "error", "error": str(exc)}
     if not specs:

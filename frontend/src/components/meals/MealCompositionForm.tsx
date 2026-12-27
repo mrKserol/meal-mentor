@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { CircleMinus, Plus } from "lucide-react";
 
-import { recalculateMealNutrition, resolveIngredientName, type NutritionProductOption } from "../../api/mealsApi";
+import { recalculateMealNutrition, resolveIngredientName, estimatePersonalFood, createPersonalFood, type PersonalFoodMacros, type NutritionProductOption } from "../../api/mealsApi";
 import {
   formatMealNutrient,
   formatMealCalories,
@@ -32,6 +32,12 @@ function parseIngredientName(input: string): { name: string; grams: number } | n
 
   return { name: trimmed, grams: 0 };
 }
+
+const MACRO_FIELDS = [
+  ["calories", "Калории, ккал"], ["proteins", "Белки, г"], ["fats", "Жиры, г"], ["carbohydrates", "Углеводы, г"],
+] as const;
+type PersonalForm = { values: Record<keyof PersonalFoodMacros, string>; estimateToken?: string };
+const emptyPersonalForm = (): PersonalForm => ({ values: { calories: "", proteins: "", fats: "", carbohydrates: "" } });
 
 type ProductPickerState = { key: string | null; query: string; grams: number; currentFoodId?: string; state?: string };
 
@@ -69,6 +75,9 @@ export function MealCompositionForm({
   const [picker, setPicker] = useState<ProductPickerState | null>(null);
   const [expandedEstimate, setExpandedEstimate] = useState<string | null>(null);
   const [productOptions, setProductOptions] = useState<NutritionProductOption[] | null>(null);
+  const [personalForm, setPersonalForm] = useState<PersonalForm | null>(null);
+  const [personalBusy, setPersonalBusy] = useState(false);
+  const personalInFlight = useRef(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const lookupId = useRef(0);
@@ -88,7 +97,7 @@ export function MealCompositionForm({
       setRecalcError(null);
       try {
         const savedMeal = mealId && accessToken ? { id: mealId, accessToken } : undefined;
-        const raw = await recalculateMealNutrition(nextIngredients, savedMeal);
+        const raw = await recalculateMealNutrition(nextIngredients, savedMeal, accessToken);
         if (id !== requestId.current) return false;
         const parsed = parseAnalyzeResponse(raw);
         if (parsed.status !== "success") {
@@ -119,14 +128,15 @@ export function MealCompositionForm({
     await recalcNutritionForIngredients(mealData.ingredients);
   }, [mealData.ingredients, recalcNutritionForIngredients]);
 
-  const openPicker = (key: string | null, query = "", grams = 0, currentFoodId?: string, state?: string) => {
+  const openPicker = (key: string | null, query = "", grams = 0, currentFoodId?: string, state?: string, autoFind = false) => {
     lookupId.current += 1;
     setProductOptions(null);
+    setPersonalForm(null);
     setPickerError(null);
     setSearching(false);
     const target = { key, query, grams, currentFoodId, state };
     setPicker(target);
-    if (currentFoodId && accessToken) void findProducts(target);
+    if ((currentFoodId || autoFind) && accessToken) void findProducts(target);
   };
 
   const applyProduct = async (name: string, entry: IngredientEntry) => {
@@ -152,6 +162,7 @@ export function MealCompositionForm({
     }
     const id = ++lookupId.current;
     setSearching(true);
+    setPersonalForm(null);
     setPickerError(null);
     setProductOptions(null);
     try {
@@ -199,6 +210,51 @@ export function MealCompositionForm({
     });
   };
 
+  const personalError = (err: unknown) => {
+    const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+    return typeof detail === "string" ? detail : "Не удалось выполнить действие. Проверь значения и попробуй снова.";
+  };
+
+  const requestPersonalEstimate = async () => {
+    if (!picker || !accessToken || personalInFlight.current) return;
+    const id = lookupId.current;
+    personalInFlight.current = true;
+    setPersonalBusy(true);
+    setPickerError(null);
+    try {
+      const result = await estimatePersonalFood(accessToken, picker.query.trim());
+      if (id === lookupId.current) setPersonalForm({
+        values: Object.fromEntries(MACRO_FIELDS.map(([key]) => [key, String(result.macros[key])])) as PersonalForm["values"],
+        estimateToken: result.estimate_token,
+      });
+    } catch (err) {
+      if (id === lookupId.current) setPickerError(personalError(err));
+    } finally { personalInFlight.current = false; setPersonalBusy(false); }
+  };
+
+  const submitPersonalFood = async () => {
+    if (!picker || !personalForm || !accessToken || personalInFlight.current) return;
+    const id = lookupId.current;
+    const values = personalForm.values;
+    if (MACRO_FIELDS.some(([key]) => !values[key].trim() || !Number.isFinite(Number(values[key].replace(",", "."))) || Number(values[key].replace(",", ".")) < 0)) {
+      setPickerError("Заполни все четыре значения КБЖУ на 100 г.");
+      return;
+    }
+    const macros = Object.fromEntries(MACRO_FIELDS.map(([key]) => [key, Number(values[key].replace(",", "."))])) as PersonalFoodMacros;
+    personalInFlight.current = true;
+    setPersonalBusy(true);
+    setPickerError(null);
+    try {
+      const option = await createPersonalFood(accessToken, picker.query.trim(), macros, personalForm.estimateToken);
+      if (id === lookupId.current) await applyProduct(option.name, {
+        grams: picker.grams, state: option.state, selected_food_id: option.food_id,
+        nutrition_context: "manual", name_translated: option.name_ru, name_language: userLanguage, rematch: true,
+      });
+    } catch (err) {
+      if (id === lookupId.current) setPickerError(personalError(err));
+    } finally { personalInFlight.current = false; setPersonalBusy(false); }
+  };
+
   const productPicker = picker && (
     <form className="w-full space-y-2 rounded-xl border border-slate-200 bg-white p-3" onSubmit={(event) => {
       event.preventDefault();
@@ -209,7 +265,7 @@ export function MealCompositionForm({
         placeholder={picker.key === null ? "Например: рис 200" : "Например: рис"}
         className="w-full rounded-lg border border-slate-200 p-2 text-base" />
       <div className="flex flex-wrap gap-3 text-sm">
-        <button type="submit" disabled={searching || recalculating} className="font-semibold text-green-800">
+        <button type="submit" disabled={searching || recalculating || personalBusy} className="font-semibold text-green-800">
           {searching ? "Поиск…" : "Найти продукт"}
         </button>
         <button type="button" onClick={() => { lookupId.current += 1; setPicker(null); }}>Отмена</button>
@@ -220,6 +276,7 @@ export function MealCompositionForm({
           className="flex w-full flex-wrap justify-between gap-2 rounded-lg border border-slate-200 p-2 text-left text-sm">
           <span>
             {userLanguage === "en" ? option.name_en : option.name_ru}
+            {option.source?.startsWith("personal_") && <span className="text-green-800"> · Мой продукт</span>}
             {option.status === "estimated" && <span className="text-amber-900" title={option.estimate_basis || option.reason || undefined}> · аналог</span>}
           </span>
           {option.calories_per_100g != null && (
@@ -231,13 +288,41 @@ export function MealCompositionForm({
       ))}
       {productOptions?.length === 0 && (
         <div className="space-y-1 text-sm">
-          <p>В каталоге нет подходящего профиля.</p>
-          <button type="button" disabled={recalculating} className="text-green-800 underline"
+          <p>В каталоге нет подходящего продукта.</p>
+          {accessToken && <div className="flex flex-wrap gap-3">
+            <button type="button" disabled={personalBusy || recalculating} className="font-semibold text-green-800 underline"
+              onClick={() => void requestPersonalEstimate()}>{personalBusy ? "Подождите…" : "Запрос КБЖУ"}</button>
+            <button type="button" disabled={personalBusy || recalculating} className="font-semibold text-green-800 underline"
+              onClick={() => { setPickerError(null); setPersonalForm(emptyPersonalForm()); }}>Ручной ввод</button>
+          </div>}
+          <button type="button" disabled={recalculating || personalBusy} className="text-green-800 underline"
             onClick={() => void applyProduct(picker.query.trim(), {
               grams: picker.grams, state: "unknown", nutrition_context: "manual", rematch: true,
             })}>Оставить без нутриентов</button>
         </div>
       )}
+      {picker.currentFoodId?.startsWith("personal:") && !personalForm &&
+        productOptions?.some(option => option.food_id === picker.currentFoodId && option.macros) &&
+        <button type="button" disabled={personalBusy || recalculating} className="text-sm font-semibold text-green-800 underline"
+          onClick={() => {
+            const macros = productOptions.find(option => option.food_id === picker.currentFoodId)?.macros;
+            if (macros) setPersonalForm({ values: Object.fromEntries(MACRO_FIELDS.map(([key]) => [key, String(macros[key])])) as PersonalForm["values"] });
+          }}>Изменить КБЖУ</button>}
+      {personalForm && <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+        <p className="text-sm font-semibold">КБЖУ на 100 г</p>
+        {personalForm.estimateToken && <p className="text-xs text-amber-900">Значения предложены ИИ. Проверьте и при необходимости измените.</p>}
+        <div className="grid grid-cols-2 gap-2">
+          {MACRO_FIELDS.map(([key, label]) => <label key={key} className="text-xs text-slate-700">
+            {label}
+            <input aria-label={label} inputMode="decimal" value={personalForm.values[key]}
+              onChange={(event) => setPersonalForm(current => current && ({ ...current, values: { ...current.values, [key]: event.target.value } }))}
+              className="mt-1 w-full rounded-lg border border-slate-200 p-2 text-base" />
+          </label>)}
+        </div>
+        <p className="text-xs text-slate-500">Продукт сохранится в вашем личном справочнике.</p>
+        <button type="button" disabled={personalBusy || recalculating} className="font-semibold text-green-800 underline"
+          onClick={() => void submitPersonalFood()}>Добавить мой продукт</button>
+      </div>}
       {pickerError && <p role="alert" className="text-sm text-red-600">{pickerError}</p>}
     </form>
   );
@@ -315,7 +400,7 @@ export function MealCompositionForm({
               onClick={() => {
                 setExpandedEstimate(null);
                 if (picker?.key === name) { lookupId.current += 1; setPicker(null); }
-                else openPicker(name, displayName, grams, match?.display_name_ru ? match.food_id || undefined : undefined, structured?.state);
+                else openPicker(name, displayName, grams, match?.display_name_ru ? match.food_id || undefined : undefined, structured?.state, true);
               }} aria-expanded={picker?.key === name}>
               Изменить
             </button>
@@ -390,7 +475,7 @@ export function MealCompositionForm({
             if (incomplete && !confirmingIncomplete) setConfirmIncompleteFor(mealData.ingredients);
             else onPrimary();
           }}
-          disabled={primaryDisabled || recalculating}
+          disabled={primaryDisabled || recalculating || personalBusy}
           className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
         >
           {confirmingIncomplete && !primaryDisabled ? "Сохранить неполный результат" : primaryLabel}

@@ -16,6 +16,7 @@ from app.infrastructure.nutrition.catalog_v4 import NutritionCatalogV4
 from app.infrastructure.nutrition.catalog_v4_labels import labels
 from app.infrastructure.nutrition.group_lookup import normalize
 from app.infrastructure.nutrition.nutrition_v4_lookup import normalize as normalize_v4
+from app.services.personal_foods import PREFIX, personal_snapshot
 
 MACROS = {"calories": "calories", "proteins": "protein", "fats": "fat", "carbohydrates": "carbohydrate"}
 STORED_KEYS = {
@@ -91,7 +92,7 @@ def _draft_match(catalog, name, state, choice, receipt, context):
     return match, token
 
 
-def catalog_entries(ingredients, catalog, *, context=None):
+def catalog_entries(ingredients, catalog, *, context=None, db=None, user_id=None):
     entries = {}
     for key, payload in ingredients.items():
         key = key.strip()
@@ -101,8 +102,12 @@ def catalog_entries(ingredients, catalog, *, context=None):
         name = item.get("ingredient_name") if catalog.provider == "v4" else None
         name = name.strip() if isinstance(name, str) and name.strip() else key
         match_context = context or ("prepared_dish" if item.get("nutrition_context") == "prepared_dish" else "manual")
-        match, receipt = _draft_match(catalog, name, state, choice, item.get("nutrition_receipt"), match_context)
-        snapshot = catalog.snapshot(match)
+        if catalog.provider == "v4" and choice and choice.startswith(PREFIX):
+            snapshot = personal_snapshot(db, user_id, choice, catalog.fields, name, state, match_context)
+            match, receipt = snapshot, None
+        else:
+            match, receipt = _draft_match(catalog, name, state, choice, item.get("nutrition_receipt"), match_context)
+            snapshot = catalog.snapshot(match)
         name = match.get("selection_name", name)
         state = match.get("selection_state", state)
         nutrients = scaled_nutrients(snapshot, grams) if grams is not None else None

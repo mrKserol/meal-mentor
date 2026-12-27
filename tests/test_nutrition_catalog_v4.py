@@ -652,3 +652,98 @@ def test_generic_beef_editor_retains_all_six_options(api):
         "mm-pilot-3042", "mm-pilot-3043", "mm-pilot-3121",
         "mm-pilot-6343", "mm-pilot-6383", "mm-pilot-4045",
     }
+
+
+def test_personal_food_create_search_access_and_diary(api):
+    client, engine = api
+    name = "Шампиньоновое пюре"
+    values = {"calories": 80, "proteins": 4.5, "fats": 3.2, "carbohydrates": 8}
+    body = {"name": name, **values}
+    created = client.post("/users/me/ingredients/personal", json=body)
+    assert created.status_code == 200
+    food_id = created.json()["food_id"]
+    assert food_id.startswith("personal:")
+    assert client.post("/users/me/ingredients/personal", json=body).json()["food_id"] == food_id
+    own = client.post("/users/me/ingredients/resolve", json={"name": "шампиньоновое"}).json()["options"]
+    assert any(o["food_id"] == food_id for o in own)
+    entries = {name: {"grams": 150, "state": "unknown", "selected_food_id": food_id}}
+    preview = client.post("/users/me/meals/recalculate", json={"ingredients": entries}).json()
+    assert preview["nutrition"]["calories"] == 120
+    assert preview["nutrition_complete"] is True
+    assert preview["ingredients"][name]["nutrients"]["iron"]["value"] is None
+    with Session(engine) as db:
+        db.add(User(id=2, telegram_id=102, timezone="UTC"))
+        db.commit()
+    token, _ = create_access_token(2)
+    other = {"Authorization": f"Bearer {token}"}
+    assert not any(o["food_id"] == food_id for o in client.post("/users/me/ingredients/resolve", headers=other, json={"name": name}).json()["options"])
+    foreign = client.post("/users/me/meals/recalculate", headers=other, json={"ingredients": entries}).json()
+    assert foreign["nutrition"]["calories"] is None
+    public = client.post("/meals/recalculate", json={"ingredients": entries}).json()
+    assert public["nutrition"]["calories"] is None
+    assert client.post("/users/me/meals/save", json={"ingredients": preview["ingredients"], "source_type": "text"}).status_code == 200
+    day = client.get("/users/me/meals/day", params={"date": datetime.now(timezone.utc).date().isoformat()}).json()
+    meal = day["items"][0]
+    assert meal["calories"] == 120
+    rows = meal["items"]
+    assert rows[0]["nutrition_match"]["food_id"] == food_id
+    assert rows[0]["nutrition_match"]["source"] == "personal_manual"
+    entries[name]["grams"] = 200
+    assert client.patch(f"/users/me/meals/{meal['id']}", json={"ingredients": entries}).status_code == 200
+    day = client.get("/users/me/meals/day", params={"date": datetime.now(timezone.utc).date().isoformat()}).json()
+    assert day["items"][0]["calories"] == 160
+
+
+def test_personal_food_invalid_values_rejected(api):
+    client, _ = api
+    assert client.post("/users/me/ingredients/personal", json={"name": "Тест", "calories": -1, "proteins": 0, "fats": 0, "carbohydrates": 0}).status_code == 422
+
+
+def test_personal_estimate_uses_existing_quota_and_signed_source(api, monkeypatch):
+    client, engine = api
+    from app.routers import users
+    mock = Mock(return_value={"calories": 80, "proteins": 4, "fats": 3, "carbohydrates": 8})
+    monkeypatch.setattr(users, "estimate_personal_macros", mock)
+    check, record = Mock(), Mock()
+    monkeypatch.setattr(users, "check_text_ai_limits", check)
+    monkeypatch.setattr(users, "record_text_ai_usage", record)
+    result = client.post("/users/me/ingredients/estimate", json={"name": "Пюре шампиньонов"})
+    assert result.status_code == 200
+    data = result.json()
+    mock.assert_called_once_with("Пюре шампиньонов")
+    check.assert_called_once()
+    record.assert_called_once()
+    personal = client.post("/users/me/ingredients/personal", json={"name": "Пюре шампиньонов", **data["macros"], "estimate_token": data["estimate_token"]}).json()
+    assert personal["source"] == "personal_ai"
+    corrected = client.post("/users/me/ingredients/personal", json={"name": "Пюре шампиньонов", **data["macros"], "calories": 90, "estimate_token": data["estimate_token"]}).json()
+    assert corrected["source"] == "personal_manual"
+    record.assert_called_once()
+
+
+def test_personal_analytics_aggregates_only_at_least_three_accounts(api):
+    client, engine = api
+    from app.services.personal_foods import PersonalFoodInput, create_personal_food, catalog_gaps
+    assert client.get("/admin/nutrition/catalog-gaps").status_code == 403
+    with Session(engine) as db:
+        db.add_all([User(id=2, telegram_id=102), User(id=3, telegram_id=103)])
+        db.commit()
+        private = PersonalFoodInput(name="Редкое личное блюдо", calories=80, proteins=4, fats=3, carbohydrates=8)
+        shared = PersonalFoodInput(name="Популярное пюре", calories=80, proteins=4, fats=3, carbohydrates=8)
+        create_personal_food(db, 1, private)
+        for owner in (1, 2, 3):
+            create_personal_food(db, owner, shared)
+        result = catalog_gaps(db)
+        assert result["personal_products"] == [{"name": "популярное пюре", "count": 3, "accounts": 3}]
+        assert result["saved_unresolved"] == []
+
+
+def test_personal_estimate_quota_error_never_calls_model(api, monkeypatch):
+    from app.routers import users
+    from fastapi import HTTPException
+    client, _ = api
+    model = Mock()
+    monkeypatch.setattr(users, "estimate_personal_macros", model)
+    monkeypatch.setattr(users, "check_text_ai_limits", Mock(side_effect=HTTPException(429, "Лимит исчерпан")))
+    assert client.post("/users/me/ingredients/estimate", json={"name": "Пюре шампиньонов"}).status_code == 429
+    model.assert_not_called()
+    assert client.post("/users/me/ingredients/personal", json={"name": "Пюре шампиньонов", "calories": 80, "proteins": 4, "fats": 3, "carbohydrates": 8}).status_code == 200

@@ -200,11 +200,11 @@ def _build_meal_items(ingredients: dict[str, Any], nutrition_svc: NutritionServi
     return items
 
 
-def build_meal_item_specs_from_ingredients(ingredients: dict[str, Any]) -> list[dict[str, Any]]:
+def build_meal_item_specs_from_ingredients(ingredients: dict[str, Any], *, db=None, user_id=None) -> list[dict[str, Any]]:
     """Build persistable line items from an ingredients dict (for appending to an existing meal)."""
     catalog = active_catalog()
     if catalog is not None:
-        return catalog_specs(catalog_entries(ingredients, catalog))
+        return catalog_specs(catalog_entries(ingredients, catalog, db=db, user_id=user_id))
     return _build_meal_items(ingredients, _get_nutrition())
 
 
@@ -366,7 +366,7 @@ def analyze_meal_from_image_and_text(
 
 
 def recalculate_nutrition_from_ingredients(
-    ingredients: dict[str, Any], *, context: str | None = None,
+    ingredients: dict[str, Any], *, context: str | None = None, db=None, user_id=None,
 ) -> MealAnalysisResult:
     """Recalculate macros from an edited ingredients dict without OpenAI."""
     if not ingredients or not isinstance(ingredients, dict):
@@ -381,7 +381,7 @@ def recalculate_nutrition_from_ingredients(
 
     catalog = active_catalog()
     if catalog is not None:
-        entries = catalog_entries(ingredients, catalog, context=context)
+        entries = catalog_entries(ingredients, catalog, context=context, db=db, user_id=user_id)
         macros, totals, complete = aggregate_entries(entries)
         public = {key: {k: v for k, v in entry.items() if k != "_snapshot"} for key, entry in entries.items()}
         return MealAnalysisResult(
