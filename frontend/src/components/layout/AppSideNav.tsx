@@ -21,11 +21,6 @@ export function AppSideNav({ activeItem, onNewMeal, onCompositionClick }: AppSid
 
   return (
     <aside className="fixed left-0 top-14 z-40 hidden h-[calc(100vh-3.5rem)] w-64 flex-col border-r border-slate-200 bg-slate-50 p-4 lg:flex">
-      <div className="mb-6 px-2">
-        <p className="text-lg font-black text-slate-900">Meal Mentor</p>
-        <p className="text-sm font-medium leading-relaxed text-slate-500">AI Nutrition Guide</p>
-      </div>
-
       <nav className="flex flex-1 flex-col gap-1">
         <button
           type="button"

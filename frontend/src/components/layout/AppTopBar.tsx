@@ -1,7 +1,8 @@
-import { Bell, ChevronDown, ClipboardList, FileText, HelpCircle, LogOut, Shield, User, UserRound } from "lucide-react";
+import { Bell, Bug, ChevronDown, ClipboardList, FileText, HelpCircle, LogOut, MessageCircle, Shield, User, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { LEGAL_SUPPORT_EMAIL } from "../legal/legalDocuments";
 
 interface AppTopBarProps {
   title?: string;
@@ -12,35 +13,41 @@ interface AppTopBarProps {
 export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: AppTopBarProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<"profile" | "help" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
+  const profileMenuOpen = openMenu === "profile";
+  const helpMenuOpen = openMenu === "help";
+  const closeMenu = () => setOpenMenu(null);
   const letter = avatarFallback.trim().slice(0, 1).toUpperCase() || "?";
   const isAdmin = user?.role === "admin";
   const isCuratorModeAvailable = user?.role === "curator" || user?.role === "admin";
 
   useEffect(() => {
-    if (!profileMenuOpen) return;
+    if (!openMenu) return;
 
-    const handleMouseDown = (event: MouseEvent) => {
+    const handlePointerDown = (event: PointerEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) {
-        setProfileMenuOpen(false);
+        setOpenMenu(null);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setProfileMenuOpen(false);
+        setOpenMenu(null);
+        (openMenu === "help" ? helpButtonRef : profileButtonRef).current?.focus();
       }
     };
 
-    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [profileMenuOpen]);
+  }, [openMenu]);
 
   return (
     <header className="fixed left-0 right-0 top-0 z-50 flex w-full items-center justify-between border-b border-slate-200 bg-white/90 h-14 px-4 shadow-sm backdrop-blur-md sm:px-6">
@@ -59,7 +66,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <div ref={menuRef} className="relative flex shrink-0 items-center gap-1 sm:gap-2">
         <button
           type="button"
           className="hidden rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 min-[360px]:inline-flex"
@@ -70,18 +77,70 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
         </button>
 
         <button
+          ref={helpButtonRef}
           type="button"
-          className="hidden rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 min-[360px]:inline-flex"
-          aria-label="Справка (скоро)"
-          disabled
+          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 ${helpMenuOpen ? "bg-green-50 text-green-700" : "text-slate-600 hover:bg-slate-100"}`}
+          aria-label="Помощь и информация"
+          title="Помощь и информация"
+          aria-expanded={helpMenuOpen}
+          aria-controls={helpMenuOpen ? "app-help-menu" : undefined}
+          onClick={() => setOpenMenu((prev) => prev === "help" ? null : "help")}
         >
-          <HelpCircle className="h-5 w-5 opacity-60" aria-hidden />
+          <HelpCircle className="h-5 w-5" aria-hidden />
         </button>
 
-        <div ref={menuRef} className="relative ml-1">
+        {helpMenuOpen ? (
+          <section
+            id="app-help-menu"
+            aria-label="Помощь и информация"
+            className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-lg shadow-slate-900/10"
+          >
+            <h2 className="px-4 pb-1 pt-2 text-xs font-semibold text-slate-500">Поддержка</h2>
+            <a
+              href={`mailto:${LEGAL_SUPPORT_EMAIL}?subject=${encodeURIComponent("Вопрос о MealMentor")}`}
+              onClick={closeMenu}
+              className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <MessageCircle className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+              Задать вопрос
+            </a>
+            <a
+              href={`mailto:${LEGAL_SUPPORT_EMAIL}?subject=${encodeURIComponent("Ошибка в MealMentor")}`}
+              onClick={closeMenu}
+              className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <Bug className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+              Сообщить об ошибке
+            </a>
+            <div className="mt-2 border-t border-slate-100 pt-2">
+              <h2 className="px-4 pb-1 text-xs font-semibold text-slate-500">О сервисе</h2>
+              {[
+                ["/privacy", "Политика конфиденциальности"],
+                ["/terms", "Условия использования"],
+                ["/disclaimer", "Дисклеймер"],
+              ].map(([path, label]) => (
+                <button
+                  key={path}
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    navigate(path);
+                  }}
+                  className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  <FileText className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <div className="relative ml-1">
           <button
+            ref={profileButtonRef}
             type="button"
-            onClick={() => setProfileMenuOpen((prev) => !prev)}
+            onClick={() => setOpenMenu((prev) => prev === "profile" ? null : "profile")}
             className="flex items-center gap-1 rounded-full border border-green-200 bg-green-50 py-1 pl-1 pr-2 text-sm font-bold uppercase text-green-700 transition hover:bg-green-100"
             title="Профиль"
             aria-label="Открыть меню профиля"
@@ -97,13 +156,13 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
           {profileMenuOpen ? (
             <div
               role="menu"
-              className="absolute right-0 mt-2 w-56 max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-lg shadow-slate-900/10"
+              className="absolute right-0 mt-2 w-48 max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-lg shadow-slate-900/10"
             >
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  setProfileMenuOpen(false);
+                  setOpenMenu(null);
                   navigate("/onboarding/profile");
                 }}
                 className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
@@ -117,7 +176,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    setProfileMenuOpen(false);
+                    setOpenMenu(null);
                     navigate("/admin");
                   }}
                   className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
@@ -132,7 +191,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    setProfileMenuOpen(false);
+                    setOpenMenu(null);
                     navigate("/curator");
                   }}
                   className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
@@ -146,39 +205,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  setProfileMenuOpen(false);
-                  navigate("/disclaimer");
-                }}
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                <FileText className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
-                Дисклеймер
-              </button>
-
-              {[
-                ["/privacy", "Политика конфиденциальности"],
-                ["/terms", "Условия использования"],
-              ].map(([path, label]) => (
-                <button
-                  key={path}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setProfileMenuOpen(false);
-                    navigate(path);
-                  }}
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  <FileText className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
-                  {label}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setProfileMenuOpen(false);
+                  setOpenMenu(null);
                   void onLogout();
                 }}
                 className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
