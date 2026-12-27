@@ -129,7 +129,8 @@ def public_match(snapshot, state=None, name_translated=None):
         requested = state if state not in (None, "unknown") else snapshot.get("requested_state")
         name, basis = labels(snapshot.get("food_key"), requested, snapshot.get("source_state"),
                              snapshot["profile"]["name_ru"], snapshot["status"], name_translated)
-        result.update(display_name_ru=name, estimate_basis_ru=basis)
+        result.setdefault("display_name_ru", name)
+        result.setdefault("estimate_basis_ru", basis)
     return result
 
 

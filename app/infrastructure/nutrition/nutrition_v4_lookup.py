@@ -18,6 +18,10 @@ PREPARED_CONTEXTS = {"prepared_dish", "ready_dish", "dish", "prepared"}
 GRAIN_KEYS = {"rice_white", "rice_brown", "rice_white_short", "rice_noodles", "buckwheat", "pasta",
               "quinoa", "bulgur", "couscous", "barley_pearl", "millet", "oat_grain", "oat_flakes", "chickpea"}
 PROXIES = {
+    ("frankfurter_generic", "fried"): ("grilled", "Сосиски на гриле из мяса и птицы; "
+                                      "при жарке на сковороде количество масла может отличаться."),
+    ("frankfurter_generic", "baked"): ("grilled", "Сосиски из мяса и птицы на гриле вместо запекания; "
+                                      "калорийность зависит от влаги и добавленного масла."),
     ("chicken_meat", "boiled"): ("stewed", "Тушёное куриное мясо без кожи; влажный нагрев близок к варке. "
                                   "Часть тушки и состав отвара не уточнены."),
     ("salmon_atlantic_farmed", "baked"): ("cooked", "Фермерский атлантический лосось, приготовленный сухим жаром; "

@@ -66,6 +66,18 @@ ADDITIONS = """
 7137|chicken_drumstick|roasted|Куриная голень запечённая без кожи|Roasted chicken drumstick meat only|голень без кожи;куриная голень без кожи|chicken drumstick meat only
 6622|chicken_drumstick|stewed|Куриная голень тушёная без кожи|Stewed chicken drumstick meat only|голень без кожи;куриная голень без кожи|chicken drumstick meat only
 6276|chicken_drumstick_skin|stewed|Куриная голень тушёная с кожей|Stewed chicken drumstick with skin|голень с кожей;куриная голень с кожей|chicken drumstick skin on;chicken drumstick with skin
+340|frankfurter_generic|as_sold|Сосиски мясные (как продаются)|Meat frankfurter as sold|сосиски;сосиска;сосиски мясные;сосиски мясные как продаются|sausage;sausages;frankfurter;frankfurters;meat frankfurter
+1118|frankfurter_generic|cooked|Сосиски мясные разогретые|Heated meat frankfurter|сосиски;сосиска;сосиски мясные;сосиски готовые;сосиски разогретые|sausage;sausages;frankfurter;frankfurters;meat frankfurter;heated frankfurter
+4006|frankfurter_generic|boiled|Сосиски варёные из мяса и птицы|Boiled meat and poultry frankfurter|сосиски;сосиска;сосиски мясные;сосиски варёные|sausage;sausages;frankfurter;frankfurters;meat frankfurter;boiled frankfurter
+3837|frankfurter_generic|grilled|Сосиски на гриле из мяса и птицы|Grilled meat and poultry frankfurter|сосиски;сосиска;сосиски мясные;сосиски на гриле|sausage;sausages;frankfurter;frankfurters;meat frankfurter;grilled frankfurter
+140|frankfurter_chicken|as_sold|Сосиски куриные|Chicken frankfurter|куриные сосиски;сосиски куриные|chicken frankfurter;chicken sausages;chicken sausage
+210|frankfurter_turkey|as_sold|Сосиски из индейки|Turkey frankfurter|сосиски из индейки;индюшачьи сосиски|turkey frankfurter;turkey sausage;turkey sausages
+329|frankfurter_pork|as_sold|Сосиски свиные|Pork frankfurter|свиные сосиски;сосиски свиные|pork frankfurter;pork sausage;pork sausages
+901|frankfurter_beef|as_sold|Сосиски говяжьи неразогретые|Unheated beef frankfurter|говяжьи сосиски;сосиски говяжьи|beef frankfurter;beef sausages;beef sausage
+1119|frankfurter_beef|cooked|Сосиски говяжьи разогретые|Heated beef frankfurter|говяжьи сосиски;сосиски говяжьи|beef frankfurter;beef sausages;beef sausage
+71|frankfurter_meatless|as_sold|Сосиски без мяса|Meatless frankfurter|сосиски без мяса;вегетарианские сосиски|meatless frankfurter;meatless sausage;vegetarian sausage
+1053|frankfurter_beef_lowfat|as_sold|Сосиски говяжьи сниженной жирности|Low-fat beef frankfurter|сосиски говяжьи нежирные|low fat beef frankfurter
+2224|frankfurter_lowfat|as_sold|Сосиски из мяса и птицы сниженной жирности|Low-fat meat and poultry frankfurter|сосиски нежирные;сосиски сниженной жирности|low fat frankfurter
 """.strip()
 
 
@@ -91,6 +103,19 @@ def main():
     fields = columns[columns.index("calories"):]
     assert len(fields) == 74
     existing = {r["source_id"]: r for r in rows}
+    # A generic cheese label is an explicitly marked estimate based on Gouda.
+    # Preserve the specific profile and all its nutrient values.
+    gouda = existing["567"]
+    assert gouda["food_key"] == "gouda" and gouda["food_id"] == master["567"]["food_id"]
+    updated_aliases = False
+    for field, aliases in (("aliases_ru", ["сыр"]), ("aliases_en", ["cheese"]),
+                           ("typical_aliases", ["сыр", "cheese"])):
+        terms = json.loads(gouda[field])
+        for alias in aliases:
+            if alias not in terms:
+                terms.append(alias)
+                updated_aliases = True
+        gouda[field] = packed(terms)
     keys = {(r["food_key"], r["state"]) for r in rows}
     added = []
     for line in ADDITIONS.splitlines():
@@ -113,7 +138,10 @@ def main():
                    aliases_ru=packed(ru_aliases.split(";")), aliases_en=packed(en_aliases.split(";")),
                    state=state, is_default=int((key, state) not in keys), source_id=sid,
                    source_name=src["name"], source="data/nutrition.csv", basis_g=100,
-                   typical_aliases="[]", as_served_ingredient=int(served),
+                   typical_aliases=packed(["сосиски", "сосиска", "сосиски мясные", "sausage", "sausages",
+                                           "frankfurter", "frankfurters", "meat frankfurter"]
+                                          + (["сосиски готовые"] if state == "cooked" else []))
+                   if key == "frankfurter_generic" else "[]", as_served_ingredient=int(served),
                    unconfirmed_zero_nutrients=packed(zeros), quality_flags=packed(flags),
                    **{f: src[f] for f in fields})
         added.append(row)
@@ -121,8 +149,13 @@ def main():
     assert len({r["food_id"] for r in [*rows, *added]}) == len(rows) + len(added)
     for row in rows:
         assert all(row[field] == source[row["source_id"]][field] for field in fields)
-    if added:
-        # Append to the existing UTF-8 BOM file, keeping every old row byte-identical.
+    if updated_aliases:
+        # Only Gouda's alias metadata changes; all source cells stay unchanged.
+        with CATALOG.open("w", encoding="utf-8-sig", newline="") as stream:
+            table = csv.DictWriter(stream, fieldnames=columns)
+            table.writeheader()
+            table.writerows([*rows, *added])
+    elif added:
         with CATALOG.open("a", encoding="utf-8", newline="") as stream:
             csv.DictWriter(stream, fieldnames=columns).writerows(added)
     print(f"Added {len(added)} profiles; total {len(rows)+len(added)}; SHA-256 {sha(CATALOG)}")

@@ -50,7 +50,7 @@ def test_approved_contract_through_runtime_provider(catalog, row):
 
 def test_reference_corpus_size_and_catalog(catalog):
     assert len(CASES) == len(BY_ID) == 182
-    assert len(catalog.rows) == 436
+    assert len(catalog.rows) == 448
     assert len(catalog.fields) == 74
 
 
@@ -449,7 +449,11 @@ def test_manual_partial_catalog_search(api, catalog, query, expected):
         assert all(catalog.rows[o["food_id"]]["source_name"].startswith("Cheese,") for o in options)
     if query in {"бразильский", "бразил", "сыр га", "чедд"}:
         assert ids == expected
-    assert catalog.resolve(query, "unknown", "prepared_dish")["food_id"] is None
+    automatic = catalog.resolve(query, "unknown", "prepared_dish")
+    if query in {"сыр", "cheese"}:
+        assert (automatic["food_id"], automatic["status"]) == ("mm-food-0567", "estimated")
+    else:
+        assert automatic["food_id"] is None
 
 
 def test_partial_search_explicit_selection_can_be_saved(api):
@@ -525,3 +529,84 @@ def test_expanded_catalog_does_not_invent_missing_variants(catalog):
         assert catalog.editor_options(query, "unknown") == []
     for query in ("заправка", "бургер", "кориандр"):
         assert catalog.resolve(query, "unknown", "prepared_dish")["food_id"] is None
+
+@pytest.mark.parametrize(("name", "state", "source_id", "kcal"), [
+    ("cheese", "unknown", "567", 356),
+    ("сыр", "unknown", "567", 356),
+    ("sausage", "unknown", "1118", 278),
+    ("sausages", "cooked", "1118", 278),
+    ("сосиски", "boiled", "4006", 298),
+    ("сосиски", "fried", "3837", 302),
+    ("frankfurter", "grilled", "3837", 302),
+])
+def test_generic_photo_profiles_are_estimates(catalog, name, state, source_id, kcal):
+    result = catalog_entries({name: {"grams": 100, "state": state,
+                                    "nutrition_context": "prepared_dish"}}, catalog)[name]
+    match = result["nutrition_match"]
+    assert match["status"] == "estimated"
+    assert match["source_id"] == source_id
+    assert "вид не уточнён" in match["display_name_ru"]
+    assert match["estimate_basis_ru"]
+    assert result["nutrients"]["calories"]["value"] == kcal
+    if state == "fried":
+        assert match["source_state"] == "grilled"
+        assert "жареные" in match["display_name_ru"]
+
+
+def test_generic_search_offers_variants_even_after_automatic_estimate(api):
+    client, _ = api
+    for query, source_ids in [
+        ("сыр", {"567", "591", "448", "2000"}),
+        ("сосиски", {"340", "1118", "4006", "3837", "140", "210", "329", "1119"}),
+    ]:
+        response = client.post("/users/me/ingredients/resolve", json={"name": query})
+        assert response.status_code == 200
+        options = response.json()["options"]
+        assert {o["food_id"] for o in options} >= {f"mm-food-{int(sid):04}" if sid not in {"591","448"} else f"mm-pilot-{int(sid):04}" for sid in source_ids}
+        assert all(o["status"] == "exact" for o in options)
+    for label, food_id in [
+        ("Сыр (вид не уточнён)", "mm-food-0567"),
+        ("Сосиски жареные (вид не уточнён)", "mm-food-3837"),
+    ]:
+        options = client.post("/users/me/ingredients/resolve", json={
+            "name": label, "state": "fried" if "жареные" in label else "unknown",
+            "current_food_id": food_id,
+        }).json()["options"]
+        assert len(options) >= 8
+
+
+def test_generic_photo_plate_can_be_corrected_and_preserves_snapshot(api, catalog):
+    client, _ = api
+    body = {"ingredients": {
+        "sausages": {"grams": 170, "state": "fried", "nutrition_context": "prepared_dish"},
+        "cucumber": {"grams": 130, "state": "raw", "nutrition_context": "prepared_dish"},
+        "rye bread": {"grams": 55, "state": "unknown", "nutrition_context": "prepared_dish"},
+        "cheese": {"grams": 60, "state": "unknown", "nutrition_context": "prepared_dish"},
+    }}
+    preview = client.post("/meals/recalculate", json=body).json()
+    assert preview["nutrition_complete"]
+    assert preview["ingredients"]["cheese"]["nutrients"]["calories"]["value"] == pytest.approx(213.6)
+    assert preview["ingredients"]["sausages"]["nutrients"]["calories"]["value"] == pytest.approx(513.4)
+    assert client.post("/users/me/meals/save", json={"ingredients": preview["ingredients"]}).status_code == 200
+    meal, = client.get("/users/me/meals/day", params={"date": datetime.now(timezone.utc).date().isoformat()}).json()["items"]
+    assert "вид не уточнён" in meal["items"][0]["display_name"]
+    assert "вид не уточнён" in meal["items"][-1]["display_name"]
+    cheese = meal["items"][-1]
+    options = client.post("/users/me/ingredients/resolve", json={"name": cheese["display_name"], "current_food_id": cheese["nutrition_match"]["food_id"]}).json()["options"]
+    feta = next(o for o in options if o["food_id"] == "mm-pilot-0591")
+    replacement = client.post(f"/users/me/meals/{meal['id']}/recalculate",json={"ingredients":{
+        feta["name"]: {"grams":60,"state":feta["state"],"selected_food_id":feta["food_id"],"meal_item_id":cheese["id"],"rematch":True},
+    }}).json()
+    assert next(iter(replacement["ingredients"].values()))["nutrition_match"]["status"] == "exact"
+
+
+@pytest.mark.parametrize(("name","state","source_id"),[
+    ("chicken frankfurter","unknown","140"), ("сосиски куриные","unknown","140"),
+    ("pork frankfurter","unknown","329"), ("gauda","unknown","567"),
+])
+def test_specific_names_are_not_substituted(catalog,name,state,source_id):
+    # The canonical name Gouda is already a supported English name.
+    query = "gouda" if name == "gauda" else name
+    match = catalog.resolve(query,state,"manual")
+    assert match["status"] == "exact"
+    assert catalog.rows[match["food_id"]]["source_id"] == source_id

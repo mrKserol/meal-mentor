@@ -9,7 +9,15 @@ from app.infrastructure.nutrition.catalog_v3 import nutrient_unit, parse_cell, s
 from app.infrastructure.nutrition.catalog_v4_labels import display_state, labels
 from app.infrastructure.nutrition.nutrition_v4_lookup import Catalog, answer, context_prepared, normalize, split_state
 
-CATALOG_SHA256 = "ef4a913237ce6a58002a64c6a7ca7074f7c3922fe0fa8eda3e6c34ff307c2b09"
+CATALOG_SHA256 = "9856590928ef0ad56ae104c2d84b81552874e1bf0e5929f6343aed451af3ce4f"
+
+GENERIC_CHEESE = {"сыр", "cheese"}
+GENERIC_SAUSAGES = {"сосиски", "сосиска", "сосиски мясные", "сосиски готовые", "sausage", "sausages",
+                    "frankfurter", "frankfurters", "meat frankfurter"}
+SAUSAGE_STATES = {"unknown": "готовые", "cooked": "готовые", "boiled": "варёные",
+                  "fried": "жареные", "grilled": "на гриле", "baked": "запечённые",
+                  "roasted": "запечённые", "as_sold": ""}
+
 
 
 class NutritionCatalogV4(Catalog):
@@ -21,8 +29,8 @@ class NutritionCatalogV4(Catalog):
         if hashlib.sha256(path.read_bytes()).hexdigest() != CATALOG_SHA256:
             raise ValueError(f"Nutrition v4 catalog SHA-256 mismatch: {path}")
         super().__init__(path)
-        if len(self.rows) != 436:
-            raise ValueError("Nutrition v4 must contain 436 distinct food IDs")
+        if len(self.rows) != 448:
+            raise ValueError("Nutrition v4 must contain 448 distinct food IDs")
         columns = list(next(iter(self.rows.values())))
         self.fields = columns[columns.index("calories"):columns.index("water") + 1]
         if len(self.fields) != 74:
@@ -55,6 +63,10 @@ class NutritionCatalogV4(Catalog):
             key = row["food_key"]
             if source_name.startswith("Cheese,") and not key.startswith("cottage_"):
                 terms.extend((f"сыр {row['name_ru']}", f"cheese {row['name_en']}"))
+            if source_name.startswith("Frankfurter,"):
+                terms.extend((f"сосиски {row['name_ru']}", f"сосиска {row['name_ru']}",
+                              f"sausage {row['name_en']}", f"sausages {row['name_en']}",
+                              f"frankfurter {row['name_en']}", f"frankfurters {row['name_en']}"))
             if source_name.startswith(("Nuts,", "Peanuts,")) and key not in {"coconut_milk", "coconut_cream"}:
                 terms.extend((f"орех {row['name_ru']}", f"орехи {row['name_ru']}",
                               f"nut {row['name_en']}", f"nuts {row['name_en']}"))
@@ -77,6 +89,21 @@ class NutritionCatalogV4(Catalog):
                 match = answer("exact", "Профиль выбран пользователем.", row)
         if row and match["status"] == "exact" and match["food_id"] == choice:
             match.update(selection_name=row["name_en"], selection_state=row["state"])
+        # Keep a vague recognition vague in the diary even when a representative
+        # source profile is available. The ID and nutrient cells are still real.
+        selected = self.rows.get(match["food_id"])
+        base, _ = split_state(normalize(name))
+        requested = self.requested_state(name, state)
+        if selected and match["status"] == "estimated":
+            key = selected["food_key"]
+            if key == "gouda" and base in GENERIC_CHEESE:
+                match.update(display_name_ru="Сыр (вид не уточнён)",
+                             estimate_basis_ru="оценка по профилю «Гауда»")
+            elif key == "frankfurter_generic" and base in GENERIC_SAUSAGES:
+                adjective = SAUSAGE_STATES.get(requested, "")
+                title = "Сосиски" + (f" {adjective}" if adjective else "") + " (вид не уточнён)"
+                match.update(display_name_ru=title,
+                             estimate_basis_ru=f"оценка по профилю «{selected['name_ru']}»")
         return {
             **match, "group_id": None,
             "requested_state": self.requested_state(name, state),
@@ -125,6 +152,8 @@ class NutritionCatalogV4(Catalog):
             # A bare cheese category should not return a sauce containing cheese.
             if words in (["сыр"], ["cheese"]) and not self.rows[food_id]["source_name"].startswith("Cheese,"):
                 continue
+            if " ".join(words) in GENERIC_SAUSAGES and not self.rows[food_id]["source_name"].startswith("Frankfurter,"):
+                continue
             scores = [
                 sum(word in term for word in words)
                 for term in terms
@@ -146,9 +175,21 @@ class NutritionCatalogV4(Catalog):
     def editor_options(self, name, state, *, current_food_id=None):
         # An existing row provides its product identity, independent of the localized label.
         # Typing a new query omits current_food_id and uses the ordinary manual lookup.
+        current = self.rows.get(current_food_id)
+        term = normalize(name)
+        # When editing a generic estimate show actual products, not just its default ID.
+        if current and "вид не уточнен" in term:
+            if current["food_key"] == "gouda":
+                return self._partial_editor_options("сыр", "unknown")
+            if current["food_key"] == "frankfurter_generic":
+                return self._partial_editor_options("сосиски", "unknown")
+        if not current and state == "unknown":
+            if term in GENERIC_CHEESE:
+                return self._partial_editor_options(term, "unknown")
+            if term in GENERIC_SAUSAGES:
+                return self._partial_editor_options("сосиски" if any(ord(ch) > 127 for ch in term) else "sausage", "unknown")
         match = self.resolve(name, state, "manual")
         requested = self.requested_state(name, state)
-        current = self.rows.get(current_food_id)
         if current:
             options = [self._editor_option(row["food_id"], row["name_en"], row["state"], "exact")
                        for row in self.rows.values() if row["food_key"] == current["food_key"]]
