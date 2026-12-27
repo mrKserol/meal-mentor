@@ -43,8 +43,8 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
   }, [profileMenuOpen]);
 
   return (
-    <header className="fixed left-0 right-0 top-0 z-50 flex w-full items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 shadow-sm backdrop-blur-md sm:px-6">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="fixed left-0 right-0 top-0 z-50 flex w-full items-center justify-between border-b border-slate-200 bg-white/90 h-14 px-4 shadow-sm backdrop-blur-md sm:px-6">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <img
           src="/icons/smallicon.png"
           alt=""
@@ -53,13 +53,16 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
           height={32}
           aria-hidden
         />
-        <h1 className="truncate text-lg font-bold tracking-tight text-green-600 sm:text-xl">{title}</h1>
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-bold leading-5 tracking-tight text-green-600 sm:text-xl sm:leading-6">{title}</h1>
+          <p className="text-xs leading-4 text-slate-600">может делать ошибки</p>
+        </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <button
           type="button"
-          className="rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100"
+          className="hidden rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 min-[360px]:inline-flex"
           aria-label="Уведомления (скоро)"
           disabled
         >
@@ -68,7 +71,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
 
         <button
           type="button"
-          className="rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100"
+          className="hidden rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 min-[360px]:inline-flex"
           aria-label="Справка (скоро)"
           disabled
         >

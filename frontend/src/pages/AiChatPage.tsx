@@ -378,6 +378,7 @@ export function AiChatPage() {
                     Отправить
                   </button>
                 </div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">рекомендации носят информационный характер и не заменяют консультацию врача или диетолога</p>
               </div>
             </section>
           </div>

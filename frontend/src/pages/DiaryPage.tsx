@@ -225,6 +225,7 @@ export function DiaryPage() {
               <div>
                 <p className="text-sm font-bold text-green-950">Совет ИИ</p>
                 <p className="mt-1 text-sm text-slate-600">Пейте больше воды сегодня!</p>
+                <p className="mt-2 text-xs leading-relaxed text-green-900">не медицинская рекомендация · при хронических заболеваниях и аллергиях проконсультируйтесь со специалистом</p>
               </div>
             </div>
           </section>

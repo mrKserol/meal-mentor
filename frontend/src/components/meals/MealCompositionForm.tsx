@@ -341,7 +341,10 @@ export function MealCompositionForm({
         }
       />
 
-      <p className="text-sm font-semibold text-slate-900">Состав и вес (г):</p>
+      <div className="space-y-1">
+        <p className="text-sm font-semibold text-slate-900">Состав и вес (г):</p>
+        <p className="text-xs leading-relaxed text-slate-600">расчёт приблизительный · возможны ошибки в весе и составе</p>
+      </div>
 
       <div className="space-y-2">
         {Object.entries(mealData.ingredients).map(([name, entry]) => {
