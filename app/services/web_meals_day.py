@@ -32,7 +32,7 @@ def build_web_meal_day_row(meal: Meal, user: User) -> WebMealDayRow:
             sugar_g += int(n.sugar_g or 0)
             sodium_mg += int(n.sodium_mg or 0)
             saturated_fat_g += float(n.saturated_fat_g or 0)
-        match = public_match(it.nutrition_snapshot)
+        match = public_match(it.nutrition_snapshot, it.ingredient_state, it.name_translated)
         has_catalog_items |= match is not None
         nutrients = scaled_nutrients(it.nutrition_snapshot, it.estimated_weight_g) if it.estimated_weight_g is not None else None
         values = {
@@ -41,7 +41,7 @@ def build_web_meal_day_row(meal: Meal, user: User) -> WebMealDayRow:
         }
         profile = (match or {}).get("profile")
         display_name = (
-            profile["name_en"] if user.language == "en" else profile["name_ru"] or profile["name_en"]
+            profile["name_en"] if user.language == "en" else match.get("display_name_ru") or profile["name_ru"] or profile["name_en"]
         ) if profile else it.name_translated or it.item_name
         lines.append(
             WebMealDayItemLine(

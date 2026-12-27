@@ -1,7 +1,7 @@
 import axios from "axios";
 
 import { authClient } from "./authApi";
-import type { IngredientEntry } from "../utils/mealFlow";
+import type { IngredientEntry, NutritionMatch } from "../utils/mealFlow";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -93,6 +93,19 @@ export async function recalculateMealNutrition(
   return data;
 }
 
+export type NutritionProductOption = {
+  food_id: string;
+  name: string;
+  name_ru: string;
+  name_en: string;
+  state: string;
+  source_state: string;
+  status: "exact" | "estimated";
+  estimate_basis: string | null;
+  reason: string | null;
+  calories_per_100g: number | null;
+};
+
 export type FoodNameResolveResult = {
   status: string;
   input_name: string;
@@ -103,12 +116,14 @@ export type FoodNameResolveResult = {
   category: string | null;
   source: string | null;
   confidence: number | null;
+  options?: NutritionProductOption[] | null;
+  nutrition_match?: NutritionMatch | null;
   error?: string;
 };
 
 export async function resolveIngredientName(
   accessToken: string,
-  payload: { name: string; grams?: number; state?: string | null },
+  payload: { name: string; grams?: number; state?: string | null; current_food_id?: string },
 ): Promise<FoodNameResolveResult> {
   const { data } = await authClient.post<FoodNameResolveResult>(
     "/users/me/ingredients/resolve",

@@ -220,7 +220,7 @@ def _meal_to_json(meal, request: Request) -> dict[str, Any]:
 
 
 def _item_to_json(item):
-    match = public_match(item.nutrition_snapshot)
+    match = public_match(item.nutrition_snapshot, item.ingredient_state, item.name_translated)
     grams = item.estimated_weight_g
     nutrients = scaled_nutrients(item.nutrition_snapshot, grams) if grams is not None else None
     fields = {"calories": "calories", "protein_g": "protein", "fat_g": "fat", "carbs_g": "carbohydrate", "fiber_g": "fiber"}

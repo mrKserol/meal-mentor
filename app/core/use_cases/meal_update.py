@@ -21,26 +21,31 @@ from app.db.repository import get_meal_by_id_for_user, replace_meal_items_for_us
 
 def _edited_specs(ingredients, meal):
     saved = {item.item_name: item for item in meal.items}
+    saved_by_id = {item.id: item for item in meal.items}
     pending = {}
     specs = {}
     for key, payload in ingredients.items():
-        name = key.strip()
+        key = key.strip()
         entry, grams, state, choice = ingredient_parts(payload)
-        item = saved.get(name)
+        name = entry.get("ingredient_name")
+        name = name.strip() if isinstance(name, str) and name.strip() else key
+        item_id = entry.get("meal_item_id")
+        item = saved_by_id.get(item_id) if type(item_id) is int else saved.get(name)
         snapshot = item.nutrition_snapshot if item else None
         saved_context = snapshot.get("input_context") if snapshot else None
         requested_context = entry.get("nutrition_context")
         if (
             item is None
+            or item.item_name != name
             or (item.ingredient_state or "unknown") != state
             or saved_context and requested_context in ("manual", "prepared_dish") and saved_context != requested_context
             or choice and (not snapshot or snapshot.get("food_id") != choice)
             or entry.get("rematch") is True
         ):
-            pending[name] = payload
+            pending[key] = payload
             continue
         nutrition, snapshot = stored_item_nutrition(item, grams)
-        specs[name] = {
+        specs[key] = {
             "item_name": name,
             "estimated_weight_g": grams,
             "ingredient_state": item.ingredient_state,
@@ -55,14 +60,15 @@ def _edited_specs(ingredients, meal):
         if catalog:
             entries = catalog_entries(pending, catalog)
             matches = catalog_specs(entries)
-            for spec in matches:
-                spec["nutrition_receipt"] = entries[spec["item_name"]]["nutrition_receipt"]
+            for key, spec in zip(entries, matches):
+                spec["nutrition_receipt"] = entries[key]["nutrition_receipt"]
+                specs[key] = spec
         elif any(item.nutrition_snapshot and item.nutrition_snapshot.get("version") for item in meal.items):
             raise ValueError("Для нового сопоставления этого блюда включите каталог v3 или v4")
         else:
             matches = build_meal_item_specs_from_ingredients(pending)
-        specs.update({spec["item_name"]: spec for spec in matches})
-    return [specs[name.strip()] for name in ingredients if name.strip() in specs]
+            specs.update({spec["item_name"]: spec for spec in matches})
+    return {key.strip(): specs[key.strip()] for key in ingredients if key.strip() in specs}
 
 
 def preview_meal_composition(db, user_id, meal_id, ingredients):
@@ -76,22 +82,25 @@ def preview_meal_composition(db, user_id, meal_id, ingredients):
     entries = {}
     inputs = {key.strip(): value for key, value in ingredients.items()}
     macro_rows = []
-    for spec in specs:
+    for key, spec in specs.items():
         name = spec["item_name"]
-        entry, _, _, choice = ingredient_parts(inputs[name])
+        entry, _, _, choice = ingredient_parts(inputs[key])
         snapshot = spec["nutrition_snapshot"]
         grams = spec["estimated_weight_g"]
+        state = spec["ingredient_state"] or "unknown"
         nutrients = scaled_nutrients(snapshot, grams) if grams is not None else None
-        entries[name] = {
-            **entry, "grams": grams, "state": spec["ingredient_state"] or "unknown",
-            "nutrition_match": public_match(snapshot), "nutrients": nutrients,
+        entries[key] = {
+            **entry, "grams": grams, "state": state,
+            "nutrition_match": public_match(snapshot, state, spec["name_translated"]), "nutrients": nutrients,
         }
+        if name != key:
+            entries[key]["ingredient_name"] = name
         if snapshot and snapshot.get("input_context"):
-            entries[name]["nutrition_context"] = snapshot["input_context"]
+            entries[key]["nutrition_context"] = snapshot["input_context"]
         if spec.get("nutrition_receipt"):
-            entries[name]["nutrition_receipt"] = spec["nutrition_receipt"]
+            entries[key]["nutrition_receipt"] = spec["nutrition_receipt"]
         if choice and (not snapshot or snapshot.get("food_id") != choice):
-            entries[name].pop("selected_food_id", None)
+            entries[key].pop("selected_food_id", None)
         if nutrients:
             macro_rows.append({key: nutrients[field]["value"] for key, field in MACROS.items()})
         else:
@@ -131,7 +140,7 @@ def update_meal_composition(
 
     pred = prediction.strip() if isinstance(prediction, str) and prediction.strip() else None
     ok = replace_meal_items_for_user(
-        db, meal_id, user_id, specs, prediction=pred,
+        db, meal_id, user_id, list(specs.values()), prediction=pred,
         prediction_translated=prediction_translated, prediction_language=prediction_language,
     )
     return {"status": "ok" if ok else "error", "error": "" if ok else "update failed"}

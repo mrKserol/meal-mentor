@@ -59,6 +59,22 @@ test("reopening an incomplete meal preserves the estimate, null and water zero",
   assert.equal(formatMealNutrient(composition.ingredients.water.nutrients.calories.value), "0");
 });
 
+test("reopening keeps two saved profiles even if their historical keys are identical", () => {
+  const composition = webMealRowToComposition({
+    items: [
+      { id: 21, item_name: "rice", estimated_weight_g: 200, ingredient_state: "cooked", nutrition_match: riceMatch },
+      { id: 22, item_name: "rice", estimated_weight_g: 100, ingredient_state: "dry",
+        nutrition_match: { ...riceMatch, food_id: "mm-pilot-4730" } },
+    ],
+    calories: 625,
+  });
+  const rows = Object.values(composition.ingredients);
+  assert.deepEqual(rows.map((row) => [row.meal_item_id, row.state, row.nutrition_match.food_id]), [
+    [21, "cooked", "mm-pilot-6636"], [22, "dry", "mm-pilot-4730"],
+  ]);
+  assert.equal(rows[1].ingredient_name, "rice");
+});
+
 test("the composition form displays an estimate, unknown data and a real zero", async () => {
   const vite = await createServer({
     configFile: false,
@@ -73,6 +89,9 @@ test("the composition form displays an estimate, unknown data and a real zero", 
       mealData: {
         ingredients: {
           rice: { grams: 100, nutrition_match: riceMatch, nutrients: { calories: { value: 130, unit: "kcal" } } },
+          zucchini: { grams: 100, nutrition_match: {
+            ...riceMatch, display_name_ru: "Кабачок запечённый", estimate_basis_ru: "оценка по варёному",
+          } },
           unknown: { grams: 20, nutrition_match: { status: "unresolved", food_id: null, candidates: [] },
             nutrients: { calories: { value: null, unit: "kcal" } } },
           water: { grams: 200, nutrients: { calories: { value: 0, unit: "kcal" } } },
@@ -83,6 +102,9 @@ test("the composition form displays an estimate, unknown data and a real zero", 
       secondaryLabel: "Отмена",
     }));
     assert.match(html, /Оценка/);
+    assert.match(html, /Кабачок запечённый/);
+    assert.match(html, /оценка по варёному/);
+    assert.doesNotMatch(html, /Состояние продукта/);
     assert.match(html, /Нет данных/);
     assert.match(html, />0 ккал</);
     assert.match(html, /Итог блюда неполный/);

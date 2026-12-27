@@ -13,6 +13,7 @@ from app.core.config import DATA_DIR, JWT_ALGORITHM, JWT_SECRET_KEY, REPO_ROOT
 from app.db.nutrition_columns import INTEGER_NUTRITION_KEYS
 from app.infrastructure.nutrition.catalog_v3 import NutritionCatalogV3, nutrient_unit, scaled_nutrients
 from app.infrastructure.nutrition.catalog_v4 import NutritionCatalogV4
+from app.infrastructure.nutrition.catalog_v4_labels import labels
 from app.infrastructure.nutrition.group_lookup import normalize
 from app.infrastructure.nutrition.nutrition_v4_lookup import normalize as normalize_v4
 
@@ -78,6 +79,8 @@ def _draft_match(catalog, name, state, choice, receipt, context):
         match = catalog.select_match(name, state, choice=choice)
     if choice != match["food_id"]:
         key[-1] = None
+    elif match.get("selection_name"):
+        key[1:3] = [normalize_v4(match["selection_name"]), match["selection_state"]]
     token = jwt.encode(
         {
             "aud": "nutrition-draft", "type": "nutrition_match", "key": key, "match": match,
@@ -91,20 +94,25 @@ def _draft_match(catalog, name, state, choice, receipt, context):
 def catalog_entries(ingredients, catalog, *, context=None):
     entries = {}
     for key, payload in ingredients.items():
-        name = key.strip()
-        if not name:
+        key = key.strip()
+        if not key:
             continue
         item, grams, state, choice = ingredient_parts(payload)
+        name = item.get("ingredient_name") if catalog.provider == "v4" else None
+        name = name.strip() if isinstance(name, str) and name.strip() else key
         match_context = context or ("prepared_dish" if item.get("nutrition_context") == "prepared_dish" else "manual")
         match, receipt = _draft_match(catalog, name, state, choice, item.get("nutrition_receipt"), match_context)
         snapshot = catalog.snapshot(match)
+        name = match.get("selection_name", name)
+        state = match.get("selection_state", state)
         nutrients = scaled_nutrients(snapshot, grams) if grams is not None else None
-        entries[name] = {
+        entries[key] = {
             **{k: item[k] for k in ("name_translated", "name_language") if isinstance(item.get(k), str)},
             "grams": grams, "state": state,
+            **({"ingredient_name": name} if name != key else {}),
             **({"nutrition_context": match_context} if catalog.provider == "v4" else {}),
             **({"selected_food_id": choice} if choice and snapshot["food_id"] == choice else {}),
-            "nutrition_match": public_match(snapshot),
+            "nutrition_match": public_match(snapshot, state, item.get("name_translated")),
             "nutrition_receipt": receipt,
             **({"rematch": True} if item.get("rematch") is True else {}),
             "nutrients": nutrients or catalog.empty_nutrients,
@@ -113,10 +121,16 @@ def catalog_entries(ingredients, catalog, *, context=None):
     return entries
 
 
-def public_match(snapshot):
+def public_match(snapshot, state=None, name_translated=None):
     if not snapshot or snapshot.get("kind") == "legacy":
         return None
-    return {key: value for key, value in snapshot.items() if key not in {"per_100g", "unconfirmed_zero_nutrients"}}
+    result = {key: value for key, value in snapshot.items() if key not in {"per_100g", "unconfirmed_zero_nutrients"}}
+    if str(snapshot.get("version", "")).startswith("v4:") and snapshot.get("profile"):
+        requested = state if state not in (None, "unknown") else snapshot.get("requested_state")
+        name, basis = labels(snapshot.get("food_key"), requested, snapshot.get("source_state"),
+                             snapshot["profile"]["name_ru"], snapshot["status"], name_translated)
+        result.update(display_name_ru=name, estimate_basis_ru=basis)
+    return result
 
 
 def aggregate_entries(entries):
@@ -151,10 +165,13 @@ def nutrition_projection(nutrients):
 def catalog_specs(entries):
     return [
         {
-            "item_name": name,
+            "item_name": entry.get("ingredient_name", name),
             "estimated_weight_g": entry["grams"],
             "ingredient_state": entry["state"],
-            "name_translated": entry.get("name_translated"),
+            "name_translated": (
+                entry["nutrition_match"].get("display_name_ru") if entry["nutrition_match"].get("selection_name")
+                else entry.get("name_translated")
+            ),
             "name_language": entry.get("name_language"),
             "nutrition_match_name": entry["_snapshot"].get("source_name"),
             "nutrition_snapshot": entry["_snapshot"],

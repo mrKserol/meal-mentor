@@ -225,3 +225,170 @@ def test_human_can_choose_profile_and_context_invalidates_receipt(api):
     assert prepared["nutrition_match"]["food_id"] == "mm-food-0159"
     assert prepared["nutrition_match"]["status"] == "estimated"
     assert prepared["nutrition_receipt"] != manual["nutrition_receipt"]
+
+
+def test_editor_adds_distinct_rice_profiles_and_preserves_choice(api, catalog, monkeypatch):
+    client, engine = api
+    response = client.post("/users/me/ingredients/resolve", json={"name": "рис", "grams": 200})
+    assert response.status_code == 200
+    options = {option["food_id"]: option for option in response.json()["options"]}
+    assert len(response.json()["options"]) == len(options) == 2
+    assert {option["state"] for option in options.values()} == {"dry", "cooked"}
+    assert options["mm-pilot-4730"]["name_ru"] == "Рис белый сухой"
+    assert options["mm-pilot-6636"]["name_ru"] == "Рис белый варёный"
+    assert {food_id: option["calories_per_100g"] * 2 for food_id, option in options.items()} == {
+        "mm-pilot-4730": 730, "mm-pilot-6636": 260,
+    }
+
+    entries = {
+        option["name"]: {"grams": 200, "state": option["state"], "selected_food_id": option["food_id"]}
+        for option in options.values()
+    }
+    preview = client.post("/meals/recalculate", json={"ingredients": entries}).json()
+    assert preview["nutrition"]["calories"] == 990
+    assert all(row["nutrition_match"]["status"] == "exact" for row in preview["ingredients"].values())
+
+    with monkeypatch.context() as patch:
+        search = Mock(side_effect=AssertionError("Changing weight or saving a confirmed draft must reuse the profile"))
+        patch.setattr(catalog, "select_match", search)
+        entries = preview["ingredients"]
+        cooked = options["mm-pilot-6636"]["name"]
+        for weight in (150, 200):
+            entries[cooked]["grams"] = weight
+            result = client.post("/meals/recalculate", json={"ingredients": entries}).json()
+            entries = result["ingredients"]
+            assert entries[cooked]["nutrients"]["calories"]["value"] == weight * 1.3
+        assert client.post("/users/me/meals/save", json={"ingredients": entries}).status_code == 200
+        diary = client.get("/users/me/meals/day", params={"date": datetime.now(timezone.utc).date().isoformat()}).json()
+        meal, = diary["items"]
+        assert meal["calories"] == 990
+        by_food_id = {row["nutrition_match"]["food_id"]: row for row in meal["items"]}
+        assert set(by_food_id) == set(options)
+        edit = {}
+        for food_id, row in by_food_id.items():
+            option = options[food_id]
+            assert row["display_name"] == option["name_ru"]
+            assert row["item_name"] == option["name"]
+            assert row["ingredient_state"] == option["state"]
+            edit[row["item_name"]] = {
+                "meal_item_id": row["id"], "state": row["ingredient_state"], "grams": 100,
+            }
+        assert client.patch(f"/users/me/meals/{meal['id']}", json={"ingredients": edit}).status_code == 200
+        search.assert_not_called()
+    with Session(engine) as db:
+        snapshots = {row.nutrition_snapshot["food_id"]: row.nutrition_snapshot for row in db.query(MealItem).all()}
+        assert len(snapshots) == 2
+        for food_id, snapshot in snapshots.items():
+            assert snapshot["per_100g"] == catalog.profiles[food_id]["per_100g"]
+
+
+def test_editor_keeps_requested_and_proxy_states_separate(api):
+    client, _ = api
+    def resolve(name):
+        return client.post("/users/me/ingredients/resolve", json={"name": name}).json()["options"]
+
+    assert resolve("картофель жареный") == []
+    option, = resolve("кабачок запечённый")
+    assert (option["name_ru"], option["estimate_basis"], option["status"]) == (
+        "Кабачок запечённый", "оценка по варёному", "estimated",
+    )
+    assert (option["state"], option["source_state"], option["food_id"]) == ("baked", "boiled", "mm-pilot-7127")
+    entries = {option["name"]: {
+        "grams": 100, "state": option["state"], "selected_food_id": option["food_id"],
+    }, "картофель жареный": {"grams": 100}}
+    preview = client.post("/meals/recalculate", json={"ingredients": entries}).json()
+    assert preview["nutrition"]["calories"] is None
+    assert preview["nutrition_complete"] is False
+    assert preview["ingredients"]["картофель жареный"]["nutrients"]["calories"]["value"] is None
+    assert client.post("/users/me/meals/save", json={"ingredients": preview["ingredients"]}).status_code == 200
+    diary = client.get("/users/me/meals/day", params={"date": datetime.now(timezone.utc).date().isoformat()}).json()
+    estimated = next(row for row in diary["items"][0]["items"] if row["calories"] == 15)
+    assert estimated["ingredient_state"] == "baked"
+    assert estimated["nutrition_match"]["source_state"] == "boiled"
+    assert estimated["nutrition_match"]["status"] == "estimated"
+    assert estimated["display_name"] == "Кабачок запечённый"
+
+
+def test_old_choice_payload_cannot_keep_a_conflicting_state(api):
+    client, _ = api
+    preview = client.post("/meals/recalculate", json={"ingredients": {
+        "dry rice": {"grams": 200, "state": "cooked", "selected_food_id": "mm-pilot-4730"},
+    }}).json()
+    entry = preview["ingredients"]["dry rice"]
+    assert entry["state"] == "dry"
+    assert entry["ingredient_name"] == "Dry white long-grain rice, unenriched"
+    assert entry["nutrients"]["calories"]["value"] == 730
+    assert client.post("/users/me/meals/save", json={"ingredients": preview["ingredients"]}).status_code == 200
+    diary = client.get("/users/me/meals/day", params={"date": datetime.now(timezone.utc).date().isoformat()}).json()
+    row, = diary["items"][0]["items"]
+    assert row["item_name"] == entry["ingredient_name"]
+    assert row["ingredient_state"] == "dry"
+    assert row["display_name"] == "Рис белый сухой"
+
+
+def test_weight_only_edit_preserves_old_v4_snapshot_and_estimate(api, catalog, monkeypatch):
+    client, engine = api
+    snapshot = catalog.match("zucchini", "baked", context="prepared_dish")
+    # Simulate a saved version with a different value and without new UI metadata.
+    snapshot["version"] = "v4:historical-checksum"
+    snapshot.pop("requested_state", None)
+    snapshot["per_100g"] = {**snapshot["per_100g"], "calories": "16"}
+    with Session(engine) as db:
+        meal = create_meal(db, 1, source_type="photo", items=[{
+            "item_name": "zucchini", "name_translated": "кабачок", "estimated_weight_g": 100,
+            "ingredient_state": "baked", "nutrition_snapshot": snapshot, "nutrition": {"calories": 16},
+        }])
+        meal_id, item_id = meal.id, meal.items[0].id
+    lookup = Mock(side_effect=AssertionError("Historical snapshot must be reused"))
+    monkeypatch.setattr(catalog, "select_match", lookup)
+    entries = {"zucchini": {"meal_item_id": item_id, "grams": 150, "state": "baked"}}
+    preview = client.post(f"/users/me/meals/{meal_id}/recalculate", json={"ingredients": entries}).json()
+    assert preview["nutrition"]["calories"] == 24
+    match = preview["ingredients"]["zucchini"]["nutrition_match"]
+    assert match["display_name_ru"] == "Кабачок запечённый"
+    assert match["estimate_basis_ru"] == "оценка по варёному"
+    assert client.patch(f"/users/me/meals/{meal_id}", json={"ingredients": entries}).status_code == 200
+    with Session(engine) as db:
+        saved = db.query(MealItem).filter_by(meal_id=meal_id).one()
+        assert saved.nutrition_snapshot == snapshot
+    lookup.assert_not_called()
+
+
+def test_opening_current_product_shows_related_real_profiles(api):
+    client, _ = api
+    for name, state, food_id, expected in (
+        ("Рис белый варёный", "cooked", "mm-pilot-6636", {"dry", "cooked"}),
+        ("Картофель запечённый", "baked", "mm-food-3925", {"raw", "boiled", "baked"}),
+        ("Куриное мясо готовое", "cooked", "mm-food-3601", {"raw", "roasted", "fried", "stewed"}),
+    ):
+        response = client.post("/users/me/ingredients/resolve", json={
+            "name": name, "state": state, "current_food_id": food_id,
+        })
+        assert response.status_code == 200
+        options = response.json()["options"]
+        assert {o["source_state"] for o in options} == expected
+        assert all(o["status"] == "exact" for o in options)
+        assert len({(o["food_id"], o["state"]) for o in options}) == len(options)
+
+
+def test_english_proxy_still_has_russian_display_name(api):
+    client, _ = api
+    options = client.post("/users/me/ingredients/resolve", json={"name": "baked salmon"}).json()["options"]
+    option, = options
+    assert option["status"] == "estimated"
+    assert option["name_ru"] == "Лосось атлантический фермерский запечённый"
+    assert option["estimate_basis"]
+    assert (option["state"], option["source_state"]) == ("baked", "cooked")
+
+
+def test_opening_estimate_preserves_explicit_requested_variant(api):
+    client, _ = api
+    options = client.post("/users/me/ingredients/resolve", json={
+        "name": "Кабачок запечённый", "state": "baked", "current_food_id": "mm-pilot-7127",
+    }).json()["options"]
+    assert {(o["state"], o["status"]) for o in options} == {
+        ("raw", "exact"), ("boiled", "exact"), ("baked", "estimated"),
+    }
+    estimated = next(o for o in options if o["status"] == "estimated")
+    assert estimated["food_id"] == "mm-pilot-7127"
+    assert estimated["source_state"] == "boiled"

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleMinus, Minus, Plus } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { CircleMinus, Plus } from "lucide-react";
 
-import { recalculateMealNutrition, resolveIngredientName } from "../../api/mealsApi";
+import { recalculateMealNutrition, resolveIngredientName, type NutritionProductOption } from "../../api/mealsApi";
 import {
   formatMealNutrient,
   ingredientDisplayName,
@@ -30,6 +30,8 @@ function parseIngredientName(input: string): { name: string; grams: number } | n
   return { name: trimmed, grams: 0 };
 }
 
+type ProductPickerState = { key: string | null; query: string; grams: number; currentFoodId?: string; state?: string };
+
 type MealCompositionFormProps = {
   mealData: MealCompositionState;
   onMealDataChange: (data: MealCompositionState) => void;
@@ -57,16 +59,16 @@ export function MealCompositionForm({
   mealId,
   userLanguage = "ru",
 }: MealCompositionFormProps) {
-  const [showAddIngredient, setShowAddIngredient] = useState(false);
-  const [newIngredientText, setNewIngredientText] = useState("");
-  const [addIngredientError, setAddIngredientError] = useState<string | null>(null);
+  const [picker, setPicker] = useState<ProductPickerState | null>(null);
+  const [productOptions, setProductOptions] = useState<NutritionProductOption[] | null>(null);
+  const [pickerError, setPickerError] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+  const lookupId = useRef(0);
   const [recalcError, setRecalcError] = useState<string | null>(null);
   const [recalculating, setRecalculating] = useState(false);
-  const [editingName, setEditingName] = useState<string | null>(null);
   const requestId = useRef(0);
   const currentMeal = useRef(mealData);
   currentMeal.current = mealData;
-  const addIngredientRef = useRef<HTMLDivElement>(null);
 
   const recalcNutritionForIngredients = useCallback(
     async (
@@ -109,89 +111,131 @@ export function MealCompositionForm({
     await recalcNutritionForIngredients(mealData.ingredients);
   }, [mealData.ingredients, recalcNutritionForIngredients]);
 
-  const closeAddIngredientPanel = useCallback((clearDraft: boolean) => {
-    setShowAddIngredient(false);
-    setAddIngredientError(null);
-    if (clearDraft) setNewIngredientText("");
-  }, []);
-
-  const toggleAddIngredient = () => {
-    if (showAddIngredient) {
-      closeAddIngredientPanel(!newIngredientText.trim());
-    } else {
-      setAddIngredientError(null);
-      setShowAddIngredient(true);
-    }
+  const openPicker = (key: string | null, query = "", grams = 0, currentFoodId?: string, state?: string) => {
+    lookupId.current += 1;
+    setProductOptions(null);
+    setPickerError(null);
+    setSearching(false);
+    const target = { key, query, grams, currentFoodId, state };
+    setPicker(target);
+    if (currentFoodId && accessToken) void findProducts(target);
   };
 
-  useEffect(() => {
-    if (!showAddIngredient) return;
-
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (addIngredientRef.current?.contains(target)) return;
-      closeAddIngredientPanel(!newIngredientText.trim());
-    };
-
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [showAddIngredient, newIngredientText, closeAddIngredientPanel]);
-
-  const addIngredientFromText = async () => {
-    const parsed = parseIngredientName(newIngredientText);
-    if (!parsed) {
-      setAddIngredientError("Введите название ингредиента");
+  const applyProduct = async (name: string, entry: IngredientEntry) => {
+    if (!picker) return;
+    const updated = { ...currentMeal.current.ingredients };
+    if (picker.key !== null) delete updated[picker.key];
+    if (Object.prototype.hasOwnProperty.call(updated, name)) {
+      setPickerError("Этот вариант уже есть в составе.");
       return;
     }
-
-    let canonicalName = parsed.name;
-    let entry: IngredientEntry = parsed.grams;
-    let resolveWarning: string | null = null;
-
-    if (accessToken) {
-      try {
-        const resolved = await resolveIngredientName(accessToken, {
-          name: parsed.name,
-          grams: parsed.grams,
-        });
-        if (resolved.canonical_name) {
-          canonicalName = resolved.canonical_name;
-        }
-        const display = resolved.display_name || parsed.name;
-        const state =
-          resolved.default_state && resolved.default_state !== "unknown"
-            ? resolved.default_state
-            : "unknown";
-        entry = {
-          grams: parsed.grams,
-          state,
-          name_translated: display,
-          name_language: resolved.language || userLanguage,
-        };
-        if (resolved.source === "input" && (resolved.confidence ?? 0) === 0) {
-          resolveWarning =
-            "Не удалось сопоставить ингредиент со словарём. Добавлено как есть, нутриенты могут не рассчитаться.";
-        }
-      } catch {
-        entry = parsed.grams;
-      }
-    }
-
-    const nextIngredients = {
-      ...mealData.ingredients,
-      [canonicalName]: entry,
-    };
-
-    const ok = await recalcNutritionForIngredients(nextIngredients, {
-      onError: (message) => setAddIngredientError(message),
-    });
-    if (!ok) return;
-
-    if (resolveWarning) {
-      setAddIngredientError(resolveWarning);
-    }
-    closeAddIngredientPanel(true);
+    const next = { ...updated, [name]: entry };
+    const id = lookupId.current;
+    const ok = await recalcNutritionForIngredients(next, { onError: setPickerError });
+    if (ok && id === lookupId.current) setPicker(null);
   };
+
+  const findProducts = async (target = picker) => {
+    if (!target) return;
+    const parsed = target.key === null ? parseIngredientName(target.query)
+      : { name: target.query.trim(), grams: target.grams };
+    if (!parsed?.name) {
+      setPickerError("Введите название ингредиента.");
+      return;
+    }
+    const id = ++lookupId.current;
+    setSearching(true);
+    setPickerError(null);
+    setProductOptions(null);
+    try {
+      const resolved = accessToken ? await resolveIngredientName(accessToken, { name: parsed.name,
+        current_food_id: target.currentFoodId, state: target.state }) : null;
+      if (id !== lookupId.current) return;
+      const match = resolved?.nutrition_match;
+      const legacyOptions: NutritionProductOption[] = [];
+      if (match?.group_id && !match.requires_split) {
+        for (const profile of [match.profile, ...match.candidates]) {
+          if (!profile || profile.group_id !== match.group_id) continue;
+          legacyOptions.push({
+            ...profile, name: parsed.name, state: resolved?.default_state || "unknown",
+            source_state: profile.state, status: profile === match.profile && match.status === "estimated" ? "estimated" : "exact",
+            estimate_basis: null, reason: null, calories_per_100g: null,
+          });
+        }
+      }
+      if (resolved?.options || legacyOptions.length) {
+        setPicker((current) => current && { ...current, query: parsed.name, grams: target.key === null ? parsed.grams : current.grams });
+        setProductOptions(resolved?.options || legacyOptions);
+        return;
+      }
+      if (target.currentFoodId) {
+        setProductOptions([]);
+        return;
+      }
+      await applyProduct(resolved?.canonical_name || parsed.name, {
+        grams: parsed.grams, state: resolved?.default_state || "unknown",
+        name_translated: resolved?.display_name || parsed.name, name_language: resolved?.language || userLanguage,
+        rematch: true,
+      });
+    } catch {
+      if (id === lookupId.current) setPickerError("Не удалось выполнить поиск продукта.");
+    } finally {
+      if (id === lookupId.current) setSearching(false);
+    }
+  };
+
+  const selectProduct = (option: NutritionProductOption) => {
+    if (!picker) return;
+    void applyProduct(option.name, {
+      grams: picker.grams, state: option.state, selected_food_id: option.food_id,
+      nutrition_context: "manual", name_translated: option.name_ru, name_language: "ru", rematch: true,
+    });
+  };
+
+  const productPicker = picker && (
+    <form className="w-full space-y-2 rounded-xl border border-slate-200 bg-white p-3" onSubmit={(event) => {
+      event.preventDefault();
+      void findProducts();
+    }}>
+      <label className="block text-sm font-medium">
+        Название продукта
+        <input value={picker.query} onChange={(event) => openPicker(picker.key, event.target.value, picker.grams)}
+          placeholder={picker.key === null ? "Например: рис 200" : "Например: рис"}
+          className="mt-1 w-full rounded-lg border border-slate-200 p-2 text-base" />
+      </label>
+      <div className="flex flex-wrap gap-3 text-sm">
+        <button type="submit" disabled={searching || recalculating} className="font-semibold text-green-800">
+          {searching ? "Поиск…" : "Найти продукт"}
+        </button>
+        <button type="button" onClick={() => { lookupId.current += 1; setPicker(null); }}>Отмена</button>
+      </div>
+      {productOptions?.map((option) => (
+        <button key={`${option.food_id}:${option.state}`} type="button" disabled={recalculating}
+          onClick={() => selectProduct(option)}
+          className="flex w-full flex-wrap justify-between gap-2 rounded-lg border border-slate-200 p-2 text-left text-sm">
+          <span>
+            {userLanguage === "en" ? option.name_en : option.name_ru}
+            {option.status === "estimated" && <span className="text-amber-900"> · {option.estimate_basis || "Оценка"}</span>}
+          </span>
+          {option.calories_per_100g != null && (
+            <span>{formatMealNutrient(picker.grams > 0
+              ? option.calories_per_100g * picker.grams / 100 : option.calories_per_100g)} ккал
+              {picker.grams ? "" : " / 100 г"}</span>
+          )}
+        </button>
+      ))}
+      {productOptions?.length === 0 && (
+        <div className="space-y-1 text-sm">
+          <p>В каталоге нет подходящего профиля.</p>
+          <button type="button" disabled={recalculating} className="text-green-800 underline"
+            onClick={() => void applyProduct(picker.query.trim(), {
+              grams: picker.grams, state: "unknown", nutrition_context: "manual", rematch: true,
+            })}>Оставить без нутриентов</button>
+        </div>
+      )}
+      {pickerError && <p role="alert" className="text-sm text-red-600">{pickerError}</p>}
+    </form>
+  );
 
   return (
     <div className="space-y-4">
@@ -215,34 +259,34 @@ export function MealCompositionForm({
           const match = structured?.nutrition_match;
           const calories = structured?.nutrients?.calories?.value;
           const grams = structured?.grams ?? Number(ingredientGramsLabel(entry));
-          const profileName = (profile: { name_en: string; name_ru: string }) =>
-            userLanguage === "en" ? profile.name_en : profile.name_ru || profile.name_en;
-          const status = match?.status === "estimated" ? "Оценка"
+          const displayName = userLanguage === "en" ? match?.profile?.name_en || structured?.ingredient_name || name
+            : match?.display_name_ru || (match?.group_id ? match.profile?.name_ru : null) || ingredientDisplayName(name, entry);
+          const status = match?.status === "estimated"
+            ? (userLanguage !== "en" && match.estimate_basis_ru) || "Оценка"
             : match?.status === "needs_clarification" ? "Уточните продукт"
             : match?.status === "unresolved" ? "Нет данных" : null;
-          const selectable = !match?.requires_split && match?.candidates.filter((candidate) =>
-            match.group_id == null || candidate.group_id === match.group_id,
-          ) || [];
           return (
           <div
             key={name}
             className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
           >
             <span className="min-w-0 flex-1 truncate text-sm text-slate-800">
-              {match?.profile ? profileName(match.profile) : ingredientDisplayName(name, entry)}
+              {displayName}
             </span>
             <input
               type="number"
               min={0}
               step={1}
               value={ingredientGramsLabel(entry)}
-              aria-label={`Вес, ${name}`}
+              aria-label={`Вес, ${displayName}`}
               onChange={(e) => {
                 requestId.current += 1;
                 setRecalculating(false);
+                const weight = Number(e.target.value) || 0;
+                if (picker?.key === name) setPicker({ ...picker, grams: weight });
                 onMealDataChange({
                   ...mealData,
-                  ingredients: setIngredientGrams(mealData.ingredients, name, Number(e.target.value) || 0),
+                  ingredients: setIngredientGrams(mealData.ingredients, name, weight),
                 });
               }}
               onBlur={() => void recalcCurrentMealNutrition()}
@@ -259,7 +303,7 @@ export function MealCompositionForm({
                 void recalcNutritionForIngredients(nextIngredients);
               }}
               className="rounded-lg p-2 text-red-600 transition hover:bg-red-50"
-              aria-label={`Удалить ${ingredientDisplayName(name, entry)}`}
+              aria-label={`Удалить ${displayName}`}
             >
               <CircleMinus className="h-5 w-5" aria-hidden />
             </button>
@@ -269,99 +313,23 @@ export function MealCompositionForm({
                 {calories != null && <span className="ml-auto text-slate-600">{formatMealNutrient(calories)} ккал</span>}
               </div>
             )}
-            {selectable.length > 0 && (
-              <select
-                className="w-full rounded-lg border border-slate-200 bg-white p-2 text-sm"
-                aria-label={`Профиль, ${name}`}
-                value=""
-                onChange={(event) => {
-                  const selected_food_id = event.target.value;
-                  if (selected_food_id) void recalcNutritionForIngredients({
-                    ...mealData.ingredients,
-                    [name]: { ...(structured ?? { grams }), selected_food_id },
-                  });
-                }}
-              >
-                <option value="">Выбрать продукт</option>
-                {selectable.map((candidate) => (
-                  <option key={candidate.food_id} value={candidate.food_id}>
-                    {profileName(candidate)}
-                  </option>
-                ))}
-              </select>
-            )}
-            {(match || mealId) && (
-              <button type="button" className="text-sm text-green-800 underline" onClick={() => setEditingName(name)}>
-                Уточнить название или состояние
-              </button>
-            )}
-            {editingName === name && (
-              <form className="flex w-full flex-wrap gap-2" onSubmit={(event) => {
-                event.preventDefault();
-                const data = new FormData(event.currentTarget);
-                const newName = String(data.get("name") ?? "").trim();
-                const state = String(data.get("state") ?? "unknown").trim();
-                if (!newName || (newName !== name && newName in mealData.ingredients)) return;
-                const changed = { ...mealData.ingredients };
-                delete changed[name];
-                changed[newName] = {
-                  grams, state, nutrition_context: structured?.nutrition_context, rematch: true,
-                };
-                void recalcNutritionForIngredients(changed).then((ok) => { if (ok) setEditingName(null); });
-              }}>
-                <input name="name" aria-label="Название продукта" defaultValue={name} required
-                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white p-2 text-sm" />
-                <select
-                  name="state"
-                  aria-label="Состояние продукта"
-                  defaultValue={structured?.state ?? "unknown"}
-                  className="rounded-lg border border-slate-200 bg-white p-2 text-sm"
-                >
-                  {Object.entries({
-                    unknown: "По названию", raw: "Сырой", dry: "Сухой", boiled: "Варёный",
-                    cooked: "Готовый", fried: "Жареный", canned: "Консервированный",
-                    baked: "Запечённый", grilled: "На гриле", steamed: "На пару",
-                  }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-                <button type="submit" className="text-sm font-medium text-green-800">Применить</button>
-              </form>
-            )}
+            <button type="button" className="text-sm text-green-800 underline"
+              onClick={() => openPicker(name, displayName, grams, match?.display_name_ru ? match.food_id || undefined : undefined, structured?.state)} aria-expanded={picker?.key === name}>
+              Выбрать продукт
+            </button>
+            {picker?.key === name && productPicker}
           </div>
           );
         })}
       </div>
 
-      <div ref={addIngredientRef} className="space-y-2">
-        <button
-          type="button"
-          onClick={toggleAddIngredient}
-          aria-expanded={showAddIngredient}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-        >
-          {showAddIngredient ? <Minus className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
+      <div className="space-y-2">
+        <button type="button" onClick={() => openPicker(null)} aria-expanded={picker?.key === null}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+          <Plus className="h-4 w-4" aria-hidden />
           Добавить ингредиент
         </button>
-        {showAddIngredient ? (
-          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <input
-              value={newIngredientText}
-              onChange={(e) => {
-                setNewIngredientText(e.target.value);
-                if (addIngredientError) setAddIngredientError(null);
-              }}
-              placeholder="Например: картофель 150"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100 sm:text-sm"
-            />
-            {addIngredientError ? <p className="text-sm text-red-600">{addIngredientError}</p> : null}
-            <button
-              type="button"
-              onClick={() => void addIngredientFromText()}
-              className="rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
-            >
-              Добавить
-            </button>
-          </div>
-        ) : null}
+        {picker?.key === null && productPicker}
       </div>
 
       {recalcError && <p role="alert" className="text-sm text-red-600">{recalcError}</p>}

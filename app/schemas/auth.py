@@ -199,6 +199,7 @@ class FoodNameResolveRequest(BaseModel):
     grams: int | None = None
     state: str | None = None
     nutrition_context: Literal["manual", "prepared_dish"] = "manual"
+    current_food_id: str | None = None
 
 
 class FoodNameResolveResponse(BaseModel):
@@ -212,6 +213,7 @@ class FoodNameResolveResponse(BaseModel):
     source: str | None = None
     confidence: float | None = None
     nutrition_match: dict[str, Any] | None = None
+    options: list[dict[str, Any]] | None = None
     error: str = ""
 
 

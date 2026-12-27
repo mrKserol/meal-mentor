@@ -26,6 +26,8 @@ export type NutritionMatch = {
   requires_split?: boolean;
   profile?: NutritionCandidate;
   input_context?: "manual" | "prepared_dish";
+  display_name_ru?: string;
+  estimate_basis_ru?: string | null;
 };
 
 export type IngredientNutrients = Record<string, { value: number | null; unit: string }>;
@@ -40,6 +42,8 @@ export type IngredientEntry =
   | string
   | {
       grams: number | null;
+      ingredient_name?: string;
+      meal_item_id?: number;
       selected_food_id?: string;
       nutrition_receipt?: string;
       nutrition_context?: "manual" | "prepared_dish";
@@ -248,6 +252,7 @@ export function webMealRowToComposition(meal: {
   prediction_language?: string | null;
   display_prediction?: string | null;
   items: Array<{
+    id?: number;
     item_name: string | null;
     name_translated?: string | null;
     name_language?: string | null;
@@ -269,8 +274,11 @@ export function webMealRowToComposition(meal: {
   for (const it of meal.items) {
     const name = (it.item_name || "").trim();
     if (name) {
-      ingredients[name] = {
+      const key = Object.prototype.hasOwnProperty.call(ingredients, name) ? `${it.id ?? Object.keys(ingredients).length}: ${name}` : name;
+      ingredients[key] = {
         grams: it.estimated_weight_g,
+        meal_item_id: it.id,
+        ingredient_name: key !== name ? name : undefined,
         nutrition_match: it.nutrition_match,
         nutrition_context: it.nutrition_match?.input_context,
         nutrients: it.nutrients,
