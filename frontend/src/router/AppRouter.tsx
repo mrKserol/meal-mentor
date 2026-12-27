@@ -11,6 +11,7 @@ import { DashboardPage } from "../pages/DashboardPage";
 import { DiaryPage } from "../pages/DiaryPage";
 import { DisclaimerPage } from "../pages/DisclaimerPage";
 import { GoogleCallbackPage } from "../pages/GoogleCallbackPage";
+import { LegalPage } from "../pages/LegalPage";
 import { LoginPage } from "../pages/LoginPage";
 import { ProfileOnboardingPage } from "../pages/ProfileOnboardingPage";
 import { RegisterPage } from "../pages/RegisterPage";
@@ -24,6 +25,8 @@ export function AppRouter() {
       <Route path="/auth/yandex/callback" element={<YandexCallbackPage />} />
       <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+      <Route path="/terms" element={<LegalPage kind="terms" />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/onboarding/profile" element={<ProfileOnboardingPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />

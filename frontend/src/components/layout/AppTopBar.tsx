@@ -97,7 +97,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
           {profileMenuOpen ? (
             <div
               role="menu"
-              className="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-lg shadow-slate-900/10"
+              className="absolute right-0 mt-2 w-56 max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-lg shadow-slate-900/10"
             >
               <button
                 type="button"
@@ -154,6 +154,25 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
                 <FileText className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
                 Дисклеймер
               </button>
+
+              {[
+                ["/privacy", "Политика конфиденциальности"],
+                ["/terms", "Условия использования"],
+              ].map(([path, label]) => (
+                <button
+                  key={path}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    navigate(path);
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  <FileText className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                  {label}
+                </button>
+              ))}
 
               <button
                 type="button"

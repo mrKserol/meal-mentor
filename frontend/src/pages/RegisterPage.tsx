@@ -304,8 +304,8 @@ export function RegisterPage() {
                 />
               </div>
               <label className="font-label-sm text-label-sm text-on-surface-variant cursor-pointer leading-tight" htmlFor="terms">
-                Я согласен с <a className="text-primary hover:underline" href="#">Условиями обслуживания</a> и{" "}
-                <a className="text-primary hover:underline" href="#">Политикой конфиденциальности</a>
+                Я согласен с <a className="text-primary underline underline-offset-2" href="/terms" target="_blank" rel="noopener noreferrer">Условиями использования</a> и{" "}
+                <a className="text-primary underline underline-offset-2" href="/privacy" target="_blank" rel="noopener noreferrer">Политикой конфиденциальности</a>
               </label>
             </div>
 

@@ -7,6 +7,7 @@ import { sessionExpiredNotice } from "../api/sessionTokens";
 import googleSignInIcon from "../assets/google-sign-in.png";
 import mentorLoginLogo from "../assets/meal-mentor-login-logo.png";
 import yandexSignInIcon from "../assets/yandex-id-sign-in.svg";
+import { LegalLinks } from "../components/legal/LegalLinks";
 import { InstallPwaHint } from "../components/InstallPwaHint";
 import { useAuth } from "../hooks/useAuth";
 
@@ -129,6 +130,7 @@ export function LoginPage() {
             </p>
           </div>
         </div>
+        <div className="mt-lg"><LegalLinks /></div>
       </main>
 
       <InstallPwaHint />
