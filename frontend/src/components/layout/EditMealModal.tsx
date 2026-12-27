@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
 
 import { updateMyMeal } from "../../api/diaryApi";
+import { useAuth } from "../../hooks/useAuth";
+import { loadLocalMealDraft, removeLocalMealDraft, saveLocalMealDraft } from "../../utils/localMealDrafts";
 import { MealCompositionForm } from "../meals/MealCompositionForm";
 import { webMealRowToComposition, type MealCompositionState } from "../../utils/mealFlow";
 import type { WebMealDayRow } from "../../types/mealsDay";
@@ -15,13 +17,21 @@ type EditMealModalProps = {
 };
 
 export function EditMealModal({ open, meal, accessToken, onClose, onSaved }: EditMealModalProps) {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const [restored, setRestored] = useState(false);
+  const [draftWarning, setDraftWarning] = useState(false);
   const [mealData, setMealData] = useState<MealCompositionState | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open && meal) {
-      setMealData(webMealRowToComposition(meal));
+      const original = webMealRowToComposition(meal);
+      const draft = userId == null ? null : loadLocalMealDraft(userId, `edit:${meal.id}`);
+      setMealData(draft ? { ...original, ...draft.data } : original);
+      setRestored(Boolean(draft));
+      setDraftWarning(false);
       setError(null);
     }
     if (!open) {
@@ -29,7 +39,17 @@ export function EditMealModal({ open, meal, accessToken, onClose, onSaved }: Edi
       setSaving(false);
       setError(null);
     }
-  }, [open, meal]);
+  }, [open, meal, userId]);
+
+  const handleMealDataChange = useCallback((data: MealCompositionState) => {
+    setMealData(data);
+    if (userId != null && meal && !saveLocalMealDraft(userId, `edit:${meal.id}`, data)) setDraftWarning(true);
+  }, [userId, meal]);
+
+  const discardAndClose = useCallback(() => {
+    if (userId != null && meal) removeLocalMealDraft(userId, `edit:${meal.id}`);
+    onClose();
+  }, [userId, meal, onClose]);
 
   const handleSave = useCallback(async () => {
     if (!meal || !mealData) return;
@@ -46,6 +66,7 @@ export function EditMealModal({ open, meal, accessToken, onClose, onSaved }: Edi
         prediction_translated: mealData.prediction_translated ?? null,
         prediction_language: mealData.prediction_language ?? null,
       });
+      if (userId != null) removeLocalMealDraft(userId, `edit:${meal.id}`);
       onSaved?.();
       onClose();
     } catch (e) {
@@ -53,7 +74,7 @@ export function EditMealModal({ open, meal, accessToken, onClose, onSaved }: Edi
     } finally {
       setSaving(false);
     }
-  }, [meal, mealData, accessToken, onClose, onSaved]);
+  }, [meal, mealData, accessToken, onClose, onSaved, userId]);
 
   if (!open || !meal || !mealData) return null;
 
@@ -87,17 +108,19 @@ export function EditMealModal({ open, meal, accessToken, onClose, onSaved }: Edi
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+          {restored && <p role="status" className="mb-3 rounded-lg bg-green-50 p-2 text-sm text-green-900">Несохранённые изменения восстановлены.</p>}
+          {draftWarning && <p role="status" className="mb-3 text-sm text-amber-900">Не удалось сохранить черновик на устройстве. Не закрывайте страницу до записи блюда.</p>}
           {error ? <p className="mb-3 text-sm text-red-600">{error}</p> : null}
           <MealCompositionForm
             mealData={mealData}
             mealId={meal.id}
-            onMealDataChange={setMealData}
+            onMealDataChange={handleMealDataChange}
             accessToken={accessToken}
             savePrompt="Сохранить изменения в приеме пищи?"
             primaryLabel={saving ? "Сохраняю…" : "Да, сохранить"}
             secondaryLabel="Отмена"
             onPrimary={() => void handleSave()}
-            onSecondary={onClose}
+            onSecondary={discardAndClose}
             primaryDisabled={saving}
           />
         </div>

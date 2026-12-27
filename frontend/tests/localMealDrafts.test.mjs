@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFile } from "node:fs/promises";
+import { transformWithEsbuild } from "vite";
+const source = await readFile(new URL("../src/utils/localMealDrafts.ts", import.meta.url), "utf8");
+const {code} = await transformWithEsbuild(source, "localMealDrafts.ts", {format:"esm"});
+const { saveLocalMealDraft, loadLocalMealDraft, removeLocalMealDraft, clearLocalMealDrafts } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+const map = new Map();
+Object.defineProperty(globalThis, "localStorage", {configurable:true,value:{
+  get length(){return map.size;}, key(i){ return [...map.keys()][i] ?? null; },
+  setItem(k,v){map.set(k,String(v));}, getItem(k){return map.get(k) ?? null;}, removeItem(k){map.delete(k);}
+}});
+const data = {ingredients:{rice:{grams:200,state:"dry",selected_food_id:"mm-pilot-4730"}},nutrition:{calories:730},prediction:"rice",prediction_translated:"Рис",image_base64:"DO NOT STORE IMAGE",image_url:"DO NOT STORE URL"};
+
+test("draft survives a new view but is scoped to account and meal; photo bytes and URL are excluded",()=>{
+  map.clear();
+  assert.equal(saveLocalMealDraft(1,"edit:123",data,null,1000),true);
+  assert.equal(loadLocalMealDraft(2,"edit:123",1001),null);
+  assert.equal(loadLocalMealDraft(1,"edit:124",1001),null);
+  const draft = loadLocalMealDraft(1,"edit:123",1001);
+  assert.deepEqual(draft.data.ingredients,data.ingredients);
+  assert.equal(draft.data.nutrition.calories,730);
+  assert.equal(draft.data.image_base64,undefined);
+  assert.equal(draft.data.image_url,undefined);
+  assert.equal([...map.values()].join('').includes("DO NOT STORE"),false);
+});
+
+test("expired drafts are discarded; successful save and logout remove only the intended entries",()=>{
+  map.clear();
+  saveLocalMealDraft(1,"edit:123",data,null,1000);
+  assert.equal(loadLocalMealDraft(1,"edit:123",1000+86400001),null);
+  assert.equal(map.size,0);
+  saveLocalMealDraft(1,"edit:123",data,null,1000);
+  saveLocalMealDraft(1,"photo:abc",data,null,1000);
+  saveLocalMealDraft(2,"edit:123",data,null,1000);
+  removeLocalMealDraft(1,"edit:123");
+  assert.equal(loadLocalMealDraft(1,"edit:123",1001),null);
+  assert.notEqual(loadLocalMealDraft(1,"photo:abc",1001),null);
+  clearLocalMealDrafts(1);
+  assert.equal(loadLocalMealDraft(1,"photo:abc",1001),null);
+  assert.notEqual(loadLocalMealDraft(2,"edit:123",1001),null);
+});

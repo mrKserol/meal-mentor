@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 
 import { beginGoogleOIDC } from "../api/googleAuth";
+import { sessionExpiredNotice } from "../api/sessionTokens";
 import googleSignInIcon from "../assets/google-sign-in.png";
 import mentorLoginLogo from "../assets/meal-mentor-login-logo.png";
 import yandexSignInIcon from "../assets/yandex-id-sign-in.svg";
@@ -99,6 +100,7 @@ export function LoginPage() {
         </div>
 
         <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-lg shadow-[0_8px_32px_rgba(0,0,0,0.05)]">
+          {sessionExpiredNotice() && <p role="status" className="mb-4 text-sm text-slate-700">Сессия истекла. Войдите в прежний аккаунт, чтобы продолжить работу с сохранённым черновиком.</p>}
           {error ? <p className="mb-4 text-label-sm text-error">{error}</p> : null}
 
           <div className="grid gap-3">

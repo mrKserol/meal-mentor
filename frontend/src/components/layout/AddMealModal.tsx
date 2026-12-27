@@ -32,6 +32,7 @@ import {
   type PhotoMealDraft,
   type ScheduledLocal,
 } from "../../utils/photoMealDrafts";
+import { loadLocalMealDraft, removeLocalMealDraft, saveLocalMealDraft, type LocalMealDraft } from "../../utils/localMealDrafts";
 
 type MealData = DraftMealData & { image_base64?: string | null };
 
@@ -278,6 +279,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
   const [photoComment, setPhotoComment] = useState("");
   const [drafts, setDrafts] = useState<PhotoMealDraft[]>([]);
   const [draftListError, setDraftListError] = useState<string | null>(null);
+  const [textRecovery, setTextRecovery] = useState<LocalMealDraft | null>(null);
   const [activeDraft, setActiveDraft] = useState<PhotoMealDraft | null>(null);
   const [selectedImageBase64, setSelectedImageBase64] = useState<string | null>(null);
   const [correctionHistory, setCorrectionHistory] = useState<string[]>([]);
@@ -299,12 +301,16 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     setScheduled(mealLocalDate ? buildDefaultScheduled(mealLocalDate) : null);
   }, [mealLocalDate]);
 
-  const updateConfirmMealData = useCallback((updater: (mealData: MealData) => MealData) => {
-    setUi((prev) => {
-      if (prev.kind !== "confirm") return prev;
-      return { kind: "confirm", mealData: updater(prev.mealData) };
-    });
-  }, []);
+  const persistComposition = (data: MealData, time = scheduled) => {
+    if (userId != null && !saveLocalMealDraft(userId, activeDraft ? `photo:${activeDraft.id}` : "text", data, time)) {
+      setInlineError("Не удалось сохранить черновик на устройстве. Не закрывайте страницу до записи блюда.");
+    }
+  };
+
+  const beginConfirmation = (data: MealData) => {
+    persistComposition(data);
+    setUi({ kind: "confirm", mealData: data });
+  };
 
   const tomorrowYmd = useMemo(() => {
     const d = new Date();
@@ -325,6 +331,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     let cancelled = false;
     setDrafts([]);
     setDraftListError(null);
+    setTextRecovery(userId == null ? null : loadLocalMealDraft(userId, "text"));
     if (userId !== undefined) {
       void listPhotoDrafts(userId).then(
         (saved) => { if (!cancelled) setDrafts(saved); },
@@ -343,7 +350,10 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       <MealScheduledTimeBlock
         scheduled={scheduled}
         tomorrowYmd={tomorrowYmd}
-        onScheduledChange={setScheduled}
+        onScheduledChange={(next) => {
+          setScheduled(next);
+          if (ui.kind === "confirm") persistComposition(ui.mealData, next);
+        }}
       />
     ) : null;
 
@@ -422,6 +432,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         result, corrections: nextHistory, pendingAnalysis: undefined,
       });
       setActiveDraft(saved);
+      removeLocalMealDraft(saved.userId, `photo:${saved.id}`);
       setTextDraft("");
       setUi({ kind: "recognition", mealData: { ...result, image_base64: selectedImageBase64 } });
     } catch (error) {
@@ -493,6 +504,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         prediction_language,
         user_text: trimmed,
       };
+      if (userId != null) saveLocalMealDraft(userId, "text", mealData, scheduled);
       setTextDraft("");
       setUi({ kind: "recognition", mealData });
     } catch (err) {
@@ -517,8 +529,10 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       setUi({ kind: "photo_preview" });
       return;
     }
-    const mealData = { ...draft.result, image_base64: base64 };
-    if (draft.pendingSave) {
+    const recovery = !draft.pendingSave && !draft.pendingAnalysis ? loadLocalMealDraft(draft.userId, `photo:${draft.id}`) : null;
+    const mealData = { ...draft.result, ...recovery?.data, image_base64: base64 };
+    if (recovery?.scheduled) setScheduled(recovery.scheduled);
+    if (draft.pendingSave || recovery) {
       setUi({ kind: "confirm", mealData });
     } else if (draft.pendingAnalysis?.correction) {
       setUi({ kind: "text", mode: "after_photo", previousMealData: mealData });
@@ -569,6 +583,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
   const discardDraft = async (draft: PhotoMealDraft) => {
     try {
       await removePhotoDraft(draft);
+      removeLocalMealDraft(draft.userId, `photo:${draft.id}`);
       setDrafts((rows) => rows.filter((row) => row.id !== draft.id));
     } catch (error) {
       setDraftListError(errorMessage(error, "Не удалось удалить черновик."));
@@ -620,6 +635,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         meal_local_datetime: selectedTime ? toMealLocalDatetime(selectedTime) : undefined,
       });
       if (draft) await removePhotoDraft(draft);
+      if (userId != null) removeLocalMealDraft(userId, draft ? `photo:${draft.id}` : "text");
       reset();
       onMealSaved?.();
       onClose();
@@ -671,6 +687,19 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
             <div className="space-y-4">
               {scheduleBlock}
               {draftListError ? <p role="alert" className="text-sm text-red-800">{draftListError}</p> : null}
+              {textRecovery && userId != null && (
+                <section className="space-y-2 rounded-xl border border-slate-200 p-3" aria-label="Черновик блюда">
+                  <p className="text-sm font-semibold">Незавершённое блюдо сохранено на устройстве</p>
+                  <div className="flex gap-3 text-sm">
+                    <button type="button" className="font-semibold text-green-700" onClick={() => {
+                      const data: MealData = { ...textRecovery.data, source_type: "text", confidence: textRecovery.data.confidence ?? null, telegram_file_id: null };
+                      setScheduled(textRecovery.scheduled);
+                      setUi({ kind: "confirm", mealData: data });
+                    }}>Продолжить черновик</button>
+                    <button type="button" onClick={() => { removeLocalMealDraft(userId, "text"); setTextRecovery(null); }}>Удалить черновик</button>
+                  </div>
+                </section>
+              )}
               {drafts.length > 0 ? (
                 <section className="space-y-2 rounded-xl border border-slate-200 p-3" aria-label="Черновики фото">
                   <h3 className="text-sm font-semibold">Черновики фото</h3>
@@ -830,7 +859,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               {scheduleBlock}
               <MealPredictionConfirmStep
                 mealData={ui.mealData}
-                onConfirm={() => setUi({ kind: "confirm", mealData: ui.mealData })}
+                onConfirm={() => beginConfirmation(ui.mealData)}
                 onCorrection={() => {
                   setTextDraft("");
                   setInlineError(null);
@@ -941,23 +970,18 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 image_base64: ui.mealData.image_base64,
               }}
               accessToken={getAccessToken() ?? undefined}
-              onMealDataChange={(comp: MealCompositionState) =>
-                updateConfirmMealData((md) => ({
-                  ...md,
-                  ingredients: comp.ingredients,
-                  nutrition: comp.nutrition,
-                  nutrition_complete: comp.nutrition_complete,
-                  prediction: comp.prediction,
-                  prediction_translated: comp.prediction_translated,
-                  prediction_language: comp.prediction_language,
-                }))
-              }
+              onMealDataChange={(comp: MealCompositionState) => {
+                const next = { ...ui.mealData, ...comp };
+                persistComposition(next);
+                setUi({ kind: "confirm", mealData: next });
+              }}
               savePrompt="Записать прием пищи в дневник?"
               primaryLabel="Да, записать"
               primaryDisabled={!Object.keys(ui.mealData.ingredients).length}
               secondaryLabel="Отмена"
               onPrimary={() => void confirmSave()}
               onSecondary={() => {
+                if (userId != null) removeLocalMealDraft(userId, activeDraft ? `photo:${activeDraft.id}` : "text");
                 reset();
                 onClose();
               }}
