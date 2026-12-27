@@ -325,3 +325,25 @@ def test_food_usage_logging_counts_only(monkeypatch, caplog):
     for value in ("prompt_tokens=3456", "completion_tokens=456", "cached_tokens=1024", "reasoning_tokens=123"):
         assert value in caplog.text
     assert "my-private-test-meal" not in caplog.text and "rice" not in caplog.text
+
+
+@pytest.mark.parametrize("serving_state", ["as_sold", "ready_to_drink", "prepared"])
+def test_nonspecific_serving_states_do_not_break_recognition(serving_state, monkeypatch):
+    monkeypatch.setenv("NUTRITION_PROVIDER", "v4")
+    raw = {"ingredients": {
+        "rice": {"grams": 200, "state": "boiled"},
+        "water": {"grams": 100, "state": serving_state},
+    }}
+    entries, _ = _normalize_model_json(raw)
+    assert entries["rice"]["state"] == "boiled"
+    assert entries["water"]["state"] == "unknown"
+    result = _meal_result_from_vision_dict({"status": "success", "ingredients": entries}).to_api_dict()
+    assert result["nutrition"]["calories"] == 260
+    assert result["ingredients"]["water"]["nutrients"]["calories"]["value"] == 0
+
+
+def test_preparation_prompt_distinguishes_drinks_from_cooking_state():
+    from app.core.prompts import PHOTO_PROMPT, TEXT_PROMPT
+    for prompt in (PHOTO_PROMPT, TEXT_PROMPT):
+        assert '"water" with state "unknown"' in prompt
+        assert 'as_sold, ready_to_drink, prepared' not in prompt

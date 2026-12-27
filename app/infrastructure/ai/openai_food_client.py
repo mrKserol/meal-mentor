@@ -49,6 +49,10 @@ def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
                 except (TypeError, ValueError):
                     continue
                 st_s = str(st).strip().lower() if isinstance(st, str) else "unknown"
+                # These are catalog serving labels, not observed cooking methods.
+                # A model's generic serving label must not force a mismatched state.
+                if st_s in {"as_sold", "ready_to_drink", "prepared"}:
+                    st_s = "unknown"
                 cleaned[key] = {"grams": gf, "state": st_s}
                 name_translated = v.get("name_translated")
                 name_language = v.get("name_language")
