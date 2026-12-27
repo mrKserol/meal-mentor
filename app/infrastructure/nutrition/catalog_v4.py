@@ -30,6 +30,7 @@ class NutritionCatalogV4(Catalog):
         self.empty_nutrients = {key: {"value": None, "unit": nutrient_unit(key)} for key in self.fields}
         self.profiles = {}
         self.editor_names = {}
+        self.editor_terms = {}
         for food_id, row in self.rows.items():
             raw_values = {key: row[key] or None for key in self.fields}
             if row["basis_g"] != "100":
@@ -47,6 +48,17 @@ class NutritionCatalogV4(Catalog):
             }
             title, _ = labels(row["food_key"], row["state"], row["state"], row["name_ru"], "exact")
             self.editor_names.setdefault(normalize(title), []).append(food_id)
+            # Search hints belong to the editor only, never the automatic resolver.
+            terms = [title, row["name_ru"], row["name_en"],
+                     *json.loads(row["aliases_ru"]), *json.loads(row["aliases_en"])]
+            source_name = row["source_name"]
+            key = row["food_key"]
+            if source_name.startswith("Cheese,") and not key.startswith("cottage_"):
+                terms.extend((f"сыр {row['name_ru']}", f"cheese {row['name_en']}"))
+            if source_name.startswith(("Nuts,", "Peanuts,")) and key not in {"coconut_milk", "coconut_cream"}:
+                terms.extend((f"орех {row['name_ru']}", f"орехи {row['name_ru']}",
+                              f"nut {row['name_en']}", f"nuts {row['name_en']}"))
+            self.editor_terms[food_id] = [tuple(normalize(term).split()) for term in terms]
 
     def candidate(self, food_id):
         row = self.rows[food_id]
@@ -100,6 +112,34 @@ class NutritionCatalogV4(Catalog):
             "calories_per_100g": scaled_nutrients(self.profiles[food_id], 100)["calories"]["value"],
         }
 
+    def _partial_editor_options(self, name, state):
+        """Offer actual profiles by whole words or word prefixes, not a new match."""
+        words = normalize(name).split()
+        if not words or any(len(word) < 2 for word in words):
+            return []
+        # An explicitly requested state must not broaden to unrelated preparations.
+        if state != "unknown" or self.requested_state(name, state) != "unknown":
+            return []
+        ranked = []
+        for food_id, terms in self.editor_terms.items():
+            scores = [
+                sum(word in term for word in words)
+                for term in terms
+                if all(any(token.startswith(word) for token in term) for word in words)
+            ]
+            if scores:
+                ranked.append((max(scores), food_id))
+        # For a whole-word query, prefer whole words over mere prefixes:
+        # "сыр" must not list every product described as "сырой".
+        if len(words) == 1 and any(score == 1 for score, _ in ranked):
+            ranked = [(score, food_id) for score, food_id in ranked if score == 1]
+        ranked.sort(key=lambda item: (-item[0], normalize(self.rows[item[1]]["name_ru"]), item[1]))
+        return [
+            self._editor_option(food_id, self.rows[food_id]["name_en"],
+                                self.rows[food_id]["state"], "exact")
+            for _, food_id in ranked
+        ]
+
     def editor_options(self, name, state, *, current_food_id=None):
         # An existing row provides its product identity, independent of the localized label.
         # Typing a new query omits current_food_id and uses the ordinary manual lookup.
@@ -118,7 +158,7 @@ class NutritionCatalogV4(Catalog):
 
         editor_ids = self.editor_names.get(normalize(name), []) if state == "unknown" else []
         if match["status"] == "unresolved" and not editor_ids:
-            return []
+            return self._partial_editor_options(name, state)
         food_ids = dict.fromkeys(editor_ids or [match["food_id"], *match["candidates"]])
         options = []
         for food_id in filter(None, food_ids):

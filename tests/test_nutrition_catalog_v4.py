@@ -424,3 +424,48 @@ def test_editing_first_and_middle_profiles_keeps_order_through_save(api):
     assert [row["nutrition_match"]["food_id"] for row in reopened["items"]] == ["mm-food-5394", "mm-pilot-4730", "mm-pilot-7127"]
     assert [row["ingredient_state"] for row in reopened["items"]] == ["fried", "dry", "baked"]
     assert reopened["calories"] == pytest.approx(1095.4)
+
+
+@pytest.mark.parametrize(("query", "expected"), [
+    ("сыр", {"mm-pilot-0591", "mm-pilot-0448", "mm-food-0567", "mm-food-2000"}),
+    ("cheese", {"mm-pilot-0591", "mm-pilot-0448", "mm-food-0567", "mm-food-2000"}),
+    ("орех", {"mm-food-1387", "mm-pilot-1318", "mm-pilot-0538", "mm-food-1343"}),
+    ("бразильский", {"mm-food-1387"}),
+    ("бразил", {"mm-food-1387"}),
+    ("сыр га", {"mm-food-0567"}),
+    ("чедд", {"mm-pilot-0448"}),
+])
+def test_manual_partial_catalog_search(api, catalog, query, expected):
+    client, _ = api
+    response = client.post("/users/me/ingredients/resolve", json={"name": query})
+    assert response.status_code == 200
+    options = response.json()["options"]
+    ids = {option["food_id"] for option in options}
+    assert expected <= ids
+    assert len(ids) == len(options)
+    assert all(o["status"] == "exact" for o in options)
+    assert all(o["name"] == catalog.rows[o["food_id"]]["name_en"] for o in options)
+    if query in {"сыр", "cheese"}:
+        assert all(catalog.rows[o["food_id"]]["source_name"].startswith("Cheese,") for o in options)
+    if query in {"бразильский", "бразил", "сыр га", "чедд"}:
+        assert ids == expected
+    assert catalog.resolve(query, "unknown", "prepared_dish")["food_id"] is None
+
+
+def test_partial_search_explicit_selection_can_be_saved(api):
+    client, _ = api
+    options = client.post("/users/me/ingredients/resolve", json={"name": "бразил"}).json()["options"]
+    option, = options
+    preview = client.post("/meals/recalculate", json={"ingredients": {
+        option["name"]: {"grams": 30, "state": option["state"], "selected_food_id": option["food_id"]},
+    }}).json()
+    assert preview["nutrition"]["calories"] == pytest.approx(option["calories_per_100g"] * .3)
+    assert client.post("/users/me/meals/save", json={"ingredients": preview["ingredients"]}).status_code == 200
+    diary = client.get("/users/me/meals/day", params={"date": datetime.now(timezone.utc).date().isoformat()}).json()
+    assert diary["items"][0]["items"][0]["nutrition_match"]["food_id"] == "mm-food-1387"
+
+
+@pytest.mark.parametrize("query", ["сырой неизвестный продукт", "помидоры черри", "картофель жареный", "шампиньоновое пюре", "с"])
+def test_partial_search_does_not_invent_profiles(api, query):
+    client, _ = api
+    assert client.post("/users/me/ingredients/resolve", json={"name": query}).json()["options"] == []
