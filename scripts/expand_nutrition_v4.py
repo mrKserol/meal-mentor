@@ -116,6 +116,28 @@ def main():
                 terms.append(alias)
                 updated_aliases = True
         gouda[field] = packed(terms)
+    # Reviewed generic aliases: existing source rows only, one flat catalog.
+    beef_aliases = ["ground beef", "beef mince", "minced beef", "говяжий фарш", "фарш говяжий"]
+    generic_defaults = {
+        "4045": beef_aliases, "3043": beef_aliases, "6383": beef_aliases,
+        "7262": ["milk", "cow milk", "молоко", "коровье молоко"],
+        "2678": ["cottage cheese", "зернёный творог"],
+        "6668": ["muffin", "маффин", "кекс"],
+    }
+    for sid in ("3042", "3043", "3121", "6343", "6383", "4045"):
+        row = existing[sid]
+        for field, aliases in (("aliases_ru", beef_aliases[3:]), ("aliases_en", beef_aliases[:3])):
+            value = packed(list(dict.fromkeys(json.loads(row[field]) + aliases)))
+            updated_aliases |= row[field] != value
+            row[field] = value
+        value = packed(generic_defaults.get(sid, []))
+        updated_aliases |= row["typical_aliases"] != value
+        row["typical_aliases"] = value
+    for sid in ("7262", "2678", "6668"):
+        if sid in existing:
+            value = packed(generic_defaults[sid])
+            updated_aliases |= existing[sid]["typical_aliases"] != value
+            existing[sid]["typical_aliases"] = value
     keys = {(r["food_key"], r["state"]) for r in rows}
     added = []
     for line in ADDITIONS.splitlines():
@@ -141,7 +163,7 @@ def main():
                    typical_aliases=packed(["сосиски", "сосиска", "сосиски мясные", "sausage", "sausages",
                                            "frankfurter", "frankfurters", "meat frankfurter"]
                                           + (["сосиски готовые"] if state == "cooked" else []))
-                   if key == "frankfurter_generic" else "[]", as_served_ingredient=int(served),
+                   if key == "frankfurter_generic" else packed(generic_defaults.get(sid, [])), as_served_ingredient=int(served),
                    unconfirmed_zero_nutrients=packed(zeros), quality_flags=packed(flags),
                    **{f: src[f] for f in fields})
         added.append(row)
@@ -150,7 +172,7 @@ def main():
     for row in rows:
         assert all(row[field] == source[row["source_id"]][field] for field in fields)
     if updated_aliases:
-        # Only Gouda's alias metadata changes; all source cells stay unchanged.
+        # Only reviewed alias metadata changes; all source cells stay unchanged.
         with CATALOG.open("w", encoding="utf-8-sig", newline="") as stream:
             table = csv.DictWriter(stream, fieldnames=columns)
             table.writeheader()

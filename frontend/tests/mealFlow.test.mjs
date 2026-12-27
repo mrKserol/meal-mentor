@@ -7,7 +7,7 @@ import { createServer, transformWithEsbuild } from "vite";
 
 const source = await readFile(new URL("../src/utils/mealFlow.ts", import.meta.url), "utf8");
 const { code } = await transformWithEsbuild(source, "mealFlow.ts", { format: "esm" });
-const { formatMealNutrient, formatMealCalories, formatMealAnalyzedDetail, parseAnalyzeResponse, setIngredientGrams, webMealRowToComposition, replaceIngredientInPlace } =
+const { knownIngredientCalories, formatMealNutrient, formatMealCalories, formatMealAnalyzedDetail, parseAnalyzeResponse, setIngredientGrams, webMealRowToComposition, replaceIngredientInPlace } =
   await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 
 const riceMatch = {
@@ -104,9 +104,10 @@ test("the composition form displays an estimate, unknown data and a real zero", 
     }));
     assert.match(html, />Изменить<\/button>/);
     assert.doesNotMatch(html, />Выбрать продукт</);
-    assert.match(html, /aria-label="Подробнее об оценке, Кабачок запечённый"/);
+    assert.match(html, /aria-label="Уточнить, Кабачок запечённый"/);
     assert.doesNotMatch(html, />оценка по варёному</);
-    assert.match(html, /Оценка/);
+    assert.match(html, />Уточнить<\/button>/);
+    assert.doesNotMatch(html, />Оценка<\/button>/);
     assert.match(html, /Кабачок запечённый/);
     assert.match(html, /оценка по варёному/);
     assert.doesNotMatch(html, /Состояние продукта/);
@@ -115,7 +116,8 @@ test("the composition form displays an estimate, unknown data and a real zero", 
     assert.match(html, />53 ккал</);
     assert.doesNotMatch(html, />52,8 ккал</);
     assert.match(html, /Итог блюда неполный/);
-    assert.doesNotMatch(html, />Калории:/);
+    assert.match(html, /Учтено: 183 ккал/);
+    assert.match(html, /Не учтено ингредиентов: 2/);
   } finally {
     await vite.close();
   }
@@ -146,4 +148,12 @@ test("calories round only for display and unknown is not a real zero", () => {
   const nutrition = {calories: 61.55, proteins: 3.25, fats: 4.7, carbohydrates: 2.45};
   assert.match(formatMealAnalyzedDetail({}, nutrition), /Калории: 62 ккал/);
   assert.equal(nutrition.calories, 61.55);
+});
+
+
+test("partial totals do not imply zero when every ingredient is unknown", () => {
+  const unknown = { grams: 20, nutrients: { calories: { value: null, unit: "kcal" } } };
+  const water = { grams: 100, nutrients: { calories: { value: 0, unit: "kcal" } } };
+  assert.deepEqual(knownIngredientCalories({ unknown }), { calories: null, missing: 1 });
+  assert.deepEqual(knownIngredientCalories({ unknown, water }), { calories: 0, missing: 1 });
 });

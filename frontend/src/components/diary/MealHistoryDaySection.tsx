@@ -459,7 +459,11 @@ function MealDayDetailModal({
             <span className="font-medium text-slate-900">Состав:</span> {meal.composition}
           </p>
           {meal.nutrition_complete === false ? (
-            <p className="text-sm font-medium text-amber-900">Итог блюда неполный</p>
+            <div className="text-sm text-amber-900">
+              <p className="font-semibold">{meal.items.some((item) => item.calories != null)
+                ? `Учтено: ${formatIntRu(meal.calories)} ккал` : "Калории не рассчитаны"}</p>
+              <p>Итог блюда неполный</p>
+            </div>
           ) : (
             <div className="space-y-1">
               <p className="text-sm font-semibold text-slate-900">{formatIntRu(meal.calories)} kcal</p>
@@ -507,7 +511,11 @@ function MealDayDetailModal({
                                 className="mt-1 block text-xs text-slate-500"
                               />
                             )}
-                            {it.nutrition_match?.status === "estimated" && <p className="text-xs text-amber-900">Оценка</p>}
+                            {it.nutrition_match?.status === "estimated" && (readonly ? (
+                              <p className="text-xs text-amber-900" title={it.nutrition_match.reason}>По каталогу</p>
+                            ) : <button type="button" className="block text-xs text-amber-900 underline"
+                                title={it.nutrition_match.estimate_basis_ru || it.nutrition_match.reason}
+                                onClick={onEdit}>Уточнить</button>)}
                           </div>
                           <div className="shrink-0 text-right text-slate-500">
                             {it.calories != null ? (
@@ -674,7 +682,10 @@ function MealDayRowContent({ meal }: { meal: WebMealDayRow }) {
       <div className="min-w-0 flex-1">
         <h3 className="text-base font-semibold leading-snug text-slate-900">{pred}</h3>
         <p className="mt-1 text-sm text-slate-600">Приём пищи в {meal.time_local}</p>
-        {meal.nutrition_complete === false && <p className="text-sm text-amber-900">Итог блюда неполный</p>}
+        {meal.nutrition_complete === false && <p className="text-sm text-amber-900">
+          {meal.items.some((item) => item.calories != null) ? `Учтено: ${formatIntRu(meal.calories)} ккал. ` : ""}
+          Итог блюда неполный
+        </p>}
         <p className="mt-2 hidden text-sm leading-relaxed text-slate-700 md:block">
           <span className="font-medium text-slate-800">Состав:</span> {meal.composition}
         </p>

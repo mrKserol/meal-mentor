@@ -7,13 +7,14 @@ from pathlib import Path
 
 from app.infrastructure.nutrition.catalog_v3 import nutrient_unit, parse_cell, scaled_nutrients
 from app.infrastructure.nutrition.catalog_v4_labels import display_state, labels
-from app.infrastructure.nutrition.nutrition_v4_lookup import Catalog, answer, context_prepared, normalize, split_state
+from app.infrastructure.nutrition.nutrition_v4_lookup import Catalog, GROUND_BEEF_KEYS, answer, context_prepared, normalize, split_state
 
-CATALOG_SHA256 = "9856590928ef0ad56ae104c2d84b81552874e1bf0e5929f6343aed451af3ce4f"
+CATALOG_SHA256 = "3fd2648c7e57ea6acff470ab3fe4f9f36f2a9b71b8e15c9cbcae74d5fc9e76c9"
 
 GENERIC_CHEESE = {"сыр", "cheese"}
 GENERIC_SAUSAGES = {"сосиски", "сосиска", "сосиски мясные", "сосиски готовые", "sausage", "sausages",
                     "frankfurter", "frankfurters", "meat frankfurter"}
+GENERIC_BEEF = {"ground beef", "beef mince", "minced beef", "говяжий фарш", "фарш говяжий"}
 SAUSAGE_STATES = {"unknown": "готовые", "cooked": "готовые", "boiled": "варёные",
                   "fried": "жареные", "grilled": "на гриле", "baked": "запечённые",
                   "roasted": "запечённые", "as_sold": ""}
@@ -104,6 +105,21 @@ class NutritionCatalogV4(Catalog):
                 title = "Сосиски" + (f" {adjective}" if adjective else "") + " (вид не уточнён)"
                 match.update(display_name_ru=title,
                              estimate_basis_ru=f"оценка по профилю «{selected['name_ru']}»")
+            elif base in selected["typical"]:
+                title = None
+                if key in GROUND_BEEF_KEYS and base in GENERIC_BEEF:
+                    adjective = {"unknown": "готовый", "cooked": "готовый", "raw": "сырой",
+                                 "fried": "жареный", "pan_browned": "обжаренный"}.get(requested, "")
+                    title = "Говяжий фарш" + (f" {adjective}" if adjective else "")
+                elif key == "milk_2":
+                    title = "Молоко"
+                elif key == "cottage_2":
+                    title = "Зернёный творог"
+                elif key == "muffin_plain":
+                    title = "Кекс" if base == "кекс" else "Маффин"
+                if title:
+                    match.update(display_name_ru=title + " (вид не уточнён)",
+                                 estimate_basis_ru=f"расчёт по профилю «{selected['name_ru']}»")
         return {
             **match, "group_id": None,
             "requested_state": self.requested_state(name, state),
@@ -183,6 +199,13 @@ class NutritionCatalogV4(Catalog):
                 return self._partial_editor_options("сыр", "unknown")
             if current["food_key"] == "frankfurter_generic":
                 return self._partial_editor_options("сосиски", "unknown")
+        if current:
+            base, _ = split_state(normalize(name.split(" (", 1)[0]))
+            if base in current["typical"] or base in GENERIC_BEEF and current["food_key"] in GROUND_BEEF_KEYS:
+                variants = self.index.get(base, {})
+                if len({row["food_key"] for row in variants.values()}) > 1:
+                    return [self._editor_option(r["food_id"], r["name_en"], r["state"], "exact")
+                            for r in variants.values()]
         if not current and state == "unknown":
             if term in GENERIC_CHEESE:
                 return self._partial_editor_options(term, "unknown")

@@ -610,3 +610,45 @@ def test_specific_names_are_not_substituted(catalog,name,state,source_id):
     match = catalog.resolve(query,state,"manual")
     assert match["status"] == "exact"
     assert catalog.rows[match["food_id"]]["source_id"] == source_id
+
+@pytest.mark.parametrize(("name", "state", "source_id", "kcal"), [
+    ("ground beef", "unknown", "4045", 240),
+    ("говяжий фарш", "cooked", "4045", 240),
+    ("фарш говяжий", "cooked", "4045", 240),
+    ("beef mince", "fried", "6383", 256),
+    ("ground beef", "raw", "3043", 215),
+    ("milk", "unknown", "7262", 50),
+    ("молоко", "unknown", "7262", 50),
+    ("cottage cheese", "unknown", "2678", 81),
+    ("маффин", "baked", "6668", 296),
+])
+def test_prepared_generic_profile_uses_reviewed_default(api, name, state, source_id, kcal):
+    client, _ = api
+    result = client.post("/meals/recalculate", json={"ingredients": {
+        name: {"grams": 100, "state": state, "nutrition_context": "prepared_dish"},
+    }}).json()
+    entry = result["ingredients"][name]
+    assert entry["nutrition_match"]["status"] == "estimated"
+    assert entry["nutrition_match"]["source_id"] == source_id
+    assert result["nutrition"]["calories"] == kcal
+    assert result["nutrition_complete"] is True
+
+
+@pytest.mark.parametrize(("name", "state"), [
+    ("фарш", "cooked"), ("ground pork", "cooked"), ("ground beef", "canned"),
+    ("ground beef 20% fat", "fried"), ("tuna", "canned"), ("salad dressing", "unknown"),
+])
+def test_generic_defaults_never_guess_species_or_unconfirmed_composition(catalog, name, state):
+    match = catalog.resolve(name, state, "prepared_dish")
+    assert match["food_id"] is None
+
+
+def test_generic_beef_editor_retains_all_six_options(api):
+    client, _ = api
+    result = client.post("/users/me/ingredients/resolve", json={
+        "name": "говяжий фарш", "current_food_id": "mm-pilot-4045", "state": "cooked",
+    }).json()
+    assert {row["food_id"] for row in result["options"]} == {
+        "mm-pilot-3042", "mm-pilot-3043", "mm-pilot-3121",
+        "mm-pilot-6343", "mm-pilot-6383", "mm-pilot-4045",
+    }

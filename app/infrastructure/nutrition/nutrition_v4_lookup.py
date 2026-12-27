@@ -17,6 +17,7 @@ COOKED_PREFERENCE = ("cooked", "roasted", "boiled", "stewed", "baked", "steamed"
 PREPARED_CONTEXTS = {"prepared_dish", "ready_dish", "dish", "prepared"}
 GRAIN_KEYS = {"rice_white", "rice_brown", "rice_white_short", "rice_noodles", "buckwheat", "pasta",
               "quinoa", "bulgur", "couscous", "barley_pearl", "millet", "oat_grain", "oat_flakes", "chickpea"}
+GROUND_BEEF_KEYS = {'ground_beef', 'ground_beef_10', 'ground_beef_15', 'ground_beef_20'}
 PROXIES = {
     ("frankfurter_generic", "fried"): ("grilled", "Сосиски на гриле из мяса и птицы; "
                                       "при жарке на сковороде количество масла может отличаться."),
@@ -234,7 +235,24 @@ class Catalog:
         if not available:
             return answer("unresolved", "Для этого продукта нет подтверждённого профиля с таким состоянием.",
                           candidates=ids(profiles))
-        chosen = self.select(available, requested, prepared)
+        # A generic alias may designate a reviewed representative even when
+        # variants have distinct food keys. Never use an arbitrary candidate,
+        # and never bypass the state filter above or a manual ambiguity.
+        chosen = None
+        if prepared and not fuzzy and len({row["food_key"] for row in available}) > 1:
+            typical_rows = [row for row in available if matched in row["typical"]]
+            if len(typical_rows) == 1:
+                chosen = typical_rows[0]
+            elif requested in {"unknown", "cooked"}:
+                for method in COOKED_PREFERENCE:
+                    candidates = [row for row in typical_rows if row["state"] == method]
+                    if len(candidates) == 1:
+                        chosen = candidates[0]
+                        break
+                    if candidates:
+                        break
+        if chosen is None:
+            chosen = self.select(available, requested, prepared)
         if chosen is None:
             return answer("needs_clarification", "У доступных профилей различаются состояние или состав.",
                           candidates=ids(available))
@@ -267,6 +285,8 @@ class Catalog:
                     "Тот же продукт после сухого нагрева; способ в исходной записи указан иначе.")
         if len(keys) == 1 and (next(iter(keys)), requested) in PROXIES:
             return PROXIES[next(iter(keys)), requested]
+        if requested == "fried" and keys <= GROUND_BEEF_KEYS:
+            return "pan_browned", "Говяжий фарш обжарен на сковороде; добавленное масло отдельно."
         if requested == "boiled" and keys <= GRAIN_KEYS:
             return "cooked", "Готовый профиль точно той же крупы или пасты; метод варки отдельно не подписан."
         if requested == "raw":

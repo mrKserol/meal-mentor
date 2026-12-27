@@ -41,6 +41,23 @@ export function formatMealNutrient(value: number | null): string {
   return value == null ? "–" : value.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 }
 
+/** Display only known calories for incomplete meals, never fabricate a full total. */
+export function knownIngredientCalories(ingredients: Record<string, IngredientEntry>): { calories: number | null; missing: number } {
+  let total = 0;
+  let known = 0;
+  let missing = 0;
+  for (const entry of Object.values(ingredients)) {
+    const value = typeof entry === "object" && entry !== null ? entry.nutrients?.calories?.value : undefined;
+    if (typeof value === "number" && Number.isFinite(value)) {
+      total += value;
+      known += 1;
+    } else {
+      missing += 1;
+    }
+  }
+  return { calories: known ? total : null, missing };
+}
+
 /** Legacy: number; structured: { grams, state?, display fields } */
 export type IngredientEntry =
   | number

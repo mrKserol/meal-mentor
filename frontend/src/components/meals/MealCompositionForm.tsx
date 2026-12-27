@@ -7,6 +7,7 @@ import {
   formatMealCalories,
   ingredientDisplayName,
   ingredientGramsLabel,
+  knownIngredientCalories,
   mealDisplayPrediction,
   parseAnalyzeResponse,
   replaceIngredientInPlace,
@@ -61,6 +62,10 @@ export function MealCompositionForm({
   mealId,
   userLanguage = "ru",
 }: MealCompositionFormProps) {
+  const [confirmIncompleteFor, setConfirmIncompleteFor] = useState<MealCompositionState["ingredients"] | null>(null);
+  const incomplete = mealData.nutrition_complete === false;
+  const partial = incomplete ? knownIngredientCalories(mealData.ingredients) : null;
+  const confirmingIncomplete = incomplete && confirmIncompleteFor === mealData.ingredients;
   const [picker, setPicker] = useState<ProductPickerState | null>(null);
   const [expandedEstimate, setExpandedEstimate] = useState<string | null>(null);
   const [productOptions, setProductOptions] = useState<NutritionProductOption[] | null>(null);
@@ -215,7 +220,7 @@ export function MealCompositionForm({
           className="flex w-full flex-wrap justify-between gap-2 rounded-lg border border-slate-200 p-2 text-left text-sm">
           <span>
             {userLanguage === "en" ? option.name_en : option.name_ru}
-            {option.status === "estimated" && <span className="text-amber-900" title={option.estimate_basis || option.reason || undefined}> · Оценка</span>}
+            {option.status === "estimated" && <span className="text-amber-900" title={option.estimate_basis || option.reason || undefined}> · аналог</span>}
           </span>
           {option.calories_per_100g != null && (
             <span>{formatMealCalories(picker.grams > 0
@@ -316,9 +321,17 @@ export function MealCompositionForm({
             </button>
             <div className="col-span-2 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-xs">
               {estimate && <button type="button" className="font-medium text-amber-900 underline"
-                aria-label={`Подробнее об оценке, ${displayName}`} aria-expanded={expandedEstimate === name}
+                aria-label={`Уточнить, ${displayName}`} aria-expanded={expandedEstimate === name}
                 title={match?.estimate_basis_ru || match?.reason}
-                onClick={() => setExpandedEstimate(expandedEstimate === name ? null : name)}>Оценка</button>}
+                onClick={() => {
+                  if (expandedEstimate === name) {
+                    setExpandedEstimate(null);
+                    if (picker?.key === name) { lookupId.current += 1; setPicker(null); }
+                  } else {
+                    setExpandedEstimate(name);
+                    openPicker(name, displayName, grams, match?.food_id || undefined, structured?.state);
+                  }
+                }}>Уточнить</button>}
               {status && <span className="font-medium text-amber-900" title={match?.reason}>{status}</span>}
               {calories != null && <span className="whitespace-nowrap text-slate-600">{formatMealCalories(calories)} ккал</span>}
             </div>
@@ -326,7 +339,7 @@ export function MealCompositionForm({
             {estimate && expandedEstimate === name && (
               <div className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
                 {match?.profile?.name_ru && <p className="font-medium">Профиль для расчёта: {match.profile.name_ru}.</p>}
-                <p>{match?.reason || match?.estimate_basis_ru || "Калорийность и нутриенты рассчитаны приблизительно."}</p>
+                <p>{match?.reason || match?.estimate_basis_ru || "КБЖУ рассчитаны по подходящему профилю каталога."}</p>
               </div>
             )}
             {picker?.key === name && productPicker}
@@ -345,8 +358,12 @@ export function MealCompositionForm({
       </div>
 
       {recalcError && <p role="alert" className="text-sm text-red-600">{recalcError}</p>}
-      {mealData.nutrition_complete === false ? (
-        <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Итог блюда неполный. Уточните состав или вес.</p>
+      {partial ? (
+        <div role="status" className="space-y-1 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-semibold">{partial.calories === null ? "Калории не рассчитаны" : `Учтено: ${formatMealCalories(partial.calories)} ккал`}</p>
+          <p>Итог блюда неполный. {partial.missing === 1 ? "Не учтён 1 ингредиент." : partial.missing > 1
+            ? `Не учтено ингредиентов: ${partial.missing}.` : "Не все БЖУ рассчитаны."}</p>
+        </div>
       ) : mealData.nutrition ? (
         <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-800">
           <p className="font-semibold">КБЖУ</p>
@@ -357,16 +374,26 @@ export function MealCompositionForm({
         </div>
       ) : null}
 
-      <p className="text-sm font-medium text-slate-700">{savePrompt}</p>
+      {confirmingIncomplete ? (
+        <div role="alert" className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <p>Часть данных не рассчитана. Можно вернуться к составу или сохранить неполный результат.</p>
+          <button type="button" className="font-semibold underline" onClick={() => setConfirmIncompleteFor(null)}>
+            Продолжить редактирование
+          </button>
+        </div>
+      ) : <p className="text-sm font-medium text-slate-700">{savePrompt}</p>}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <button
           type="button"
-          onClick={onPrimary}
+          onClick={() => {
+            if (incomplete && !confirmingIncomplete) setConfirmIncompleteFor(mealData.ingredients);
+            else onPrimary();
+          }}
           disabled={primaryDisabled || recalculating}
           className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
         >
-          {primaryLabel}
+          {confirmingIncomplete && !primaryDisabled ? "Сохранить неполный результат" : primaryLabel}
         </button>
         <button
           type="button"
