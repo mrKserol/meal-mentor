@@ -311,6 +311,7 @@ class Meal(Base):
         "MealItem",
         back_populates="meal",
         cascade="all, delete-orphan",
+        order_by="MealItem.id",
     )
 
 

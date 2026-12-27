@@ -106,6 +106,22 @@ export function setIngredientGrams(
   return { ...ingredients, [name]: grams };
 }
 
+/** Replace a row without deleting/re-appending it. Preserve its saved identity for preview. */
+export function replaceIngredientInPlace(
+  ingredients: Record<string, IngredientEntry>, previousKey: string | null, name: string, entry: IngredientEntry,
+): Record<string, IngredientEntry> | null {
+  const has = (key: string) => Object.prototype.hasOwnProperty.call(ingredients, key);
+  if ((previousKey !== null && !has(previousKey)) || (name !== previousKey && has(name))) return null;
+  if (previousKey === null) return { ...ingredients, [name]: entry };
+  const previous = ingredients[previousKey];
+  const itemId = typeof previous === "object" && previous !== null ? previous.meal_item_id : undefined;
+  const replacement = itemId != null && typeof entry === "object" && entry !== null
+    ? { ...entry, meal_item_id: itemId } : entry;
+  return Object.fromEntries(Object.entries(ingredients).map(([key, value]) =>
+    key === previousKey ? [name, replacement] : [key, value],
+  ));
+}
+
 export function ingredientEntryFromRow(
   grams: number,
   ingredientState?: string | null,

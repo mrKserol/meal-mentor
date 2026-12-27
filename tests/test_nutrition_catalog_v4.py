@@ -392,3 +392,35 @@ def test_opening_estimate_preserves_explicit_requested_variant(api):
     estimated = next(o for o in options if o["status"] == "estimated")
     assert estimated["food_id"] == "mm-pilot-7127"
     assert estimated["source_state"] == "boiled"
+
+
+def test_editing_first_and_middle_profiles_keeps_order_through_save(api):
+    client, _ = api
+    ingredients = {
+        "chicken meat": {"grams": 160, "state": "cooked", "nutrition_context": "prepared_dish"},
+        "rice": {"grams": 200, "state": "cooked", "nutrition_context": "prepared_dish"},
+        "zucchini": {"grams": 100, "state": "baked", "nutrition_context": "prepared_dish"},
+    }
+    assert client.post("/users/me/meals/save", json={"ingredients": ingredients, "source_type": "text"}).status_code == 200
+    date = datetime.now(timezone.utc).date().isoformat()
+    meal, = client.get("/users/me/meals/day", params={"date": date}).json()["items"]
+    assert [row["item_name"] for row in meal["items"]] == list(ingredients)
+    chicken, rice, zucchini = meal["items"]
+    options = client.post("/users/me/ingredients/resolve", json={"name": "курица", "current_food_id": "mm-food-3601"}).json()["options"]
+    fried = next(option for option in options if option["food_id"] == "mm-food-5394")
+    options = client.post("/users/me/ingredients/resolve", json={"name": "рис", "current_food_id": "mm-pilot-6636"}).json()["options"]
+    dry = next(option for option in options if option["food_id"] == "mm-pilot-4730")
+    changed = {
+        fried["name"]: {"grams": 160, "state": fried["state"], "selected_food_id": fried["food_id"], "meal_item_id": chicken["id"], "rematch": True},
+        dry["name"]: {"grams": 200, "state": dry["state"], "selected_food_id": dry["food_id"], "meal_item_id": rice["id"], "rematch": True},
+        "zucchini": {"grams": 100, "state": "baked", "meal_item_id": zucchini["id"], "nutrition_context": "prepared_dish"},
+    }
+    path = f"/users/me/meals/{meal['id']}"
+    preview = client.post(f"{path}/recalculate", json={"ingredients": changed}).json()
+    assert list(preview["ingredients"]) == list(changed)
+    assert preview["nutrition"]["calories"] == pytest.approx(1095.4)
+    assert client.patch(path, json={"ingredients": preview["ingredients"]}).status_code == 200
+    reopened, = client.get("/users/me/meals/day", params={"date": date}).json()["items"]
+    assert [row["nutrition_match"]["food_id"] for row in reopened["items"]] == ["mm-food-5394", "mm-pilot-4730", "mm-pilot-7127"]
+    assert [row["ingredient_state"] for row in reopened["items"]] == ["fried", "dry", "baked"]
+    assert reopened["calories"] == pytest.approx(1095.4)

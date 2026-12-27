@@ -8,6 +8,7 @@ import {
   ingredientGramsLabel,
   mealDisplayPrediction,
   parseAnalyzeResponse,
+  replaceIngredientInPlace,
   setIngredientGrams,
   type IngredientEntry,
   type MealCompositionState,
@@ -60,6 +61,7 @@ export function MealCompositionForm({
   userLanguage = "ru",
 }: MealCompositionFormProps) {
   const [picker, setPicker] = useState<ProductPickerState | null>(null);
+  const [expandedEstimate, setExpandedEstimate] = useState<string | null>(null);
   const [productOptions, setProductOptions] = useState<NutritionProductOption[] | null>(null);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
@@ -123,13 +125,12 @@ export function MealCompositionForm({
 
   const applyProduct = async (name: string, entry: IngredientEntry) => {
     if (!picker) return;
-    const updated = { ...currentMeal.current.ingredients };
-    if (picker.key !== null) delete updated[picker.key];
-    if (Object.prototype.hasOwnProperty.call(updated, name)) {
-      setPickerError("Этот вариант уже есть в составе.");
+    const next = replaceIngredientInPlace(currentMeal.current.ingredients, picker.key, name, entry);
+    if (!next) {
+      setPickerError("Этот вариант уже есть в составе или строка была изменена.");
       return;
     }
-    const next = { ...updated, [name]: entry };
+    setExpandedEstimate(null);
     const id = lookupId.current;
     const ok = await recalcNutritionForIngredients(next, { onError: setPickerError });
     if (ok && id === lookupId.current) setPicker(null);
@@ -197,12 +198,10 @@ export function MealCompositionForm({
       event.preventDefault();
       void findProducts();
     }}>
-      <label className="block text-sm font-medium">
-        Название продукта
-        <input value={picker.query} onChange={(event) => openPicker(picker.key, event.target.value, picker.grams)}
-          placeholder={picker.key === null ? "Например: рис 200" : "Например: рис"}
-          className="mt-1 w-full rounded-lg border border-slate-200 p-2 text-base" />
-      </label>
+      <input aria-label="Название продукта" value={picker.query}
+        onChange={(event) => openPicker(picker.key, event.target.value, picker.grams)}
+        placeholder={picker.key === null ? "Например: рис 200" : "Например: рис"}
+        className="w-full rounded-lg border border-slate-200 p-2 text-base" />
       <div className="flex flex-wrap gap-3 text-sm">
         <button type="submit" disabled={searching || recalculating} className="font-semibold text-green-800">
           {searching ? "Поиск…" : "Найти продукт"}
@@ -215,7 +214,7 @@ export function MealCompositionForm({
           className="flex w-full flex-wrap justify-between gap-2 rounded-lg border border-slate-200 p-2 text-left text-sm">
           <span>
             {userLanguage === "en" ? option.name_en : option.name_ru}
-            {option.status === "estimated" && <span className="text-amber-900"> · {option.estimate_basis || "Оценка"}</span>}
+            {option.status === "estimated" && <span className="text-amber-900" title={option.estimate_basis || option.reason || undefined}> · Оценка</span>}
           </span>
           {option.calories_per_100g != null && (
             <span>{formatMealNutrient(picker.grams > 0
@@ -261,18 +260,16 @@ export function MealCompositionForm({
           const grams = structured?.grams ?? Number(ingredientGramsLabel(entry));
           const displayName = userLanguage === "en" ? match?.profile?.name_en || structured?.ingredient_name || name
             : match?.display_name_ru || (match?.group_id ? match.profile?.name_ru : null) || ingredientDisplayName(name, entry);
-          const status = match?.status === "estimated"
-            ? (userLanguage !== "en" && match.estimate_basis_ru) || "Оценка"
-            : match?.status === "needs_clarification" ? "Уточните продукт"
+          const status = match?.status === "needs_clarification" ? "Уточните продукт"
             : match?.status === "unresolved" ? "Нет данных" : null;
+          const estimate = match?.status === "estimated";
           return (
           <div
-            key={name}
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
+            key={structured?.meal_item_id != null ? `item:${structured.meal_item_id}` : name}
+            className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
           >
-            <span className="min-w-0 flex-1 truncate text-sm text-slate-800">
-              {displayName}
-            </span>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1">
+            <span className="min-w-0 break-words text-sm text-slate-800">{displayName}</span>
             <input
               type="number"
               min={0}
@@ -307,16 +304,30 @@ export function MealCompositionForm({
             >
               <CircleMinus className="h-5 w-5" aria-hidden />
             </button>
-            {(status || calories != null) && (
-              <div className="flex w-full justify-between gap-2 text-xs">
-                {status && <span className="font-medium text-amber-900" title={match?.reason}>{status}</span>}
-                {calories != null && <span className="ml-auto text-slate-600">{formatMealNutrient(calories)} ккал</span>}
+            <button type="button" className="justify-self-start text-xs text-green-800 underline"
+              aria-label={`Изменить, ${displayName}`}
+              onClick={() => {
+                setExpandedEstimate(null);
+                if (picker?.key === name) { lookupId.current += 1; setPicker(null); }
+                else openPicker(name, displayName, grams, match?.display_name_ru ? match.food_id || undefined : undefined, structured?.state);
+              }} aria-expanded={picker?.key === name}>
+              Изменить
+            </button>
+            <div className="col-span-2 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-xs">
+              {estimate && <button type="button" className="font-medium text-amber-900 underline"
+                aria-label={`Подробнее об оценке, ${displayName}`} aria-expanded={expandedEstimate === name}
+                title={match?.estimate_basis_ru || match?.reason}
+                onClick={() => setExpandedEstimate(expandedEstimate === name ? null : name)}>Оценка</button>}
+              {status && <span className="font-medium text-amber-900" title={match?.reason}>{status}</span>}
+              {calories != null && <span className="whitespace-nowrap text-slate-600">{formatMealNutrient(calories)} ккал</span>}
+            </div>
+            </div>
+            {estimate && expandedEstimate === name && (
+              <div className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
+                {match?.profile?.name_ru && <p className="font-medium">Профиль для расчёта: {match.profile.name_ru}.</p>}
+                <p>{match?.reason || match?.estimate_basis_ru || "Калорийность и нутриенты рассчитаны приблизительно."}</p>
               </div>
             )}
-            <button type="button" className="text-sm text-green-800 underline"
-              onClick={() => openPicker(name, displayName, grams, match?.display_name_ru ? match.food_id || undefined : undefined, structured?.state)} aria-expanded={picker?.key === name}>
-              Выбрать продукт
-            </button>
             {picker?.key === name && productPicker}
           </div>
           );

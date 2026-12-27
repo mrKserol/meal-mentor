@@ -7,7 +7,7 @@ import { createServer, transformWithEsbuild } from "vite";
 
 const source = await readFile(new URL("../src/utils/mealFlow.ts", import.meta.url), "utf8");
 const { code } = await transformWithEsbuild(source, "mealFlow.ts", { format: "esm" });
-const { formatMealNutrient, parseAnalyzeResponse, setIngredientGrams, webMealRowToComposition } =
+const { formatMealNutrient, parseAnalyzeResponse, setIngredientGrams, webMealRowToComposition, replaceIngredientInPlace } =
   await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 
 const riceMatch = {
@@ -101,6 +101,10 @@ test("the composition form displays an estimate, unknown data and a real zero", 
       primaryLabel: "Сохранить",
       secondaryLabel: "Отмена",
     }));
+    assert.match(html, />Изменить<\/button>/);
+    assert.doesNotMatch(html, />Выбрать продукт</);
+    assert.match(html, /aria-label="Подробнее об оценке, Кабачок запечённый"/);
+    assert.doesNotMatch(html, />оценка по варёному</);
     assert.match(html, /Оценка/);
     assert.match(html, /Кабачок запечённый/);
     assert.match(html, /оценка по варёному/);
@@ -112,4 +116,20 @@ test("the composition form displays an estimate, unknown data and a real zero", 
   } finally {
     await vite.close();
   }
+});
+
+
+test("replacing an ingredient retains its own slot and row identity, including first and middle rows", () => {
+  const ingredients = { chicken: { grams: 160, meal_item_id: 21, state: "cooked" }, rice: { grams: 200, meal_item_id: 22, state: "cooked" }, zucchini: { grams: 100, meal_item_id: 23, state: "baked" } };
+  const chicken = replaceIngredientInPlace(ingredients, "chicken", "fried chicken", { grams: 160, state: "fried", selected_food_id: "mm-food-5394", rematch: true });
+  assert.deepEqual(Object.keys(chicken), ["fried chicken", "rice", "zucchini"]);
+  assert.equal(chicken["fried chicken"].meal_item_id, 21);
+  assert.equal(chicken["fried chicken"].grams, 160);
+  const dry = replaceIngredientInPlace(chicken, "rice", "dry rice", { grams: 200, state: "dry", selected_food_id: "mm-pilot-4730", rematch: true });
+  assert.deepEqual(Object.keys(dry), ["fried chicken", "dry rice", "zucchini"]);
+  assert.equal(dry["dry rice"].meal_item_id, 22);
+  assert.deepEqual(Object.keys(ingredients), ["chicken", "rice", "zucchini"]);
+  assert.equal(replaceIngredientInPlace(dry, "dry rice", "zucchini", {grams: 200}), null);
+  assert.equal(replaceIngredientInPlace(dry, "unknown row", "new", {grams: 200}), null);
+  assert.deepEqual(Object.keys(replaceIngredientInPlace(dry, null, "salt", {grams: 2})), ["fried chicken", "dry rice", "zucchini", "salt"]);
 });
