@@ -27,6 +27,7 @@ import { AdditivesProfileBlock } from "../components/additives/AdditivesProfileB
 import { AppShell } from "../components/layout/AppShell";
 import { useAuth } from "../hooks/useAuth";
 import type { ProfileUpdatePayload, User } from "../types/auth";
+import { formatMealCalories } from "../utils/mealFlow";
 import { deriveGoalFromWeights, getGoalLabel } from "../utils/profileLabels";
 
 type ProfileFormState = {
@@ -396,7 +397,7 @@ export function ProfileOnboardingPage() {
                 <div className="space-y-3 text-sm">
                   <div className="flex min-w-0 justify-between gap-3 border-b border-white/15 py-2">
                     <span className="text-white/90">Калории</span>
-                    <span className="font-bold">{nutritionTarget.target_calories} kcal</span>
+                    <span className="font-bold">{formatMealCalories(nutritionTarget.target_calories)} kcal</span>
                   </div>
                   <div className="flex min-w-0 justify-between gap-3 border-b border-white/15 py-2">
                     <span className="text-white/90">Белки</span>

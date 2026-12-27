@@ -50,7 +50,7 @@ def test_approved_contract_through_runtime_provider(catalog, row):
 
 def test_reference_corpus_size_and_catalog(catalog):
     assert len(CASES) == len(BY_ID) == 182
-    assert len(catalog.rows) == 389
+    assert len(catalog.rows) == 436
     assert len(catalog.fields) == 74
 
 
@@ -469,3 +469,59 @@ def test_partial_search_explicit_selection_can_be_saved(api):
 def test_partial_search_does_not_invent_profiles(api, query):
     client, _ = api
     assert client.post("/users/me/ingredients/resolve", json={"name": query}).json()["options"] == []
+
+
+@pytest.mark.parametrize(("name", "source_id", "state"), [
+    ("помидор жёлтый", "55", "raw"),
+    ("кинза", "1720", "raw"),
+    ("семена кориандра", "1357", "dry"),
+    ("заправка цезарь", "3332", "as_sold"),
+    ("молочный шоколад", "1238", "as_sold"),
+    ("белый шоколад", "1161", "as_sold"),
+    ("картофель фри", "4731", "fried"),
+    ("хашбраун домашний", "2631", "fried"),
+    ("гамбургер с овощами", "7191", "prepared"),
+    ("чизбургер с овощами", "7065", "prepared"),
+    ("кекс классический", "6668", "baked"),
+    ("торт шоколадный с глазурью", "7079", "baked"),
+    ("куриное бедро тушёное без кожи", "5728", "stewed"),
+])
+def test_expanded_catalog_exact_source(catalog, name, source_id, state):
+    match = catalog.resolve(name, "unknown", "manual")
+    assert match["food_id"] is not None
+    row = catalog.rows[match["food_id"]]
+    assert (row["source_id"], row["state"]) == (source_id, state)
+
+
+def test_added_profiles_are_original_per100g_without_brand_or_changed_values(catalog):
+    import csv
+    root = Path(__file__).parents[1]
+    raw = {row[""]: row for row in csv.DictReader((root / "data/nutrition.csv").open(encoding="utf-8-sig"))}
+    assert len(catalog.rows) > 420
+    for row in catalog.rows.values():
+        src = raw[row["source_id"]]
+        assert row["basis_g"] == "100" and src["serving_size"] == "100 g"
+        assert row["source_name"] == src["name"]
+        assert all(row[field] == src[field] for field in catalog.fields)
+
+
+@pytest.mark.parametrize("query,expected", [
+    ("заправка", {"2860", "3332", "4166", "2319"}),
+    ("кориандр", {"1357", "1720", "745"}),
+    ("шоколад", {"2538", "1238", "1161"}),
+    ("кекс", {"6668", "6285", "6133"}),
+    ("торт", {"4796", "7079"}),
+    ("бургер", {"7191", "7065"}),
+    ("гречневая каша", {"1601"}),
+    ("кокос", {"1280"}),
+])
+def test_expanded_manual_search_suggestions(catalog, query, expected):
+    options = catalog.editor_options(query, "unknown")
+    assert expected <= {catalog.rows[o["food_id"]]["source_id"] for o in options}
+
+
+def test_expanded_catalog_does_not_invent_missing_variants(catalog):
+    for query in ("помидоры черри", "картофель жареный", "рисовая каша"):
+        assert catalog.editor_options(query, "unknown") == []
+    for query in ("заправка", "бургер", "кориандр"):
+        assert catalog.resolve(query, "unknown", "prepared_dish")["food_id"] is None

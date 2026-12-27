@@ -9,7 +9,7 @@ from app.infrastructure.nutrition.catalog_v3 import nutrient_unit, parse_cell, s
 from app.infrastructure.nutrition.catalog_v4_labels import display_state, labels
 from app.infrastructure.nutrition.nutrition_v4_lookup import Catalog, answer, context_prepared, normalize, split_state
 
-CATALOG_SHA256 = "b875babd464ad4d7c163a32d7d70541a2456839b08955dcf9f3356bf2ec8e395"
+CATALOG_SHA256 = "ef4a913237ce6a58002a64c6a7ca7074f7c3922fe0fa8eda3e6c34ff307c2b09"
 
 
 class NutritionCatalogV4(Catalog):
@@ -21,8 +21,8 @@ class NutritionCatalogV4(Catalog):
         if hashlib.sha256(path.read_bytes()).hexdigest() != CATALOG_SHA256:
             raise ValueError(f"Nutrition v4 catalog SHA-256 mismatch: {path}")
         super().__init__(path)
-        if len(self.rows) != 389:
-            raise ValueError("Nutrition v4 must contain 389 distinct food IDs")
+        if len(self.rows) != 436:
+            raise ValueError("Nutrition v4 must contain 436 distinct food IDs")
         columns = list(next(iter(self.rows.values())))
         self.fields = columns[columns.index("calories"):columns.index("water") + 1]
         if len(self.fields) != 74:
@@ -122,6 +122,9 @@ class NutritionCatalogV4(Catalog):
             return []
         ranked = []
         for food_id, terms in self.editor_terms.items():
+            # A bare cheese category should not return a sauce containing cheese.
+            if words in (["сыр"], ["cheese"]) and not self.rows[food_id]["source_name"].startswith("Cheese,"):
+                continue
             scores = [
                 sum(word in term for word in words)
                 for term in terms

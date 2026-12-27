@@ -4,6 +4,7 @@ import { CircleMinus, Plus } from "lucide-react";
 import { recalculateMealNutrition, resolveIngredientName, type NutritionProductOption } from "../../api/mealsApi";
 import {
   formatMealNutrient,
+  formatMealCalories,
   ingredientDisplayName,
   ingredientGramsLabel,
   mealDisplayPrediction,
@@ -217,7 +218,7 @@ export function MealCompositionForm({
             {option.status === "estimated" && <span className="text-amber-900" title={option.estimate_basis || option.reason || undefined}> · Оценка</span>}
           </span>
           {option.calories_per_100g != null && (
-            <span>{formatMealNutrient(picker.grams > 0
+            <span>{formatMealCalories(picker.grams > 0
               ? option.calories_per_100g * picker.grams / 100 : option.calories_per_100g)} ккал
               {picker.grams ? "" : " / 100 г"}</span>
           )}
@@ -319,7 +320,7 @@ export function MealCompositionForm({
                 title={match?.estimate_basis_ru || match?.reason}
                 onClick={() => setExpandedEstimate(expandedEstimate === name ? null : name)}>Оценка</button>}
               {status && <span className="font-medium text-amber-900" title={match?.reason}>{status}</span>}
-              {calories != null && <span className="whitespace-nowrap text-slate-600">{formatMealNutrient(calories)} ккал</span>}
+              {calories != null && <span className="whitespace-nowrap text-slate-600">{formatMealCalories(calories)} ккал</span>}
             </div>
             </div>
             {estimate && expandedEstimate === name && (
@@ -350,7 +351,7 @@ export function MealCompositionForm({
         <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-800">
           <p className="font-semibold">КБЖУ</p>
           <p>
-            Калории: {formatMealNutrient(mealData.nutrition.calories)} ккал | Б: {formatMealNutrient(mealData.nutrition.proteins)} г | Ж:{" "}
+            Калории: {formatMealCalories(mealData.nutrition.calories)} ккал | Б: {formatMealNutrient(mealData.nutrition.proteins)} г | Ж:{" "}
             {formatMealNutrient(mealData.nutrition.fats)} г | У: {formatMealNutrient(mealData.nutrition.carbohydrates)} г
           </p>
         </div>

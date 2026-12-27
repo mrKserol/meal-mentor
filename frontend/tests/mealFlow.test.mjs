@@ -7,7 +7,7 @@ import { createServer, transformWithEsbuild } from "vite";
 
 const source = await readFile(new URL("../src/utils/mealFlow.ts", import.meta.url), "utf8");
 const { code } = await transformWithEsbuild(source, "mealFlow.ts", { format: "esm" });
-const { formatMealNutrient, parseAnalyzeResponse, setIngredientGrams, webMealRowToComposition, replaceIngredientInPlace } =
+const { formatMealNutrient, formatMealCalories, formatMealAnalyzedDetail, parseAnalyzeResponse, setIngredientGrams, webMealRowToComposition, replaceIngredientInPlace } =
   await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 
 const riceMatch = {
@@ -95,6 +95,7 @@ test("the composition form displays an estimate, unknown data and a real zero", 
           unknown: { grams: 20, nutrition_match: { status: "unresolved", food_id: null, candidates: [] },
             nutrients: { calories: { value: null, unit: "kcal" } } },
           water: { grams: 200, nutrients: { calories: { value: 0, unit: "kcal" } } },
+          feta: { grams: 20, nutrients: { calories: { value: 52.8, unit: "kcal" } } },
         },
         nutrition_complete: false,
       },
@@ -111,6 +112,8 @@ test("the composition form displays an estimate, unknown data and a real zero", 
     assert.doesNotMatch(html, /Состояние продукта/);
     assert.match(html, /Нет данных/);
     assert.match(html, />0 ккал</);
+    assert.match(html, />53 ккал</);
+    assert.doesNotMatch(html, />52,8 ккал</);
     assert.match(html, /Итог блюда неполный/);
     assert.doesNotMatch(html, />Калории:/);
   } finally {
@@ -132,4 +135,15 @@ test("replacing an ingredient retains its own slot and row identity, including f
   assert.equal(replaceIngredientInPlace(dry, "dry rice", "zucchini", {grams: 200}), null);
   assert.equal(replaceIngredientInPlace(dry, "unknown row", "new", {grams: 200}), null);
   assert.deepEqual(Object.keys(replaceIngredientInPlace(dry, null, "salt", {grams: 2})), ["fried chicken", "dry rice", "zucchini", "salt"]);
+});
+
+test("calories round only for display and unknown is not a real zero", () => {
+  assert.equal(formatMealCalories(52.8), "53");
+  assert.equal(formatMealCalories(8.75), "9");
+  assert.equal(formatMealCalories(0), "0");
+  assert.equal(formatMealCalories(null), "–");
+  assert.equal(formatMealNutrient(52.8), "52,8");
+  const nutrition = {calories: 61.55, proteins: 3.25, fats: 4.7, carbohydrates: 2.45};
+  assert.match(formatMealAnalyzedDetail({}, nutrition), /Калории: 62 ккал/);
+  assert.equal(nutrition.calories, 61.55);
 });

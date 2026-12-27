@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import type { NutritionTarget } from "../../types/auth";
 import type { DiaryTodayTotals } from "../../types/diary";
 
+import { formatMealCalories } from "../../utils/mealFlow";
+
 import { CircularMacroProgress } from "./CircularMacroProgress";
 
 interface NutritionDiaryCardProps {
@@ -82,7 +84,7 @@ export function NutritionDiaryCard({ nutritionTarget, todayTotals }: NutritionDi
         <div>
           <p className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">КАЛОРИИ</p>
           <p className="mt-1 text-lg font-semibold text-on-surface">
-            {t.calories} ккал / {calTarget} ккал
+            {formatMealCalories(t.calories)} ккал / {formatMealCalories(calTarget)} ккал
           </p>
         </div>
         <div>

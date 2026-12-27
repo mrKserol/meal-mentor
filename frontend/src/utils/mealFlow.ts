@@ -32,6 +32,11 @@ export type NutritionMatch = {
 
 export type IngredientNutrients = Record<string, { value: number | null; unit: string }>;
 
+/** Round only the rendered calories; the underlying profile and totals stay precise. */
+export function formatMealCalories(value: number | null): string {
+  return value == null ? "–" : value.toLocaleString("ru-RU", { maximumFractionDigits: 0 });
+}
+
 export function formatMealNutrient(value: number | null): string {
   return value == null ? "–" : value.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 }
@@ -242,7 +247,7 @@ export function formatMealAnalyzedDetail(
     lines.push("");
     lines.push("БЖУ (оценка):");
     lines.push(
-      `Калории: ${nutrition.calories} ккал | Б: ${nutrition.proteins} г | Ж: ${nutrition.fats} г | У: ${nutrition.carbohydrates} г`,
+      `Калории: ${formatMealCalories(nutrition.calories)} ккал | Б: ${nutrition.proteins} г | Ж: ${nutrition.fats} г | У: ${nutrition.carbohydrates} г`,
     );
   }
   lines.push("");

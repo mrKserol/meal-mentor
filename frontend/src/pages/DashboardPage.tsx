@@ -13,6 +13,7 @@ import { AppShell } from "../components/layout/AppShell";
 import { useAuth } from "../hooks/useAuth";
 import type { NutritionTarget, User } from "../types/auth";
 import type { DiarySnapshot, DiaryTodayTotals } from "../types/diary";
+import { formatMealCalories } from "../utils/mealFlow";
 import { mapTodayMealsToHistory } from "../utils/recentMeals";
 
 const MEAL_MENTOR_ACCESS_TOKEN_KEY = "meal_mentor_access_token";
@@ -85,7 +86,7 @@ export function DashboardPage() {
     if (!nutritionTarget) {
       return "Заполните профиль, чтобы рассчитать дневную цель.";
     }
-    return `Сегодня держим ориентир: ${nutritionTarget.target_calories} ккал.`;
+    return `Сегодня держим ориентир: ${formatMealCalories(nutritionTarget.target_calories)} ккал.`;
   }, [nutritionTarget]);
 
   const todayMealsList = useMemo(() => mapTodayMealsToHistory(diarySnapshot), [diarySnapshot]);
