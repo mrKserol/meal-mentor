@@ -94,7 +94,7 @@ def api(monkeypatch, tmp_path, resolver):
 
     monkeypatch.setenv("NUTRITION_PROVIDER", "v3")
     monkeypatch.setenv("NUTRITION_V3_PATH", str(CATALOG))
-    monkeypatch.setitem(catalog_nutrition._catalogs, CATALOG, resolver)
+    monkeypatch.setitem(catalog_nutrition._catalogs, "v3", {CATALOG: resolver})
     monkeypatch.setitem(app.dependency_overrides, get_db, db_dependency)
     token, _ = create_access_token(1)
     yield TestClient(app, headers={"Authorization": f"Bearer {token}"}), engine

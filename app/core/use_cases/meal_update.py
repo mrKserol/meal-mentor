@@ -28,9 +28,12 @@ def _edited_specs(ingredients, meal):
         entry, grams, state, choice = ingredient_parts(payload)
         item = saved.get(name)
         snapshot = item.nutrition_snapshot if item else None
+        saved_context = snapshot.get("input_context") if snapshot else None
+        requested_context = entry.get("nutrition_context")
         if (
             item is None
             or (item.ingredient_state or "unknown") != state
+            or saved_context and requested_context in ("manual", "prepared_dish") and saved_context != requested_context
             or choice and (not snapshot or snapshot.get("food_id") != choice)
             or entry.get("rematch") is True
         ):
@@ -55,7 +58,7 @@ def _edited_specs(ingredients, meal):
             for spec in matches:
                 spec["nutrition_receipt"] = entries[spec["item_name"]]["nutrition_receipt"]
         elif any(item.nutrition_snapshot and item.nutrition_snapshot.get("version") for item in meal.items):
-            raise ValueError("Для нового сопоставления этого блюда включите каталог v3")
+            raise ValueError("Для нового сопоставления этого блюда включите каталог v3 или v4")
         else:
             matches = build_meal_item_specs_from_ingredients(pending)
         specs.update({spec["item_name"]: spec for spec in matches})
@@ -83,6 +86,8 @@ def preview_meal_composition(db, user_id, meal_id, ingredients):
             **entry, "grams": grams, "state": spec["ingredient_state"] or "unknown",
             "nutrition_match": public_match(snapshot), "nutrients": nutrients,
         }
+        if snapshot and snapshot.get("input_context"):
+            entries[name]["nutrition_context"] = snapshot["input_context"]
         if spec.get("nutrition_receipt"):
             entries[name]["nutrition_receipt"] = spec["nutrition_receipt"]
         if choice and (not snapshot or snapshot.get("food_id") != choice):

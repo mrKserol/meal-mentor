@@ -12,7 +12,9 @@ from jose import JWTError, jwt
 from app.core.config import DATA_DIR, JWT_ALGORITHM, JWT_SECRET_KEY, REPO_ROOT
 from app.db.nutrition_columns import INTEGER_NUTRITION_KEYS
 from app.infrastructure.nutrition.catalog_v3 import NutritionCatalogV3, nutrient_unit, scaled_nutrients
+from app.infrastructure.nutrition.catalog_v4 import NutritionCatalogV4
 from app.infrastructure.nutrition.group_lookup import normalize
+from app.infrastructure.nutrition.nutrition_v4_lookup import normalize as normalize_v4
 
 MACROS = {"calories": "calories", "proteins": "protein", "fats": "fat", "carbohydrates": "carbohydrate"}
 STORED_KEYS = {
@@ -23,17 +25,23 @@ _load_lock = Lock()
 _catalogs = {}
 
 
-def active_catalog() -> NutritionCatalogV3 | None:
+def active_catalog() -> NutritionCatalogV3 | NutritionCatalogV4 | None:
     provider = os.getenv("NUTRITION_PROVIDER", "legacy").strip().lower()
     if provider == "legacy":
         return None
-    if provider != "v3":
+    if provider == "v3":
+        catalog_type = NutritionCatalogV3
+        path = REPO_ROOT / Path(os.getenv("NUTRITION_V3_PATH", str(DATA_DIR / "nutrition_v3")))
+    elif provider == "v4":
+        catalog_type = NutritionCatalogV4
+        path = REPO_ROOT / Path(os.getenv("NUTRITION_V4_PATH", str(DATA_DIR / "nutrition_v4/nutrition_v4.csv")))
+    else:
         raise ValueError(f"Unknown NUTRITION_PROVIDER {provider!r}")
-    path = REPO_ROOT / Path(os.getenv("NUTRITION_V3_PATH", str(DATA_DIR / "nutrition_v3")))
     with _load_lock:
-        if path not in _catalogs:
-            _catalogs[path] = NutritionCatalogV3(path)
-        return _catalogs[path]
+        catalogs = _catalogs.setdefault(provider, {})
+        if path not in catalogs:
+            catalogs[path] = catalog_type(path)
+        return catalogs[path]
 
 
 def ingredient_parts(payload):
@@ -50,10 +58,13 @@ def ingredient_parts(payload):
     return item, (max(1, round(grams)) if grams is not None else None), state, choice if isinstance(choice, str) else None
 
 
-def _draft_match(catalog, name, state, choice, receipt):
+def _draft_match(catalog, name, state, choice, receipt, context):
     # The receipt binds the server's selection to the catalog version and
     # input fields. PWA drafts can move between workers without a fresh lookup.
-    key = [catalog.version, normalize(name), state, choice]
+    key = (
+        [catalog.version, normalize_v4(name), state, context, choice]
+        if catalog.provider == "v4" else [catalog.version, normalize(name), state, choice]
+    )
     if isinstance(receipt, str) and len(receipt) <= 30000:
         try:
             claims = jwt.decode(receipt, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM], audience="nutrition-draft")
@@ -61,7 +72,10 @@ def _draft_match(catalog, name, state, choice, receipt):
                 return claims["match"], receipt
         except JWTError:
             pass
-    match = catalog.select_match(name, state, choice=choice)
+    if catalog.provider == "v4":
+        match = catalog.select_match(name, state, choice=choice, context=context)
+    else:
+        match = catalog.select_match(name, state, choice=choice)
     if choice != match["food_id"]:
         key[-1] = None
     token = jwt.encode(
@@ -74,19 +88,21 @@ def _draft_match(catalog, name, state, choice, receipt):
     return match, token
 
 
-def catalog_entries(ingredients, catalog):
+def catalog_entries(ingredients, catalog, *, context=None):
     entries = {}
     for key, payload in ingredients.items():
         name = key.strip()
         if not name:
             continue
         item, grams, state, choice = ingredient_parts(payload)
-        match, receipt = _draft_match(catalog, name, state, choice, item.get("nutrition_receipt"))
+        match_context = context or ("prepared_dish" if item.get("nutrition_context") == "prepared_dish" else "manual")
+        match, receipt = _draft_match(catalog, name, state, choice, item.get("nutrition_receipt"), match_context)
         snapshot = catalog.snapshot(match)
         nutrients = scaled_nutrients(snapshot, grams) if grams is not None else None
         entries[name] = {
             **{k: item[k] for k in ("name_translated", "name_language") if isinstance(item.get(k), str)},
             "grams": grams, "state": state,
+            **({"nutrition_context": match_context} if catalog.provider == "v4" else {}),
             **({"selected_food_id": choice} if choice and snapshot["food_id"] == choice else {}),
             "nutrition_match": public_match(snapshot),
             "nutrition_receipt": receipt,

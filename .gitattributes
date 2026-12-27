@@ -3,3 +3,5 @@
 
 # Keep released nutrition artifacts byte-for-byte identical to the validated input.
 data/nutrition_v3/* -text whitespace=cr-at-eol,trailing-space,space-before-tab
+
+data/nutrition_v4/nutrition_v4.csv -text whitespace=cr-at-eol,trailing-space,space-before-tab

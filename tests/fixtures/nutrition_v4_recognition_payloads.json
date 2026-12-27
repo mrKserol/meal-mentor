@@ -1,0 +1,292 @@
+[
+  {
+    "format": "promt.txt",
+    "context": "prepared_dish",
+    "payload": {
+      "prediction": "Cucumber and tomato salad with herbs",
+      "prediction_translated": "Салат из огурцов и помидоров с зеленью",
+      "prediction_language": "ru",
+      "confidence": 0.92,
+      "ingredients": {
+        "cucumbers": {
+          "name_translated": "огурцы",
+          "grams": 85,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "tomatoes": {
+          "name_translated": "помидоры",
+          "grams": 67,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "spring onion": {
+          "name_translated": "зелёный лук",
+          "grams": 14,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "dill": {
+          "name_translated": "укроп",
+          "grams": 5,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "olive oil": {
+          "name_translated": "оливковое масло",
+          "grams": 9,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "table salt": {
+          "name_translated": "поваренная соль",
+          "grams": 2,
+          "state": "unknown",
+          "name_language": "ru"
+        }
+      }
+    },
+    "expected": {
+      "cucumbers": {
+        "source_id": "1219",
+        "status": "estimated"
+      },
+      "tomatoes": {
+        "source_id": "4072",
+        "status": "estimated"
+      },
+      "spring onion": {
+        "source_id": "4940",
+        "status": "exact"
+      },
+      "dill": {
+        "source_id": "412",
+        "status": "estimated"
+      },
+      "olive oil": {
+        "source_id": "788",
+        "status": "exact"
+      },
+      "table salt": {
+        "source_id": "619",
+        "status": "exact"
+      }
+    }
+  },
+  {
+    "format": "promt2.txt",
+    "context": "prepared_dish",
+    "payload": {
+      "prediction": "Omelette with bell pepper",
+      "prediction_translated": "Омлет со сладким перцем",
+      "prediction_language": "ru",
+      "confidence": 0.92,
+      "ingredients": {
+        "omelet": {
+          "name_translated": "омлет",
+          "grams": 155,
+          "state": "cooked",
+          "name_language": "ru"
+        },
+        "red bell pepper": {
+          "name_translated": "красный болгарский перец",
+          "grams": 38,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "ground paprika": {
+          "name_translated": "паприка молотая",
+          "grams": 1,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "light whipping cream": {
+          "name_translated": "лёгкие сливки для взбивания",
+          "grams": 28,
+          "state": "unknown",
+          "name_language": "ru"
+        }
+      }
+    },
+    "expected": {
+      "omelet": {
+        "source_id": "1039",
+        "status": "exact"
+      },
+      "red bell pepper": {
+        "source_id": "1179",
+        "status": "estimated"
+      },
+      "ground paprika": {
+        "source_id": "462",
+        "status": "exact"
+      },
+      "light whipping cream": {
+        "source_id": "823",
+        "status": "exact"
+      }
+    }
+  },
+  {
+    "format": "promt.txt",
+    "context": "prepared_dish",
+    "payload": {
+      "prediction": "Oatmeal with seedless raisins",
+      "prediction_translated": "Овсяная каша с изюмом",
+      "prediction_language": "ru",
+      "confidence": 0.92,
+      "ingredients": {
+        "oat porridge": {
+          "name_translated": "овсяная каша",
+          "grams": 182,
+          "state": "cooked",
+          "name_language": "ru"
+        },
+        "seedless raisins": {
+          "name_translated": "изюм без косточек",
+          "grams": 21,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "walnuts": {
+          "name_translated": "грецкие орехи",
+          "grams": 15,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "granulated sugar": {
+          "name_translated": "сахар-песок",
+          "grams": 8,
+          "state": "unknown",
+          "name_language": "ru"
+        }
+      }
+    },
+    "expected": {
+      "oat porridge": {
+        "source_id": "8328",
+        "status": "exact"
+      },
+      "seedless raisins": {
+        "source_id": "367",
+        "status": "exact"
+      },
+      "walnuts": {
+        "source_id": "1318",
+        "status": "exact"
+      },
+      "granulated sugar": {
+        "source_id": "328",
+        "status": "exact"
+      }
+    }
+  },
+  {
+    "format": "promt2.txt",
+    "context": "prepared_dish",
+    "payload": {
+      "prediction": "Salmon with potatoes and greens",
+      "prediction_translated": "Лосось с картофелем и зеленью",
+      "prediction_language": "ru",
+      "confidence": 0.92,
+      "ingredients": {
+        "salmon": {
+          "name_translated": "лосось",
+          "grams": 137,
+          "state": "baked",
+          "name_language": "ru"
+        },
+        "potato": {
+          "name_translated": "картофель",
+          "grams": 176,
+          "state": "baked",
+          "name_language": "ru"
+        },
+        "parsley leaves": {
+          "name_translated": "листья петрушки",
+          "grams": 6,
+          "state": "unknown",
+          "name_language": "ru"
+        },
+        "lemon juice": {
+          "name_translated": "лимонный сок",
+          "grams": 11,
+          "state": "unknown",
+          "name_language": "ru"
+        }
+      }
+    },
+    "expected": {
+      "salmon": {
+        "source_id": "3519",
+        "status": "estimated"
+      },
+      "potato": {
+        "source_id": "3925",
+        "status": "estimated"
+      },
+      "parsley leaves": {
+        "source_id": "508",
+        "status": "exact"
+      },
+      "lemon juice": {
+        "source_id": "420",
+        "status": "exact"
+      }
+    }
+  },
+  {
+    "format": "promt.txt",
+    "context": "prepared_dish",
+    "payload": {
+      "prediction": "Pork with buckwheat and warm carrots",
+      "prediction_translated": "Свинина с гречкой и тёплой морковью",
+      "prediction_language": "ru",
+      "confidence": 0.92,
+      "ingredients": {
+        "pork": {
+          "name_translated": "свинина",
+          "grams": 154,
+          "state": "cooked",
+          "name_language": "ru"
+        },
+        "buckwheat groats": {
+          "name_translated": "гречневая крупа",
+          "grams": 143,
+          "state": "cooked",
+          "name_language": "ru"
+        },
+        "carrot": {
+          "name_translated": "морковь",
+          "grams": 42,
+          "state": "baked",
+          "name_language": "ru"
+        },
+        "sesame seeds": {
+          "name_translated": "семена кунжута",
+          "grams": 5,
+          "state": "unknown",
+          "name_language": "ru"
+        }
+      }
+    },
+    "expected": {
+      "pork": {
+        "source_id": "6471",
+        "status": "estimated"
+      },
+      "buckwheat groats": {
+        "source_id": "1601",
+        "status": "estimated"
+      },
+      "carrot": {
+        "source_id": "3809",
+        "status": "estimated"
+      },
+      "sesame seeds": {
+        "source_id": "1587",
+        "status": "exact"
+      }
+    }
+  }
+]

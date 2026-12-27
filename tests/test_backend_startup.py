@@ -28,11 +28,12 @@ def _startup_smoke_timeout():
     [
         ("sqlite:///:memory:", "sqlite", "pysqlite", "legacy"),
         ("sqlite:///:memory:", "sqlite", "pysqlite", "v3"),
+        ("sqlite:///:memory:", "sqlite", "pysqlite", "v4"),
         ("postgresql://test:test@127.0.0.1:1/test", "postgresql", "", "legacy"),
         ("postgresql+psycopg://test:test@127.0.0.1:1/test", "postgresql", "psycopg", "legacy"),
         ("postgresql+psycopg2://test:test@127.0.0.1:1/test", "postgresql", "psycopg2", "legacy"),
     ],
-    ids=["sqlite", "sqlite-v3", "postgresql-default", "psycopg", "psycopg2"],
+    ids=["sqlite", "sqlite-v3", "sqlite-v4", "postgresql-default", "psycopg", "psycopg2"],
 )
 def test_api_loads_with_database_driver(tmp_path, monkeypatch, database_url, dialect, driver, provider):
     # A fresh interpreter loads the real ASGI entrypoint and DB driver. Build
@@ -40,6 +41,7 @@ def test_api_loads_with_database_driver(tmp_path, monkeypatch, database_url, dia
     monkeypatch.setenv("API_PORT", "runtime-only")
     monkeypatch.setenv("NUTRITION_PROVIDER", "runtime-only")
     monkeypatch.setenv("NUTRITION_V3_PATH", str(tmp_path / "runtime-catalog"))
+    monkeypatch.setenv("NUTRITION_V4_PATH", str(tmp_path / "runtime-catalog.csv"))
     data_dir = REPO_ROOT / "data"
     env = {
         "PATH": os.defpath,
@@ -55,6 +57,7 @@ def test_api_loads_with_database_driver(tmp_path, monkeypatch, database_url, dia
         "NUTRITION_CSV_PATH": str(data_dir / "nutrition.csv"),
         "FOOD_ALIASES_PATH": str(data_dir / "food_aliases.json"),
         "NUTRITION_V3_PATH": str(data_dir / "nutrition_v3"),
+        "NUTRITION_V4_PATH": str(data_dir / "nutrition_v4/nutrition_v4.csv"),
         "NUTRITION_ENABLE_SEMANTIC": "false",
         "RUN_MIGRATIONS_ON_STARTUP": "false",
         "MEAL_PHOTO_UPLOAD_DIR": str(tmp_path / "meal_photos"),
@@ -106,6 +109,10 @@ if engine.dialect.name == "sqlite":
         assert data["nutrition"]["calories"] == 0
         if sys.argv[3] == "v3":
             assert data["ingredients"]["water"]["nutrition_match"]["food_id"] == "mm-pilot-1240"
+        if sys.argv[3] == "v4":
+            match = data["ingredients"]["water"]["nutrition_match"]
+            assert match["food_id"] == "mm-pilot-1240"
+            assert match["version"].startswith("v4:")
         print(f"First nutrition request: {perf_counter() - started:.3f}s", flush=True)
 
 engine.dispose()

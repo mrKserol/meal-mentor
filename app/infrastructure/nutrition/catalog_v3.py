@@ -96,6 +96,8 @@ def scaled_nutrients(snapshot, grams):
 
 
 class NutritionCatalogV3(GroupIndex):
+    provider = "v3"
+
     def __init__(self, path: Path, *, semantic=NUTRITION_ENABLE_SEMANTIC):
         super().__init__(path, semantic=self.semantic_lookup if semantic else None)
         master = path / "nutrition_master.csv"

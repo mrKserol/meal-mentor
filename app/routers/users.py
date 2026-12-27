@@ -232,10 +232,13 @@ def resolve_my_ingredient_name(
     user_lang = current_user.language or "ru"
     catalog = active_catalog()
     if catalog:
-        snapshot = catalog.match(name, body.state or "unknown")
+        snapshot = catalog.match(
+            name, body.state or "unknown",
+            context=body.nutrition_context if catalog.provider == "v4" else "",
+        )
         return FoodNameResolveResponse(
             status="success", input_name=name, canonical_name=name, display_name=name,
-            language=user_lang, default_state=body.state or "unknown", source="catalog_v3",
+            language=user_lang, default_state=body.state or "unknown", source=f"catalog_{catalog.provider}",
             nutrition_match=public_match(snapshot),
         )
     aliases = FoodAliasIndex(FOOD_ALIASES_PATH)

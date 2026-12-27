@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer, transformWithEsbuild } from "vite";
+
+const source = await readFile(new URL("../src/utils/mealFlow.ts", import.meta.url), "utf8");
+const { code } = await transformWithEsbuild(source, "mealFlow.ts", { format: "esm" });
+const { formatMealNutrient, parseAnalyzeResponse, setIngredientGrams, webMealRowToComposition } =
+  await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+
+const riceMatch = {
+  status: "estimated",
+  food_id: "mm-pilot-6636",
+  group_id: null,
+  reason: "Типовой профиль",
+  candidates: [],
+  input_context: "prepared_dish",
+};
+
+test("preview and weight edits preserve the v4 match and nutrition context", () => {
+  const match = {
+    grams: 100,
+    state: "cooked",
+    nutrition_match: riceMatch,
+    nutrition_context: "prepared_dish",
+    nutrition_receipt: "verified-draft",
+    selected_food_id: "mm-pilot-6636",
+  };
+  const parsed = parseAnalyzeResponse({
+    status: "success",
+    ingredients: { rice: match },
+    nutrition_complete: false,
+    nutrition: { calories: null, proteins: null, fats: null, carbohydrates: null },
+  });
+  assert.equal(parsed.nutrition.calories, null);
+  assert.equal(parsed.nutrition_complete, false);
+  assert.deepEqual(setIngredientGrams(parsed.ingredients, "rice", 150).rice, { ...match, grams: 150 });
+});
+
+test("reopening an incomplete meal preserves the estimate, null and water zero", () => {
+  const composition = webMealRowToComposition({
+    items: [
+      { item_name: "rice", estimated_weight_g: 200, ingredient_state: "cooked", nutrition_match: riceMatch },
+      { item_name: "unknown", estimated_weight_g: 20,
+        nutrition_match: { status: "unresolved", food_id: null, candidates: [] },
+        nutrients: { calories: { value: null, unit: "kcal" } } },
+      { item_name: "water", estimated_weight_g: 200, nutrients: { calories: { value: 0, unit: "kcal" } } },
+    ],
+    calories: 260,
+    nutrition_complete: false,
+  });
+  assert.equal(composition.nutrition.calories, null);
+  assert.equal(composition.ingredients.rice.nutrition_context, "prepared_dish");
+  assert.deepEqual(composition.ingredients.rice.nutrition_match, riceMatch);
+  assert.equal(composition.ingredients.unknown.nutrition_match.status, "unresolved");
+  assert.equal(formatMealNutrient(composition.ingredients.unknown.nutrients.calories.value), "–");
+  assert.equal(formatMealNutrient(composition.ingredients.water.nutrients.calories.value), "0");
+});
+
+test("the composition form displays an estimate, unknown data and a real zero", async () => {
+  const vite = await createServer({
+    configFile: false,
+    define: { "import.meta.env.VITE_API_URL": JSON.stringify("http://127.0.0.1:1") },
+    esbuild: { jsx: "automatic" },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, ws: false, watch: null },
+  });
+  try {
+    const { MealCompositionForm } = await vite.ssrLoadModule("/src/components/meals/MealCompositionForm.tsx");
+    const html = renderToStaticMarkup(createElement(MealCompositionForm, {
+      mealData: {
+        ingredients: {
+          rice: { grams: 100, nutrition_match: riceMatch, nutrients: { calories: { value: 130, unit: "kcal" } } },
+          unknown: { grams: 20, nutrition_match: { status: "unresolved", food_id: null, candidates: [] },
+            nutrients: { calories: { value: null, unit: "kcal" } } },
+          water: { grams: 200, nutrients: { calories: { value: 0, unit: "kcal" } } },
+        },
+        nutrition_complete: false,
+      },
+      primaryLabel: "Сохранить",
+      secondaryLabel: "Отмена",
+    }));
+    assert.match(html, /Оценка/);
+    assert.match(html, /Нет данных/);
+    assert.match(html, />0 ккал</);
+    assert.match(html, /Итог блюда неполный/);
+    assert.doesNotMatch(html, />Калории:/);
+  } finally {
+    await vite.close();
+  }
+});

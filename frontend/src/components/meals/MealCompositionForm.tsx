@@ -304,7 +304,9 @@ export function MealCompositionForm({
                 if (!newName || (newName !== name && newName in mealData.ingredients)) return;
                 const changed = { ...mealData.ingredients };
                 delete changed[name];
-                changed[newName] = { grams, state, rematch: true };
+                changed[newName] = {
+                  grams, state, nutrition_context: structured?.nutrition_context, rematch: true,
+                };
                 void recalcNutritionForIngredients(changed).then((ok) => { if (ok) setEditingName(null); });
               }}>
                 <input name="name" aria-label="Название продукта" defaultValue={name} required

@@ -300,7 +300,9 @@ def _meal_result_from_vision_dict(out: dict[str, Any]) -> MealAnalysisResult:
     prediction_translated = pt.strip() if isinstance(pt, str) and pt.strip() else None
     pl = out.get("prediction_language")
     prediction_language = pl.strip().lower() if isinstance(pl, str) and pl.strip() else None
-    result = recalculate_nutrition_from_ingredients(_recognition_ingredients(ingredients))
+    result = recalculate_nutrition_from_ingredients(
+        _recognition_ingredients(ingredients), context="prepared_dish",
+    )
     return result.model_copy(update={
         "confidence": conf, "prediction": prediction, "prediction_translated": prediction_translated, "prediction_language": prediction_language,
     })
@@ -363,7 +365,9 @@ def analyze_meal_from_image_and_text(
     return _meal_result_from_vision_dict(raw)
 
 
-def recalculate_nutrition_from_ingredients(ingredients: dict[str, Any]) -> MealAnalysisResult:
+def recalculate_nutrition_from_ingredients(
+    ingredients: dict[str, Any], *, context: str | None = None,
+) -> MealAnalysisResult:
     """Recalculate macros from an edited ingredients dict without OpenAI."""
     if not ingredients or not isinstance(ingredients, dict):
         return MealAnalysisResult(
@@ -377,7 +381,7 @@ def recalculate_nutrition_from_ingredients(ingredients: dict[str, Any]) -> MealA
 
     catalog = active_catalog()
     if catalog is not None:
-        entries = catalog_entries(ingredients, catalog)
+        entries = catalog_entries(ingredients, catalog, context=context)
         macros, totals, complete = aggregate_entries(entries)
         public = {key: {k: v for k, v in entry.items() if k != "_snapshot"} for key, entry in entries.items()}
         return MealAnalysisResult(

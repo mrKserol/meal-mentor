@@ -10,7 +10,7 @@ export type MealNutrition = {
 
 export type NutritionCandidate = {
   food_id: string;
-  group_id: string;
+  group_id: string | null;
   name_ru: string;
   name_en: string;
   state: string;
@@ -25,6 +25,7 @@ export type NutritionMatch = {
   candidates: NutritionCandidate[];
   requires_split?: boolean;
   profile?: NutritionCandidate;
+  input_context?: "manual" | "prepared_dish";
 };
 
 export type IngredientNutrients = Record<string, { value: number | null; unit: string }>;
@@ -41,6 +42,7 @@ export type IngredientEntry =
       grams: number | null;
       selected_food_id?: string;
       nutrition_receipt?: string;
+      nutrition_context?: "manual" | "prepared_dish";
       rematch?: boolean;
       nutrition_match?: NutritionMatch | null;
       nutrients?: IngredientNutrients | null;
@@ -270,6 +272,7 @@ export function webMealRowToComposition(meal: {
       ingredients[name] = {
         grams: it.estimated_weight_g,
         nutrition_match: it.nutrition_match,
+        nutrition_context: it.nutrition_match?.input_context,
         nutrients: it.nutrients,
         state: it.ingredient_state || undefined,
         name_translated: it.name_translated || undefined,

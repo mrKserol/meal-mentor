@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -198,6 +198,7 @@ class FoodNameResolveRequest(BaseModel):
     name: str
     grams: int | None = None
     state: str | None = None
+    nutrition_context: Literal["manual", "prepared_dish"] = "manual"
 
 
 class FoodNameResolveResponse(BaseModel):
