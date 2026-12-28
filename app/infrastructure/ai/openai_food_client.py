@@ -70,7 +70,15 @@ def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
         return cleaned, conf
 
     # Legacy flat composition, without model metadata.
-    if not {"ingredients", "confidence", "prediction", "prediction_translated", "prediction_language"}.intersection(parsed):
+    if not {
+        "ingredients",
+        "confidence",
+        "prediction",
+        "prediction_translated",
+        "prediction_language",
+        "error",
+        "status",
+    }.intersection(parsed):
         return _normalize_model_json({"ingredients": parsed})
 
     return {}, None
@@ -186,7 +194,7 @@ class OpenAIVisionService:
         content = (content or "").strip()
         if not content:
             return {
-                "status": "success",
+                "status": "error",
                 "ingredients": {},
                 "confidence": None,
                 "prediction": None,
@@ -198,18 +206,7 @@ class OpenAIVisionService:
         end = content.rfind("}")
         if start != -1 and end != -1 and end >= start:
             try:
-                try:
-                    raw = json.loads(content[start : end + 1])
-                except json.JSONDecodeError:
-                    # An optional tail may be truncated at the existing output cap.
-                    prefix, sep, _ = content[start:].partition('"meal_observation"')
-                    if not sep and self.screen_allergens:
-                        prefix, sep, _ = content[start:].partition('"possible_allergen_sources"')
-                    if not sep or not prefix.rstrip().endswith(","):
-                        raise
-                    raw = json.loads(prefix.rstrip()[:-1] + "}")
-                    if not isinstance(raw, dict) or not isinstance(raw.get("ingredients"), dict):
-                        raise
+                raw = json.loads(content[start : end + 1])
                 sources = None
                 observation = None
                 if isinstance(raw, dict):
@@ -217,7 +214,21 @@ class OpenAIVisionService:
                     extra = raw.pop("possible_allergen_sources", None)
                     if self.screen_allergens:
                         sources = candidates(extra)
+                if isinstance(raw, dict) and (
+                    raw.get("error") or raw.get("status", "success") not in ("success", "ok")
+                ):
+                    return {
+                        "status": "error",
+                        "ingredients": {},
+                        "error": "Не удалось определить состав блюда.",
+                    }
                 ingredients, confidence = _normalize_model_json(raw)
+                if not ingredients:
+                    return {
+                        "status": "error",
+                        "ingredients": {},
+                        "error": "Не удалось определить состав блюда.",
+                    }
                 prediction = None
                 prediction_translated = None
                 prediction_language = None
@@ -260,7 +271,7 @@ class OpenAIVisionService:
             "prediction": None,
             "prediction_translated": None,
             "result": {},
-            "error": f"No JSON in response: {content[:100]}",
+            "error": "Не удалось разобрать ответ модели",
         }
 
     def analyze_image(self, image_base64: str, user_comment: str | None = None) -> dict[str, Any]:

@@ -1,3 +1,4 @@
+import { withAIIntent } from "./aiIntent";
 import { authClient } from "./authApi";
 import type {
   AdditiveAnalyzeResponse,
@@ -23,12 +24,14 @@ export async function analyzeAdditiveImageBase64(
   token: string,
   imageBase64: string,
 ): Promise<AdditiveAnalyzeResponse> {
-  const { data } = await authClient.post<AdditiveAnalyzeResponse>(
-    "/users/me/additives/analyze",
-    { image_base64: imageBase64, operation_id: crypto.randomUUID() },
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  return data;
+  return withAIIntent(token, "additive", imageBase64, async (id) => {
+    const { data } = await authClient.post<AdditiveAnalyzeResponse>(
+      "/users/me/additives/analyze",
+      { image_base64: imageBase64, operation_id: id },
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    return data;
+  });
 }
 
 export async function createAdditive(token: string, payload: AdditiveCreatePayload): Promise<AdditiveItem> {

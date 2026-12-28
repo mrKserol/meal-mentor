@@ -4,7 +4,10 @@ import type { DraftMealData, ScheduledLocal } from "./photoMealDrafts";
 export type StoredComposition = Omit<MealCompositionState, "image_base64" | "image_url"> &
   Partial<Pick<DraftMealData, "source_type" | "telegram_file_id" | "confidence" | "user_text">>;
 
+type PendingText = { input: string; original?: string; history: string[] };
+
 export interface LocalMealDraft {
+  pendingText?: PendingText;
   data: StoredComposition;
   scheduled: ScheduledLocal | null;
 }
@@ -14,7 +17,7 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const accountPrefix = (userId: number) => `${PREFIX}${userId}:`;
 const storageKey = (userId: number, key: string) => `${accountPrefix(userId)}${key}`;
 
-export function saveLocalMealDraft(userId: number, key: string, data: MealCompositionState & Partial<DraftMealData>, scheduled: ScheduledLocal | null = null, now = Date.now()): boolean {
+export function saveLocalMealDraft(userId: number, key: string, data: MealCompositionState & Partial<DraftMealData>, scheduled: ScheduledLocal | null = null, now = Date.now(), pendingText?: PendingText): boolean {
   // Persist only the editable composition, never the source image, URL or authentication tokens.
   const composition: StoredComposition = {
     possible_allergen_sources: data.possible_allergen_sources,
@@ -23,7 +26,7 @@ export function saveLocalMealDraft(userId: number, key: string, data: MealCompos
     source_type: data.source_type, telegram_file_id: data.telegram_file_id, confidence: data.confidence, user_text: data.user_text,
   };
   try {
-    localStorage.setItem(storageKey(userId, key), JSON.stringify({ userId, key, savedAt: now, data: composition, scheduled }));
+    localStorage.setItem(storageKey(userId, key), JSON.stringify({ userId, key, savedAt: now, data: composition, scheduled, pendingText }));
     return true;
   } catch { return false; }
 }
@@ -38,7 +41,7 @@ export function loadLocalMealDraft(userId: number, key: string, now = Date.now()
       removeLocalMealDraft(userId, key);
       return null;
     }
-    return { data: draft.data, scheduled: draft.scheduled ?? null };
+    return { data: draft.data, scheduled: draft.scheduled ?? null, pendingText: draft.pendingText };
   } catch { return null; }
 }
 

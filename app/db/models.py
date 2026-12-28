@@ -724,3 +724,5 @@ class AIReservation(Base):
     status = Column(String(16), nullable=False)
     periods = Column(JSON, nullable=False)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    attempts = Column(JSON, nullable=False, default=list, server_default="[]")
+    audit = Column(JSON, nullable=False, default=list, server_default="[]")

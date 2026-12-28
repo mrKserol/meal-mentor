@@ -3,7 +3,7 @@
 import logging
 from io import BytesIO
 
-from app.auth.telegram_channel import bot_headers
+from app.auth.telegram_channel import bot_headers, update_intent
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -58,7 +58,7 @@ async def handle_ingredients_label_photo(update: Update, context: ContextTypes.D
     try:
         response = requests.post(
             BASE_URL.rstrip("/") + "/meals/label",
-            headers=bot_headers("/meals/label", uid),
+            headers={**bot_headers("/meals/label", uid), "Idempotency-Key": update_intent(update)},
             files={"file": ("label.jpg", image_bytes, "image/jpeg")},
             timeout=120,
         )

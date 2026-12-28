@@ -1,5 +1,8 @@
 import base64
 from typing import Any
+from uuid import UUID
+from fastapi import Header
+from app.services.web_meal_photo_retry import run_photo_draft_operation
 
 from app.auth.telegram_channel import telegram_actor
 from app.routers import users as web
@@ -48,6 +51,7 @@ class SaveMealBody(BaseModel):
 
 
 class LogMealBody(BaseModel):
+    operation_id: UUID | None = None
     telegram_id: int
     username: str | None = None
     first_name: str | None = None
@@ -56,6 +60,7 @@ class LogMealBody(BaseModel):
 
 
 class AddMealItemBody(BaseModel):
+    operation_id: UUID | None = None
     telegram_id: int
     description: str
 
@@ -83,9 +88,12 @@ def analyze_meal_image_text(
 
 @router.post("/label")
 async def telegram_label(
-    user=Depends(telegram_actor), db: Session = Depends(get_db), file: UploadFile = File(...)
+    user=Depends(telegram_actor),
+    db: Session = Depends(get_db),
+    file: UploadFile = File(...),
+    operation_id: UUID | None = Header(None, alias="Idempotency-Key"),
 ):
-    return await web.analyze_product_label(user, db, file)
+    return await web.analyze_product_label(user, db, file, operation_id)
 
 
 @router.post("/recalculate")
@@ -144,12 +152,19 @@ def log_meal_from_photo(body: LogMealBody, user=Depends(telegram_actor), db: Ses
         base64.b64decode(body.image_base64)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid base64: {e}") from e
-    result = web.analyze_my_meal_image(web.WebAnalyzeImageBody(image_base64=body.image_base64), user, db)
+    result = web.analyze_my_meal_image(
+        web.WebAnalyzeImageBody(image_base64=body.image_base64, photo_draft_id=body.operation_id), user, db
+    )
     if result.get("status") == "success":
-        save_meal(
-            SaveMealBody(
-                **body.model_dump(), ingredients=result["ingredients"], prediction=result.get("prediction")
+        web.save_my_meal(
+            web.WebMealSaveRequest(
+                image_base64=body.image_base64,
+                photo_draft_id=body.operation_id,
+                telegram_file_id=body.telegram_file_id,
+                ingredients=result["ingredients"],
+                prediction=result.get("prediction"),
             ),
+            user,
             db,
         )
     return result
@@ -288,8 +303,21 @@ def meal_item_add_from_text(
         raise HTTPException(400, "description required")
     if not get_meal_by_id_for_user(db, meal_id, user.id):
         raise HTTPException(404)
-    result = web.analyze_my_meal_text(web.WebAnalyzeTextBody(text=body.description), user, db)
-    out = add_meal_items_from_text_description(db, body.telegram_id, meal_id, result)
+    result = web.analyze_my_meal_text(
+        web.WebAnalyzeTextBody(text=body.description, operation_id=body.operation_id), user, db
+    )
+
+    def append():
+        outcome = add_meal_items_from_text_description(db, body.telegram_id, meal_id, result, commit=False)
+        if outcome["status"] == "ok":
+            return {**outcome, "status": "success", "meal_id": meal_id}
+        return outcome
+
+    out = run_photo_draft_operation(db, user.id, body.operation_id, "append", append)
+    if out.get("status") == "success":
+        if out["meal_id"] != meal_id:
+            raise HTTPException(409, "Другой приём пищи")
+        return {"status": "ok", "items_added": out["items_added"]}
     if out.get("status") != "ok":
         raise HTTPException(400, out.get("error", "failed"))
     return out

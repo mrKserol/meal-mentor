@@ -1,12 +1,11 @@
+from contextvars import ContextVar
+from datetime import datetime
 from functools import cached_property
-import logging
 
 import httpx
 from openai import APIConnectionError, APIStatusError, OpenAI
 
 from app.core.config import OPENAI_API_KEY, OPENAI_PROXY_URL, TIMEWEB_AI_TOKEN
-
-logger = logging.getLogger(__name__)
 
 
 def create_timeweb_ai_client(api_key: str) -> OpenAI:
@@ -35,14 +34,21 @@ def completion_content(response) -> str:
     return (choice.message.content or "").strip() if choice and choice.message else ""
 
 
-def _can_fallback(exc: APIStatusError) -> bool:
-    if getattr(exc, "code", None) in {"content_filter", "content_policy_violation", "safety_violation"}:
-        return False
-    return (
-        exc.status_code in {401, 403, 404, 408, 429}
-        or exc.status_code >= 500
-        or getattr(exc, "code", None) in {"model_not_found", "insufficient_quota", "model_unavailable"}
-    )
+# Bound only during one metered call. Never include request/response bodies or error messages.
+attempt_sink = ContextVar("attempt_sink", default=None)
+
+
+def _report(attempt):
+    sink = attempt_sink.get()
+    if sink:
+        sink(dict(attempt))
+
+
+def _rejected(exc):
+    cause = exc.__cause__ if isinstance(exc, APIConnectionError) else exc
+    # A gateway status alone is not billing evidence. Only a failure to
+    # acquire a connection proves no request bytes went to the provider.
+    return isinstance(cause, (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout))
 
 
 class AICompletionClient:
@@ -63,34 +69,67 @@ class AICompletionClient:
         return create_timeweb_ai_client(self.timeweb_token)
 
     def complete(self, *, timeweb_model, openai_model, request, accepts=None):
-        if not self.timeweb_token:
-            if not self.openai_key:
-                raise RuntimeError("No AI provider configured")
-            return request(self.openai, openai_model)
+        providers = []
+        if self.timeweb_token:
+            providers.append(("timeweb", timeweb_model))
+        if self.openai_key:
+            providers.append(("openai", openai_model))
+        if not providers:
+            raise RuntimeError("No AI provider configured")
+        for provider, model in providers:
+            attempt = dict(
+                provider=provider,
+                model=model,
+                started=datetime.utcnow().isoformat(),
+                status="pending",
+                stage="dispatch",
+            )
+            _report(attempt)
+            ready = False
+            try:
+                client = getattr(self, provider)
+                ready = True
+                response = request(client, model)
+            except Exception as exc:
+                rejected = not ready or _rejected(exc)
+                attempt.update(
+                    status="rejected" if rejected else "unknown",
+                    error=type(exc).__name__,
+                    stage="transport" if ready else "setup",
+                )
+                if isinstance(exc, APIStatusError):
+                    attempt.update(http=exc.status_code, stage="http")
+                _report(attempt)
+                if (
+                    not rejected
+                    or provider == providers[-1][0]
+                    or getattr(exc, "code", None)
+                    in {"content_filter", "content_policy_violation", "safety_violation"}
+                ):
+                    raise
+                continue
 
-        try:
-            response = request(self.timeweb, timeweb_model)
-        except APIConnectionError as exc:
-            if not self.openai_key:
-                raise
-            reason = type(exc).__name__
-        except APIStatusError as exc:
-            if not self.openai_key or not _can_fallback(exc):
-                raise
-            reason = f"http_{exc.status_code}"
-        else:
-            choice = response.choices[0] if response.choices else None
-            if choice and (
-                getattr(choice, "finish_reason", None) == "content_filter"
-                or getattr(choice.message, "refusal", None)
-            ):
-                return response
-            content = completion_content(response)
-            if content and (accepts is None or accepts(content)):
-                return response
-            if not self.openai_key:
-                return response
-            reason = "invalid_response"
-
-        logger.warning("AI fallback to OpenAI: model=%s reason=%s", timeweb_model, reason)
-        return request(self.openai, openai_model)
+            attempt.update(status="accepted", stage="response")
+            for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                count = getattr(getattr(response, "usage", None), key, None)
+                if type(count) is int:
+                    attempt[key] = count
+            request_id = getattr(response, "_request_id", None)
+            if isinstance(request_id, str):
+                attempt["request_id"] = request_id[:128]
+            choices = getattr(response, "choices", None)
+            choice = choices[0] if choices else None
+            if choice and getattr(choice, "finish_reason", None) == "length":
+                attempt.update(stage="decode", error="TruncatedResponse")
+                _report(attempt)
+                raise ValueError("Incomplete provider response")
+            if accepts is not None:
+                try:
+                    valid = accepts(completion_content(response))
+                except Exception as exc:
+                    attempt.update(stage="decode", error=type(exc).__name__)
+                else:
+                    if not valid:
+                        attempt.update(stage="decode", error="InvalidResult")
+            _report(attempt)
+            return response

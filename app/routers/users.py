@@ -280,11 +280,14 @@ def estimate_my_personal_food(
             lambda: FoodMacros.model_validate(estimate_personal_macros(body.name)).model_dump(),
             success=None,
             operation_id=operation_id,
+            input_data=body.name,
         )
     except HTTPException:
         raise
     except Exception:
         raise HTTPException(503, "Не удалось получить КБЖУ. Можно ввести значения вручную.")
+    if macros.get("status") == "error":
+        raise HTTPException(503, "Не удалось получить КБЖУ.")
     return {"macros": macros, "estimate_token": sign_estimate(current_user.id, body.name, macros)}
 
 
@@ -373,6 +376,7 @@ async def analyze_product_label(
         record_label_analysis_usage,
         lambda: analyze_label_from_image_bytes(body),
         success="ok",
+        input_data=body,
         operation_id=operation_id,
     )
     text = format_label_result_for_telegram(data)

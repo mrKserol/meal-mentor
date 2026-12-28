@@ -103,19 +103,7 @@ def _request_chat(client, model: str, messages: list[dict]) -> Any:
     }
     if not model.rsplit("/", 1)[-1].lower().startswith(("gpt-5", "gpt-6")):
         options["temperature"] = OPENAI_CHAT_TEMPERATURE
-    try:
-        return client.chat.completions.create(**options)
-    except BadRequestError as exc:
-        error_text = str(exc).lower()
-        if "max_completion_tokens" in error_text and ("unsupported" in error_text or "unrecognized" in error_text):
-            options["max_tokens"] = options.pop("max_completion_tokens")
-        elif "temperature" in options and "temperature" in error_text and (
-            "unsupported" in error_text or "only the default" in error_text
-        ):
-            options.pop("temperature")
-        else:
-            raise
-        return client.chat.completions.create(**options)
+    return client.chat.completions.create(**options)
 
 
 def _create_completion(messages: list[dict]) -> Any:

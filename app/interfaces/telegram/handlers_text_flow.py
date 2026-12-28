@@ -1,7 +1,7 @@
 import logging
 
 import requests
-from app.auth.telegram_channel import bot_headers
+from app.auth.telegram_channel import bot_headers, update_intent
 from telegram import Update
 from telegram.ext import ContextTypes, filters
 
@@ -47,11 +47,11 @@ def _prediction_from_api(data: dict | None) -> str | None:
     return p.strip() if isinstance(p, str) and p.strip() else None
 
 
-def _post_analyze_text(text: str, uid: int) -> tuple[dict | None, str | None]:
+def _post_analyze_text(text: str, uid: int, intent: str) -> tuple[dict | None, str | None]:
     url = f"{BASE_URL.rstrip('/')}/meals/analyze-text"
     try:
         r = requests.post(
-            url, headers=bot_headers("/meals/analyze-text", uid), json={"text": text}, timeout=120
+            url, headers=bot_headers("/meals/analyze-text", uid), json={"text": text, "operation_id": intent}, timeout=120
         )
         r.raise_for_status()
         return r.json(), None
@@ -91,7 +91,7 @@ async def handle_text_flow(update: Update, context: ContextTypes.DEFAULT_TYPE) -
 
     if state == FlowState.MEAL_ADD_WAITING_INPUT:
         await update.message.reply_text("Анализирую описание…")
-        data, err = _post_analyze_text(text, user.id)
+        data, err = _post_analyze_text(text, user.id, update_intent(update))
         if err:
             if err == "backend_unavailable":
                 await update.message.reply_text("Бэкенд недоступен. Проверь BASE_URL.")
@@ -134,7 +134,7 @@ async def handle_text_flow(update: Update, context: ContextTypes.DEFAULT_TYPE) -
 
     if state == FlowState.MEAL_ADD_TEXT_MANUAL:
         await update.message.reply_text("Анализирую описание…")
-        data, err = _post_analyze_text(text, user.id)
+        data, err = _post_analyze_text(text, user.id, update_intent(update))
         if err:
             if err == "backend_unavailable":
                 await update.message.reply_text("Бэкенд недоступен. Проверь BASE_URL.")

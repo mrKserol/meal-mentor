@@ -183,6 +183,9 @@ def test_multicomponent_luna_budget(monkeypatch, caplog):
 def test_bad_candidate_tail_preserves_meal(tail):
     service = OpenAIVisionService(screen_allergens=True)
     text = '{"ingredients":{"rice":123},"possible_allergen_sources":' + tail + "}"
+    if tail == '[{"category":"soy"':
+        assert not service._accepts_meal(text)
+        return
     assert service._accepts_meal(text)
     parsed = service._parse_content(text)
     assert parsed["ingredients"] == {"rice": 123}

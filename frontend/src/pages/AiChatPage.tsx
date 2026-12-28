@@ -179,7 +179,8 @@ export function AiChatPage() {
       }
       const data = await sendAiChatMessage(token, text);
       shouldScrollToBottomRef.current = true;
-      setMessages((prev) => [...prev, data.user_message, data.assistant_message]);
+      setMessages((prev) => [...prev, ...[data.user_message, data.assistant_message]
+        .filter(message => !prev.some(old => old.id === message.id))]);
       setInput("");
       const nextLimits = await getAiChatLimits(token);
       setLimits(nextLimits);
@@ -233,11 +234,11 @@ export function AiChatPage() {
 
   const limitsText = useMemo(() => {
     if (!limits?.enabled) return null;
-    if (limits.daily_limit === -1) {
+    if (limits.remaining_today === null) {
       return `Сообщений сегодня: ${limits.used_today}, без дневного лимита`;
     }
     const remaining = limits.remaining_today ?? 0;
-    return `Осталось сообщений сегодня: ${remaining} из ${limits.daily_limit}`;
+    return `Осталось сообщений сегодня: ${remaining} с учётом общего лимита ИИ`;
   }, [limits]);
 
   return (

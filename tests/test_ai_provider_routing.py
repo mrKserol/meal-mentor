@@ -53,7 +53,7 @@ def test_label_additive_and_chat_use_timeweb(providers, invoke, content, model):
 
 
 @pytest.mark.parametrize("reason", [401, 403, 404, 429, 503, "empty", "invalid_json"])
-def test_failed_timeweb_request_falls_back_to_openai(providers, reason):
+def test_gateway_status_or_invalid_response_is_not_proof_of_nonbilling(providers, reason):
     primary, backup = providers
     completion = primary.return_value.chat.completions.create
     if isinstance(reason, int):
@@ -61,10 +61,18 @@ def test_failed_timeweb_request_falls_back_to_openai(providers, reason):
     else:
         completion.return_value = reply("" if reason == "empty" else "not JSON")
     backup_call = backup.return_value.chat.completions.create
-    backup_call.return_value = reply('{"status":"success"}')
+    result = ingredient_checker.analyze_label_from_image_bytes(b"fixture")
+    assert result["status"] != "success"
+    backup_call.assert_not_called()
+    backup.assert_not_called()
 
-    assert ingredient_checker.analyze_label_from_image_bytes(b"fixture")["status"] == "success"
 
+def test_connection_refused_allows_fallback(providers):
+    primary, backup = providers
+    primary.return_value.chat.completions.create.side_effect = httpx.ConnectError("refused")
+    backup_call = backup.return_value.chat.completions.create
+    backup_call.return_value = reply('{"status":"ok"}')
+    assert ingredient_checker.analyze_label_from_image_bytes(b"fixture")["status"] == "ok"
     assert backup_call.call_count == 1
     assert backup_call.call_args.kwargs["model"] == "gpt-4o"
 

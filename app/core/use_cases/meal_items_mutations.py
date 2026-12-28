@@ -25,6 +25,7 @@ def add_meal_items_from_text_description(
     telegram_id: int,
     meal_id: int,
     analyzed: dict[str, Any],
+    *, commit: bool = True,
 ) -> dict[str, Any]:
     user = get_user_by_telegram_id(db, telegram_id)
     if not user:
@@ -37,5 +38,5 @@ def add_meal_items_from_text_description(
     specs = build_meal_item_specs_from_ingredients(ingredients)
     if not specs:
         return {"status": "error", "error": "empty specs"}
-    ok = append_meal_item_rows(db, meal_id, user.id, specs)
+    ok = append_meal_item_rows(db, meal_id, user.id, specs, commit=commit)
     return {"status": "ok" if ok else "error", "error": "" if ok else "append failed", "items_added": len(specs)}

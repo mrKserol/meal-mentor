@@ -75,6 +75,7 @@ def main():
                     check_addons()
                     check_sessions()
                     check_replaced_logout(work)
+                    run(sys.executable, "tests/check_ai_pg18.py")
         finally:
             run("pg_ctl", "-D", data, "stop", "-m", "fast")
 
@@ -90,7 +91,7 @@ DO $$
 BEGIN
 assert (select count(*)=0 from users where allergen_check_enabled is distinct from false);
 assert (select count(*)=2 from allergens where user_id=104 and allergen_key in ('dairy','shellfish'));
-assert (select version_num='032_allergen_check' from alembic_version);
+assert (select version_num='033_ai_attempts' from alembic_version);
 assert (select count(*)=3 from subscriptions);
 assert (select count(*)=1 from subscriptions where status='expired');
 assert (select count(*)=1 from subscriptions where status='active');
@@ -297,7 +298,7 @@ def check_addons():
         assert standard.price_amount is None
         assert resolve_access(db, 4)["features"]["daily_ai_requests_limit"] == 3
 
-    model = Mock(return_value=Mock(to_api_dict=lambda: {"status": "success"}))
+    model = Mock(return_value=Mock(to_api_dict=lambda: {"status": "success", "ingredients": {"rice": 100}}))
     for action in ("grant", "option", "last recognition"):
         sync = Barrier(2)
 

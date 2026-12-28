@@ -246,7 +246,7 @@ def test_bot_channel_uses_same_pool(store, monkeypatch):
         )
         db.commit()
     monkeypatch.setattr(telegram_channel, "TELEGRAM_BOT_TOKEN", str(uuid4()))
-    model = Mock(return_value=Mock(to_api_dict=lambda: {"status": "success"}))
+    model = Mock(return_value=Mock(to_api_dict=lambda: {"status": "success", "ingredients": {"rice": 100}}))
     monkeypatch.setattr(users, "analyze_meal_from_text", model)
     path = "/meals/analyze-text"
     client = TestClient(app)
@@ -272,7 +272,7 @@ def test_unknown_does_not_repeat_and_failure_releases(store, monkeypatch):
     model = Mock(
         side_effect=[
             Mock(to_api_dict=lambda: {"status": "error", "error": "bad image"}),
-            Mock(to_api_dict=lambda: {"status": "error", "error": "timeout"}),
+            TimeoutError(),
         ]
     )
     monkeypatch.setattr(users, "analyze_meal_from_text", model)
@@ -281,7 +281,7 @@ def test_unknown_does_not_repeat_and_failure_releases(store, monkeypatch):
     assert call(3, path, body).json()["status"] == "error"
     with session() as db:
         assert db.query(FeatureUsage).count() == 0
-    assert call(3, path, body).json()["status"] == "error"
+    assert call(3, path, body).status_code == 409
     assert call(3, path, body).status_code == 409
     with session() as db:
         assert db.query(AIReservation).one().status == "unknown"
@@ -308,7 +308,7 @@ def test_override_limit_and_additive_retry(store, monkeypatch):
             "PUT",
         ).is_success
         assert call(3, path, body).status_code == expected
-    assert call(3, path, body).status_code == 409
+    assert call(3, path, body).json()["status"] == "success"
     model.assert_called_once()
     with session() as db:
         assert db.query(FeatureUsage).filter_by(feature_key="daily_ai_requests_limit").one().used_count == 1
@@ -440,10 +440,10 @@ def test_local_day_and_new_correction(store, monkeypatch):
     monkeypatch.setattr(ai_quota, "_user_now", lambda tz: now)
     path = "/users/me/meals/analyze"
     photo = dict(photo_draft_id=str(uuid4()), image_base64="YWJj", comment="с рисом")
-    for body in [photo, photo, dict(photo, correction="и с сыром")]:
+    for body in [photo, photo, dict(photo, photo_draft_id=str(uuid4()), correction="и с сыром")]:
         assert call(3, path, body).is_success
     now += timedelta(minutes=1)
-    assert call(3, path, dict(photo, correction="добавить масло")).is_success
+    assert call(3, path, dict(photo, photo_draft_id=str(uuid4()), correction="добавить масло")).is_success
     assert model.call_count == 3
     with session() as db:
         counts = (

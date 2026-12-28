@@ -2,12 +2,17 @@
 
 import hmac
 import time
+from uuid import uuid5, NAMESPACE_URL
 
 from fastapi import Depends, HTTPException, Request
 
 from app.core.config import TELEGRAM_BOT_TOKEN
 from app.db.repository import get_user_by_telegram_id
 from app.db.session import get_db
+
+
+def update_intent(update):
+    return str(uuid5(NAMESPACE_URL, f"mealmentor:telegram:{update.effective_user.id}:{update.update_id}"))
 
 
 def bot_headers(path, uid, stamp=None, *, method="POST"):

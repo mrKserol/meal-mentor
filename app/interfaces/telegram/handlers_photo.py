@@ -3,7 +3,7 @@ import logging
 from io import BytesIO
 
 import requests
-from app.auth.telegram_channel import bot_headers
+from app.auth.telegram_channel import bot_headers, update_intent
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -18,11 +18,11 @@ def _photo_to_base64(photo_bytes: bytes) -> str:
     return base64.b64encode(photo_bytes).decode("utf-8")
 
 
-def _post_analyze(image_base64: str, uid: int) -> tuple[dict | None, str | None]:
+def _post_analyze(image_base64: str, uid: int, intent: str) -> tuple[dict | None, str | None]:
     url = f"{BASE_URL.rstrip('/')}/meals/analyze"
     try:
         r = requests.post(
-            url, headers=bot_headers("/meals/analyze", uid), json={"image_base64": image_base64}, timeout=120
+            url, headers=bot_headers("/meals/analyze", uid), json={"image_base64": image_base64, "photo_draft_id": intent}, timeout=120
         )
         r.raise_for_status()
         return r.json(), None
@@ -74,7 +74,7 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         return
 
     image_base64 = _photo_to_base64(image_bytes)
-    data, err = _post_analyze(image_base64, user.id)
+    data, err = _post_analyze(image_base64, user.id, update_intent(update))
     if err:
         if err == "backend_unavailable":
             await update.message.reply_text(

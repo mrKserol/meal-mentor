@@ -371,7 +371,10 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     }
     const originalUi = ui;
     let draft = activeDraft;
-    const pending = draft.pendingAnalysis ?? { correction: correction?.trim() || undefined };
+    const pending = draft.pendingAnalysis ?? {
+      correction: correction?.trim() || undefined,
+      operationId: crypto.randomUUID(),
+    };
     const previous = draft.result;
     if (pending.correction && !previous) return;
     const nextHistory = pending.correction ? [...draft.corrections, pending.correction] : draft.corrections;
@@ -389,11 +392,11 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       const raw = pending.correction
         ? await analyzeMealImageWithText(
             token, selectedImageBase64, pending.correction, previous?.ingredients, previous?.prediction,
-            draft.comment || null, nextHistory, draft.id,
+            draft.comment || null, nextHistory, pending.operationId ?? draft.id,
           )
         : await analyzeMealImageBase64(token, selectedImageBase64, {
             comment: draft.comment || null,
-            photo_draft_id: draft.id,
+            photo_draft_id: pending.operationId ?? draft.id,
           });
       const parsed = parseAnalyzeResponse(raw);
       if (parsed.status !== "success") {
@@ -451,6 +454,13 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       if (!sessionOk || !token) {
         setUi({ kind: "error", message: "Сессия истекла. Войдите снова." });
         return;
+      }
+      // Restore the exact input of an interrupted correction, without personal warnings.
+      if (userId != null) {
+        const base = previousMealData ?? { ingredients: {}, nutrition: null, prediction: null };
+        if (!saveLocalMealDraft(userId, "text", base, scheduled, Date.now(), {
+          input: trimmed, original: previousMealData ? textDescription : undefined, history: correctionHistory,
+        })) throw new Error("Не удалось сохранить черновик.");
       }
       const raw = await analyzeMealText(
         token,
@@ -687,7 +697,13 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                     <button type="button" className="font-semibold text-green-700" onClick={() => {
                       const data: MealData = { ...textRecovery.data, source_type: "text", confidence: textRecovery.data.confidence ?? null, telegram_file_id: null };
                       setScheduled(textRecovery.scheduled);
-                      setUi({ kind: "confirm", mealData: data });
+                      const pending = textRecovery.pendingText;
+                      if (pending) {
+                        setTextDraft(pending.input);
+                        setTextDescription(pending.original ?? "");
+                        setCorrectionHistory(pending.history);
+                        setUi({ kind: "text", mode: "standalone", previousMealData: pending.original ? data : null });
+                      } else setUi({ kind: "confirm", mealData: data });
                     }}>Продолжить черновик</button>
                     <button type="button" onClick={() => { removeLocalMealDraft(userId, "text"); setTextRecovery(null); }}>Удалить черновик</button>
                   </div>

@@ -1,3 +1,4 @@
+import { withAIIntent } from "./aiIntent";
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import { clearSession, getSessionTokens, sameAccount, saveRefreshedTokens, SessionExpiredError } from "./sessionTokens";
 
@@ -181,8 +182,10 @@ export const analyzeProductLabel = async (
 ): Promise<LabelAnalysisResult> => {
   const formData = new FormData();
   formData.append("file", file);
-  const response = await authClient.post<LabelAnalysisResult>("/users/me/analyze-label", formData, {
-    headers: { "Idempotency-Key": crypto.randomUUID(), Authorization: `Bearer ${accessToken}` },
+  return withAIIntent(accessToken, "label", file, async (id) => {
+    const response = await authClient.post<LabelAnalysisResult>("/users/me/analyze-label", formData, {
+      headers: { "Idempotency-Key": id, Authorization: `Bearer ${accessToken}` },
+    });
+    return response.data;
   });
-  return response.data;
 };

@@ -248,9 +248,7 @@ def test_optional_observation_usage_and_private_context(monkeypatch, caplog):
         results[0]["ingredients"]["egg"]["nutrition_match"]
         == results[1]["ingredients"]["egg"]["nutrition_match"]
     )
-    assert service._parse_content('{"ingredients":{"rice":100},"meal_observation":"pro')["ingredients"] == {
-        "rice": 100
-    }
+    assert service._parse_content('{"ingredients":{"rice":100},"meal_observation":"pro')["status"] == "error"
 
 
 def test_unknown_additive_and_legacy_zero_do_not_produce_a_balance(diary):

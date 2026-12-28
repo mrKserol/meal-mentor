@@ -202,6 +202,10 @@ def send_ai_chat_message(
     def invoke():
         thread = get_or_create_active_thread(db, current_user.id)
         previous = _llm_history(_recent_messages(db, thread.id, limit=20))
+        context = build_ai_chat_context(db, current_user)
+        context["risk_context"] = detect_medical_risk(text)
+        db.commit()
+        content, meta = generate_ai_chat_reply(user_message=text, context=context, previous_messages=previous)
         user_message = _add_message(
             db,
             thread=thread,
@@ -210,18 +214,14 @@ def send_ai_chat_message(
             content=text,
             metadata={"kind": "user_message"},
         )
-        context = build_ai_chat_context(db, current_user)
-        context["risk_context"] = detect_medical_risk(text)
-        db.commit()
-        content, meta = generate_ai_chat_reply(user_message=text, context=context, previous_messages=previous)
         meta = {**meta, "kind": "assistant_message", "model": meta.get("model") or OPENAI_CHAT_MODEL}
         assistant_message = _add_message(
             db, thread=thread, user_id=current_user.id, role="assistant", content=content, metadata=meta
         )
-        return thread, user_message, assistant_message
+        return dict(thread=thread.id, user=user_message.id, assistant=assistant_message.id)
 
     try:
-        thread, user_message, assistant_message = metered(
+        ids = metered(
             db,
             current_user,
             "chat",
@@ -229,18 +229,27 @@ def send_ai_chat_message(
             record_ai_chat_usage,
             invoke,
             operation_id=payload.operation_id,
+            input_data=text,
+            success=None,
         )
     except HTTPException:
         raise
     except Exception as exc:
-        logger.exception("AI chat reply generation failed: %s", exc)
+        logger.warning("AI chat reply generation failed: %s", type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Не удалось получить ответ Meal-Mentor. Попробуйте ещё раз.",
         ) from exc
 
+    if "thread" not in ids:
+        raise HTTPException(503, "Не удалось получить ответ.")
+    messages = db.query(AiChatMessage).filter_by(user_id=current_user.id, thread_id=ids["thread"])
+    user_message = messages.filter_by(id=ids["user"]).first()
+    assistant_message = messages.filter_by(id=ids["assistant"]).first()
+    if not user_message or not assistant_message:
+        raise HTTPException(409, "История удалена")
     return AiChatSendResponse(
-        thread_id=thread.id,
+        thread_id=ids["thread"],
         user_message=_message_response(user_message),
         assistant_message=_message_response(assistant_message),
     )
@@ -301,7 +310,12 @@ def get_ai_chat_limits(
         period_type="daily",
         timezone=current_user.timezone,
     )
-    remaining = None if daily_limit == -1 else max(daily_limit - used_today, 0)
+    general = get_feature_limit(db, current_user.id, "daily_ai_requests_limit", default=0)
+    used_general = get_usage_count(
+        db, current_user.id, "daily_ai_requests_limit", "daily", current_user.timezone
+    )
+    budgets = [(n, used) for n, used in ((daily_limit, used_today), (general, used_general)) if n != -1]
+    remaining = min((max(n - used, 0) for n, used in budgets), default=None)
     return AiChatLimitsResponse(
         enabled=enabled,
         daily_limit=daily_limit,

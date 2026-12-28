@@ -151,6 +151,7 @@ def analyze_additive_label(
         record_label_analysis_usage,
         lambda: analyze_additive_label_from_image_base64(body.image_base64),
         operation_id=body.operation_id,
+        input_data=body.image_base64,
     )
     return AdditiveAnalyzeResponse(**result)
 

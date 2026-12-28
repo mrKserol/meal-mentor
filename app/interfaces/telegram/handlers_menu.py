@@ -14,6 +14,7 @@ from telegram.ext import MessageHandler
 
 from app.interfaces.telegram.inline_calendar import birth_date_calendar_keyboard
 from app.interfaces.telegram.states import USER_STATES, FlowState, UIMode
+from app.auth.telegram_channel import update_intent
 from app.interfaces.telegram import tg_api
 from app.interfaces.telegram.telegram_formatters import (
     format_add_meal_prompt,
@@ -644,7 +645,7 @@ async def handle_profile_numeric(update: Update, context: ContextTypes.DEFAULT_T
         try:
             out = tg_api.post_json(
                 f"/meals/{mid}/items",
-                {"telegram_id": uid, "description": text},
+                {"telegram_id": uid, "description": text, "operation_id": update_intent(update)},
             )
             await update.message.reply_text(
                 f"Добавлено строк: {out.get('items_added', 0)}.",

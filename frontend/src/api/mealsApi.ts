@@ -1,3 +1,4 @@
+import { withAIIntent } from "./aiIntent";
 import axios from "axios";
 
 import { authClient } from "./authApi";
@@ -36,12 +37,14 @@ export async function analyzeMealText(
   text: string,
   context: Omit<MealAnalyzeContext, "comment" | "photo_draft_id"> = {},
 ): Promise<Record<string, unknown>> {
-  const { data } = await authClient.post<Record<string, unknown>>(
-    "/users/me/meals/analyze-text",
-    { text, operation_id: crypto.randomUUID(), ...context },
-    { headers: { Authorization: `Bearer ${accessToken}` } },
-  );
-  return data;
+  return withAIIntent(accessToken, "text", JSON.stringify({ text, ...context }), async (id) => {
+    const { data } = await authClient.post<Record<string, unknown>>(
+      "/users/me/meals/analyze-text",
+      { text, operation_id: id, ...context },
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    return data;
+  });
 }
 
 export async function analyzeMealImageWithText(
@@ -173,10 +176,12 @@ export async function saveMyMealToDiary(
 export type PersonalFoodMacros = { calories: number; proteins: number; fats: number; carbohydrates: number };
 
 export async function estimatePersonalFood(accessToken: string, name: string) {
-  const { data } = await authClient.post<{ macros: PersonalFoodMacros; estimate_token: string }>(
-    "/users/me/ingredients/estimate", { name }, { headers: { "Idempotency-Key": crypto.randomUUID(), Authorization: `Bearer ${accessToken}` } },
-  );
-  return data;
+  return withAIIntent(accessToken, "estimate", name, async (id) => {
+    const { data } = await authClient.post<{ macros: PersonalFoodMacros; estimate_token: string }>(
+      "/users/me/ingredients/estimate", { name }, { headers: { "Idempotency-Key": id, Authorization: `Bearer ${accessToken}` } },
+    );
+    return data;
+  });
 }
 
 export async function createPersonalFood(accessToken: string, name: string, macros: PersonalFoodMacros, estimateToken?: string) {

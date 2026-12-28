@@ -1,3 +1,4 @@
+import { withAIIntent } from "./aiIntent";
 import { authClient } from "./authApi";
 
 export interface AiChatMessage {
@@ -67,12 +68,14 @@ export async function getAiChatMessagesPage(
 }
 
 export async function sendAiChatMessage(accessToken: string, message: string): Promise<AiChatSendResponse> {
-  const { data } = await authClient.post<AiChatSendResponse>(
-    "/api/ai-chat/message",
-    { message, operation_id: crypto.randomUUID() },
-    { headers: { Authorization: `Bearer ${accessToken}` } },
-  );
-  return data;
+  return withAIIntent(accessToken, "chat", message, async (id) => {
+    const { data } = await authClient.post<AiChatSendResponse>(
+      "/api/ai-chat/message",
+      { message, operation_id: id },
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    return data;
+  });
 }
 
 export async function acceptAiChatDisclaimer(accessToken: string): Promise<void> {

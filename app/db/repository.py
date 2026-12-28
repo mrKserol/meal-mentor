@@ -330,6 +330,7 @@ def append_meal_item_rows(
     meal_id: int,
     user_id: int,
     items: list[dict[str, Any]],
+    *, commit: bool = True,
 ) -> bool:
     """Append MealItem (+ nutrition) rows to an existing meal."""
     meal = db.query(Meal).filter(Meal.id == meal_id, Meal.user_id == user_id).first()
@@ -358,7 +359,8 @@ def append_meal_item_rows(
         payload = {k: nut[k] for k in MEAL_ITEM_NUTRITION_KEYS if k in nut and nut[k] is not None}
         if payload:
             db.add(MealItemNutrition(meal_item_id=row.id, **payload))
-    db.commit()
+    if commit:
+        db.commit()
     return True
 
 

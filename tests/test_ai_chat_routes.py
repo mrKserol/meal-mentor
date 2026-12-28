@@ -280,3 +280,33 @@ def test_limits_endpoint_returns_remaining_messages(client, db_session):
         "used_today": 2,
         "remaining_today": 3,
     }
+
+
+@pytest.mark.parametrize(
+    "chat,general,expected", [(-1, -1, None), (-1, 5, 3), (4, -1, 3), (8, 3, 1), (3, 0, 0), (0, 5, 0)]
+)
+def test_remaining_considers_both_budgets(client, db_session, chat, general, expected):
+    user, token = _user(db_session, email="min@test.com")
+    _enable_ai_chat(db_session, user, chat_limit=chat, ai_limit=general)
+    for feature, count in (("daily_ai_chat_messages_limit", 1), ("daily_ai_requests_limit", 2)):
+        increment_usage(db_session, user.id, feature, "daily", count, timezone=user.timezone)
+    assert client.get("/api/ai-chat/limits", headers=_auth(token)).json()["remaining_today"] == expected
+
+
+def test_replayed_chat_does_not_duplicate_history(client, db_session):
+    from uuid import uuid4
+
+    user, token = _user(db_session, email="replay@test.com")
+    _enable_ai_chat(db_session, user, chat_limit=1, ai_limit=1)
+    _accept(db_session, user)
+    body = {"operation_id": str(uuid4()), "message": "test"}
+
+    def send(data):
+        return client.post("/api/ai-chat/message", json=data, headers=_auth(token))
+
+    response = send(body)
+    assert response.status_code == 200 and response.json() == send(body).json()
+    assert send(dict(body, message="changed")).status_code == 409
+    assert db_session.query(AiChatMessage).count() == 2
+    assert client.delete("/api/ai-chat/messages", headers=_auth(token)).is_success
+    assert send(body).status_code == 409

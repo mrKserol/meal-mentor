@@ -19,7 +19,7 @@ export interface PhotoMealDraft {
   corrections: string[];
   revision: number;
   result?: DraftMealData;
-  pendingAnalysis?: { correction?: string };
+  pendingAnalysis?: { correction?: string; operationId?: string };
   pendingSave?: boolean;
 }
 
