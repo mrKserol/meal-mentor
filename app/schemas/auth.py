@@ -110,6 +110,7 @@ class UserMeResponse(BaseModel):
     updated_at: datetime | None
     profile_completed: bool
     nutrition_target: NutritionTargetResponse | None = None
+    allergen_check_enabled: bool = False
     allergens: list[str] = Field(default_factory=list)
 
 
@@ -287,5 +288,6 @@ class ProfilePatchRequest(BaseModel):
     goal: str | None = None
     activity_level: str | None = None
     target_weight_kg: float | None = None
+    allergen_check_enabled: bool | None = Field(default=None, strict=True)
     allergens: list[str] | None = None
     language: str | None = None

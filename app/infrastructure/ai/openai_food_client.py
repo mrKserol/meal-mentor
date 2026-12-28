@@ -5,6 +5,7 @@ from time import perf_counter
 from typing import Any
 
 from app.core.config import OPENAI_PHOTO_MODEL, OPENAI_TEXT_MODEL, TIMEWEB_PHOTO_MODEL, TIMEWEB_TEXT_MODEL
+from app.services.allergens import PROMPT, candidates
 from app.core.prompts import PHOTO_PROMPT, TEXT_PROMPT, with_catalog_vocabulary
 from app.infrastructure.ai.openai_client import AICompletionClient
 
@@ -97,6 +98,7 @@ class OpenAIVisionService:
         text_prompt: str | None = None,
         temperature: float = 0.01,
         max_tokens: int = 1024,
+        screen_allergens: bool = False,
     ):
         self.ai = AICompletionClient(openai_key=api_key, use_timeweb=not (api_key or model))
         self.model = model or OPENAI_TEXT_MODEL
@@ -105,6 +107,10 @@ class OpenAIVisionService:
         self.text_prompt = text_prompt or with_catalog_vocabulary(TEXT_PROMPT)
         self.temperature = temperature
         self.max_tokens = max_tokens
+        self.screen_allergens = screen_allergens
+        if screen_allergens:
+            self.photo_prompt += PROMPT
+            self.text_prompt += PROMPT
 
     def _accepts_meal(self, content: str) -> bool:
         return self._parse_content(content)["status"] == "success"
@@ -127,15 +133,27 @@ class OpenAIVisionService:
                 )
             usage = getattr(response, "usage", None)
             if usage is not None:
+                cost = None
+                if (
+                    model == timeweb_model == "openai/gpt-6-luna"
+                    and getattr(self.ai, "timeweb_token", None)
+                    and isinstance(getattr(usage, "prompt_tokens", None), int)
+                    and isinstance(getattr(usage, "completion_tokens", None), int)
+                ):
+                    cost = round((14 * usage.prompt_tokens + 68 * usage.completion_tokens) / 1_000_000, 6)
                 # Only provider counters and revision/latency; never prompts, photos or user IDs.
                 logger.info(
                     "meal_ai_usage mode=%s model=%s revision=%s prompt_tokens=%s completion_tokens=%s "
-                    "cached_tokens=%s reasoning_tokens=%s latency_ms=%.0f",
-                    mode, model, revision,
-                    getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None),
+                    "cached_tokens=%s reasoning_tokens=%s latency_ms=%.0f estimated_rub=%s",
+                    mode,
+                    model,
+                    revision,
+                    getattr(usage, "prompt_tokens", None),
+                    getattr(usage, "completion_tokens", None),
                     getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", None),
                     getattr(getattr(usage, "completion_tokens_details", None), "reasoning_tokens", None),
                     (perf_counter() - started) * 1000,
+                    cost,
                 )
             return response
 
@@ -188,7 +206,21 @@ class OpenAIVisionService:
         end = content.rfind("}")
         if start != -1 and end != -1 and end >= start:
             try:
-                raw = json.loads(content[start : end + 1])
+                try:
+                    raw = json.loads(content[start : end + 1])
+                except json.JSONDecodeError:
+                    # An optional tail may be truncated at the existing output cap.
+                    prefix, sep, _ = content[start:].partition('"possible_allergen_sources"')
+                    if not self.screen_allergens or not sep or not prefix.rstrip().endswith(","):
+                        raise
+                    raw = json.loads(prefix.rstrip()[:-1] + "}")
+                    if not isinstance(raw, dict) or not isinstance(raw.get("ingredients"), dict):
+                        raise
+                sources = None
+                if isinstance(raw, dict):
+                    extra = raw.pop("possible_allergen_sources", None)
+                    if self.screen_allergens:
+                        sources = candidates(extra)
                 ingredients, confidence = _normalize_model_json(raw)
                 prediction = None
                 prediction_translated = None
@@ -205,6 +237,7 @@ class OpenAIVisionService:
                         prediction_language = pl.strip().lower()
                 return {
                     "status": "success",
+                    **({"possible_allergen_sources": sources} if sources is not None else {}),
                     "ingredients": ingredients,
                     "confidence": confidence,
                     "prediction": prediction,

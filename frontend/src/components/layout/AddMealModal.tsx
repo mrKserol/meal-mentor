@@ -14,6 +14,7 @@ import {
   saveMyMealToDiary,
 } from "../../api/mealsApi";
 import { useAuth } from "../../hooks/useAuth";
+import { AllergenNotice } from "../meals/AllergenNotice";
 import { MealCompositionForm } from "../meals/MealCompositionForm";
 import { MealPhotoPreview } from "../meals/MealPhotoPreview";
 import {
@@ -183,6 +184,7 @@ function MealPredictionConfirmStep({
 
   return (
     <div className="space-y-4">
+      <AllergenNotice meal={mealData} />
       <MealPhotoPreview imageBase64={mealData.image_base64} />
       <div className="space-y-3 text-center text-sm leading-relaxed text-slate-800">
         <p>
@@ -417,6 +419,8 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       }
 
       const result: DraftMealData = {
+        possible_allergen_sources: parsed.possible_allergen_sources,
+        allergen_review: parsed.allergen_review,
         ingredients: parsed.ingredients,
         confidence: parsed.confidence,
         nutrition: parsed.nutrition,
@@ -493,6 +497,8 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         setCorrectionHistory((history) => [...history, trimmed]);
       }
       const mealData: MealData = {
+        possible_allergen_sources: parsed.possible_allergen_sources,
+        allergen_review: parsed.allergen_review,
         ingredients,
         confidence,
         nutrition,
@@ -962,6 +968,8 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               {inlineError ? <p role="alert" className="text-sm text-red-800">{inlineError}</p> : null}
             <MealCompositionForm
               mealData={{
+                possible_allergen_sources: ui.mealData.possible_allergen_sources,
+                allergen_review: ui.mealData.allergen_review,
                 ingredients: ui.mealData.ingredients,
                 nutrition: ui.mealData.nutrition,
                 nutrition_complete: ui.mealData.nutrition_complete,

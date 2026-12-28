@@ -57,6 +57,7 @@ class User(Base):
     activity_level = Column(String(50), nullable=True)
     timezone = Column(String(64), nullable=True)
     # ISO 639-1 codes: ru, en, es, de, fr
+    allergen_check_enabled = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     language = Column(String(16), nullable=False, default="ru")
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

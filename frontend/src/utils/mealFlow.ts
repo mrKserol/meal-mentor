@@ -78,7 +78,35 @@ export type IngredientEntry =
       display_name?: string;
     };
 
-export type MealAnalyzePayload = {
+export type AllergenReview = {
+  limited: boolean;
+  uncertain: boolean;
+  warnings: Array<{ category: string; label: string; level: "likely" | "possible"; source: string }>;
+};
+type Screening = {
+  possible_allergen_sources?: Array<{ category: string; basis: string }>;
+  allergen_review?: AllergenReview;
+};
+
+export function screening(raw: Record<string, unknown>): Screening {
+  const sources = raw.possible_allergen_sources;
+  const review = raw.allergen_review as AllergenReview | undefined;
+  const out: Screening = {};
+  if (Array.isArray(sources) && sources.length <= 6 && sources.every(s =>
+      s && typeof s.category === "string" && s.category.length <= 24 &&
+      ["ingredient", "recipe", "sauce", "breading"].includes(s.basis))) {
+    out.possible_allergen_sources = sources.map(({category, basis}) => ({category, basis}));
+  }
+  if (review && typeof review.limited === "boolean" && typeof review.uncertain === "boolean" &&
+      Array.isArray(review.warnings) && review.warnings.length <= 15 && review.warnings.every(w =>
+        w && (w.level === "likely" || w.level === "possible") && typeof w.category === "string" &&
+        typeof w.label === "string" && w.label.length <= 64 && typeof w.source === "string" && w.source.length <= 80)) {
+    out.allergen_review = review;
+  }
+  return out;
+}
+
+export type MealAnalyzePayload = Screening & {
   status: string;
   ingredients: Record<string, IngredientEntry>;
   confidence: number | null;
@@ -201,6 +229,7 @@ export function parseAnalyzeResponse(raw: Record<string, unknown>): MealAnalyzeP
     };
   }
   return {
+    ...screening(raw),
     status,
     ingredients,
     confidence,
@@ -272,7 +301,7 @@ export function formatMealAnalyzedDetail(
   return lines.join("\n");
 }
 
-export type MealCompositionState = {
+export type MealCompositionState = Screening & {
   ingredients: Record<string, IngredientEntry>;
   nutrition: MealNutrition | null;
   nutrition_complete?: boolean;

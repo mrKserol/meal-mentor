@@ -1,0 +1,23 @@
+[
+ ["Казеинат натрия", ["milk_protein","dairy"]],
+ ["whey protein", ["milk_protein","dairy"]],
+ ["Яичный белок", ["eggs"]],
+ ["peanut butter", ["peanuts"]],
+ ["грецкие орехи", ["tree_nuts"]],
+ ["тахини", ["sesame"]],
+ ["sesame oil", ["sesame"]],
+ ["whole wheat bread", ["wheat","gluten"]],
+ ["Ячменная крупа", ["gluten"]],
+ ["креветки", ["crustaceans"]],
+ ["mussels", ["shellfish"]],
+ ["лосось", ["fish"]],
+ ["tofu", ["soy"]],
+ ["лимон", ["citrus"]],
+ ["eggplant", ["nightshades"]],
+ ["соевое молоко", ["soy"]],
+ ["almond milk", ["tree_nuts"]],
+ ["coconut milk", []],
+ ["лактоза", ["lactose"]],
+ ["безлактозное молоко", ["dairy","milk_protein"]],
+ ["rice", []]
+]

@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session, joinedload
 
-from app.db.models import AdditiveIntake, Allergen, Meal, MealItem, User
+from app.db.models import AdditiveIntake, Meal, MealItem, User
 from app.services.additive_totals import list_additive_intakes_for_range
 from app.services.nutrition_targets import get_active_nutrition_target
 from app.services.user_timezone import resolve_tz, utc_naive_to_local
@@ -41,11 +41,6 @@ def _float_or_none(value: Any) -> float | None:
 def build_ai_chat_context(db: Session, user: User) -> dict:
     start_utc, end_utc, first_day, last_day, tz = _period_14d(user)
     today_local = datetime.now(tz).date()
-
-    allergens = [
-        row.allergen_key
-        for row in db.query(Allergen).filter(Allergen.user_id == user.id).order_by(Allergen.allergen_key).all()
-    ]
 
     target = get_active_nutrition_target(db, user_id=user.id)
     targets = {
@@ -207,7 +202,6 @@ def build_ai_chat_context(db: Session, user: User) -> dict:
             "activity_level": user.activity_level,
             "timezone": user.timezone,
             "language": user.language or "ru",
-            "allergens": allergens,
             "restrictions": [],
             "preferences": [],
         },

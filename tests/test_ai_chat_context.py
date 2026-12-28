@@ -101,7 +101,7 @@ def test_ai_chat_context_collects_14d_data(db_session):
 
     context = build_ai_chat_context(db_session, user)
 
-    assert context["user_profile"]["allergens"] == ["peanuts"]
+    assert "allergens" not in context["user_profile"]
     assert context["nutrition_targets"]["calories_kcal"] == 2100
     assert context["nutrition_14d"]["days_with_food_logs"] == 1
     assert context["nutrition_14d"]["daily_summary"][0]["calories_kcal"] == 300

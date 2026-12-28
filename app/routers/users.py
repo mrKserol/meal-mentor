@@ -5,10 +5,11 @@ from uuid import UUID
 
 from typing import Annotated
 from fastapi import Header, APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.responses import Response
 from sqlalchemy.orm import Session
 
+from app.services import allergens
 from app.services.ai_quota import metered
 from app.auth.dependencies import get_current_user
 from app.auth.security import hash_password
@@ -76,21 +77,6 @@ from app.services.weight_measurements import record_weight_measurement
 
 ALLOWED_LANGUAGE_CODES = frozenset({"ru", "en", "es", "de", "fr"})
 
-ALLOWED_ALLERGEN_KEYS = frozenset(
-    {
-        "dairy",
-        "eggs",
-        "peanuts",
-        "shellfish",
-        "gluten",
-        "fish",
-        "soy",
-        "tree_nuts",
-        "citrus",
-        "nightshades",
-    }
-)
-
 router = APIRouter(prefix="/users", tags=["users-web"])
 
 _MAX_LABEL_IMAGE_BYTES = 15 * 1024 * 1024
@@ -138,6 +124,8 @@ def analyze_my_meal_image(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid base64: {e}") from e
 
+    screen = {"screen_allergens": True} if allergens.enabled(current_user) else {}
+
     def perform():
         correction = (body.correction or "").strip()
         if correction:
@@ -148,11 +136,13 @@ def analyze_my_meal_image(
                 previous_prediction=body.previous_prediction,
                 initial_comment=body.comment,
                 correction_history=body.correction_history,
+                **screen,
             )
         else:
             result = analyze_meal_from_image_base64(
                 body.image_base64,
                 user_comment=body.comment,
+                **screen,
             )
         payload = result.to_api_dict()
         if payload.get("status") == "success":
@@ -160,7 +150,7 @@ def analyze_my_meal_image(
         return payload
 
     key = photo_analysis_key("image", body, body.photo_draft_id)
-    return metered(
+    response = metered(
         db,
         current_user,
         "photo",
@@ -170,6 +160,7 @@ def analyze_my_meal_image(
         operation_id=body.photo_draft_id,
         cache_key=key,
     )
+    return allergens.review(current_user, response)
 
 
 @router.post("/me/meals/analyze-text")
@@ -181,6 +172,8 @@ def analyze_my_meal_text(
     if not body.text or not body.text.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="text is required")
 
+    screen = {"screen_allergens": True} if allergens.enabled(current_user) else {}
+
     def perform():
         result = analyze_meal_from_text(
             body.text.strip(),
@@ -189,6 +182,7 @@ def analyze_my_meal_text(
             previous_prediction=body.previous_prediction,
             correction=body.correction,
             correction_history=body.correction_history,
+            **screen,
         )
         payload = result.to_api_dict()
         if payload.get("status") == "success":
@@ -196,7 +190,7 @@ def analyze_my_meal_text(
         return payload
 
     key = photo_analysis_key("text", body, body.operation_id)
-    return metered(
+    response = metered(
         db,
         current_user,
         "text",
@@ -206,6 +200,7 @@ def analyze_my_meal_text(
         operation_id=body.operation_id,
         cache_key=key,
     )
+    return allergens.review(current_user, response)
 
 
 @router.post("/me/meals/analyze-image-text")
@@ -223,6 +218,8 @@ def analyze_my_meal_image_text(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid base64: {e}") from e
 
+    screen = {"screen_allergens": True} if allergens.enabled(current_user) else {}
+
     def perform():
         result = analyze_meal_from_image_and_text(
             body.image_base64,
@@ -231,6 +228,7 @@ def analyze_my_meal_image_text(
             previous_prediction=body.previous_prediction,
             initial_comment=body.comment,
             correction_history=body.correction_history,
+            **screen,
         )
         payload = result.to_api_dict()
         if payload.get("status") == "success":
@@ -238,7 +236,7 @@ def analyze_my_meal_image_text(
         return payload
 
     key = photo_analysis_key("image_text", body, body.photo_draft_id)
-    return metered(
+    response = metered(
         db,
         current_user,
         "photo",
@@ -248,6 +246,7 @@ def analyze_my_meal_image_text(
         operation_id=body.photo_draft_id,
         cache_key=key,
     )
+    return allergens.review(current_user, response)
 
 
 def _require_v4():
@@ -468,13 +467,19 @@ def get_my_meals_for_day(
 
 
 class WebMealPreviewRequest(BaseModel):
+    possible_allergen_sources: list[Any] | None = Field(default=None, max_length=6)
     ingredients: dict[str, Any]
 
 
 @router.post("/me/meals/recalculate")
 def preview_my_new_meal(body: WebMealPreviewRequest, current_user: User = Depends(get_current_user),
                         db: Session = Depends(get_db)):
-    return recalculate_nutrition_from_ingredients(body.ingredients, db=db, user_id=current_user.id).to_api_dict()
+    result = recalculate_nutrition_from_ingredients(body.ingredients, db=db, user_id=current_user.id)
+    return allergens.review(
+        current_user,
+        {**result.to_api_dict(), "possible_allergen_sources": body.possible_allergen_sources},
+        edited=True,
+    )
 
 
 @router.post("/me/meals/{meal_id}/recalculate")
@@ -484,7 +489,12 @@ def preview_my_meal(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return preview_meal_composition(db, current_user.id, meal_id, body.ingredients).to_api_dict()
+    result = preview_meal_composition(db, current_user.id, meal_id, body.ingredients)
+    return allergens.review(
+        current_user,
+        {**result.to_api_dict(), "possible_allergen_sources": body.possible_allergen_sources},
+        edited=True,
+    )
 
 
 @router.patch("/me/meals/{meal_id}", response_model=WebMealUpdateResponse)
@@ -676,11 +686,13 @@ def patch_my_profile(
                 )
             current_user.language = lang_norm
 
+    if data.get("allergen_check_enabled") is not None:
+        current_user.allergen_check_enabled = data["allergen_check_enabled"]
     if "allergens" in data:
         incoming_allergens = data["allergens"] or []
         normalized_allergens: list[str] = []
         for key in incoming_allergens:
-            if key not in ALLOWED_ALLERGEN_KEYS:
+            if key not in allergens.LABELS:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail=f"Unknown allergen: {key}",

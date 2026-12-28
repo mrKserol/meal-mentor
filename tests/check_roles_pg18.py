@@ -77,12 +77,16 @@ def main():
 
 LEGACY = """
 insert into users(id,role,status) values (101,'curator','active'),(102,'admin','active'),(103,'admin','active'),(104,'user','active');
+insert into allergens(user_id,allergen_key) values(104,'shellfish'),(104,'dairy');
 insert into curator_user_assignments(curator_id,user_id,created_by_admin_id) values(101,104,102),(102,104,102);
 """
 
 CHECK = """
 DO $$
 BEGIN
+assert (select count(*)=0 from users where allergen_check_enabled is distinct from false);
+assert (select count(*)=2 from allergens where user_id=104 and allergen_key in ('dairy','shellfish'));
+assert (select version_num='032_allergen_check' from alembic_version);
 assert (select count(*)=3 from subscriptions);
 assert (select count(*)=1 from subscriptions where status='expired');
 assert (select count(*)=1 from subscriptions where status='active');

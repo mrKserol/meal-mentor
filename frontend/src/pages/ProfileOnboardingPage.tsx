@@ -22,7 +22,6 @@ import {
   Wheat,
 } from "lucide-react";
 
-import { authClient } from "../api/authApi";
 import { AdditivesProfileBlock } from "../components/additives/AdditivesProfileBlock";
 import { AppShell } from "../components/layout/AppShell";
 import { optionStatus } from "../utils/addons";
@@ -39,11 +38,17 @@ type ProfileFormState = {
   weight_kg: string;
   activity_level: string;
   target_weight_kg: string;
+  allergen_check_enabled: boolean;
   allergens: string[];
 };
 
 const ALLERGEN_OPTIONS: { key: string; label: string; Icon: LucideIcon }[] = [
   { key: "dairy", label: "Молочные продукты", Icon: Milk },
+  { key: "milk_protein", label: "Молочный белок", Icon: Milk },
+  { key: "lactose", label: "Лактоза", Icon: Milk },
+  { key: "sesame", label: "Кунжут", Icon: Bean },
+  { key: "crustaceans", label: "Ракообразные", Icon: Shrimp },
+  { key: "wheat", label: "Пшеница", Icon: Wheat },
   { key: "eggs", label: "Яйца", Icon: Egg },
   { key: "peanuts", label: "Арахис", Icon: Nut },
   { key: "shellfish", label: "Моллюски", Icon: Shrimp },
@@ -64,6 +69,7 @@ const emptyForm: ProfileFormState = {
   weight_kg: "",
   activity_level: "",
   target_weight_kg: "",
+  allergen_check_enabled: false,
   allergens: [],
 };
 
@@ -77,11 +83,12 @@ function userToForm(u: User): ProfileFormState {
     weight_kg: u.weight_kg != null ? String(u.weight_kg) : "",
     activity_level: u.activity_level ?? "",
     target_weight_kg: u.target_weight_kg != null ? String(u.target_weight_kg) : "",
+    allergen_check_enabled: u.allergen_check_enabled ?? false,
     allergens: (u.allergens ?? []).filter((key) => KNOWN_ALLERGEN_KEYS.has(key)),
   };
 }
 
-function buildPayload(form: ProfileFormState, includeAllergens: boolean): ProfileUpdatePayload {
+function buildPayload(form: ProfileFormState): ProfileUpdatePayload {
   const payload: ProfileUpdatePayload = {};
   if (form.sex) payload.sex = form.sex as ProfileUpdatePayload["sex"];
   if (form.birth_date) payload.birth_date = form.birth_date;
@@ -91,42 +98,22 @@ function buildPayload(form: ProfileFormState, includeAllergens: boolean): Profil
     payload.activity_level = form.activity_level as ProfileUpdatePayload["activity_level"];
   }
   if (form.target_weight_kg) payload.target_weight_kg = Number(form.target_weight_kg);
-  if (includeAllergens) {
-    payload.allergens = [...form.allergens];
-  }
+  payload.allergens = [...form.allergens];
+  payload.allergen_check_enabled = form.allergen_check_enabled;
   return payload;
 }
 
 export function ProfileOnboardingPage() {
   const navigate = useNavigate();
-  const { user, updateProfile, validateSession, logout, getAccessToken } = useAuth();
+  const { user, updateProfile, validateSession, logout } = useAuth();
   const [form, setForm] = useState<ProfileFormState>(emptyForm);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [allergensEnabled, setAllergensEnabled] = useState(true);
 
   useEffect(() => {
     void validateSession();
   }, [validateSession]);
-
-  useEffect(() => {
-    const loadEntitlements = async () => {
-      const ok = await validateSession();
-      const token = getAccessToken();
-      if (!ok || !token) return;
-      try {
-        const { data } = await authClient.get<{ features?: Record<string, unknown> }>("/users/me/entitlements", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const flag = data.features?.allergens_enabled;
-        setAllergensEnabled(flag === true || flag === 1);
-      } catch {
-        setAllergensEnabled(false);
-      }
-    };
-    void loadEntitlements();
-  }, [getAccessToken, validateSession]);
 
   useEffect(() => {
     if (!user) return;
@@ -160,7 +147,7 @@ export function ProfileOnboardingPage() {
     setSuccess(null);
     setIsSaving(true);
     try {
-      await updateProfile(buildPayload(form, allergensEnabled));
+      await updateProfile(buildPayload(form));
       setSuccess("Профиль обновлен");
       window.setTimeout(() => setSuccess(null), 5000);
     } catch (err) {
@@ -342,14 +329,23 @@ export function ProfileOnboardingPage() {
                 <div>
                   <h2 className="text-2xl font-semibold text-slate-900">Аллергены</h2>
                   <p className="text-sm text-slate-500">
-                    {allergensEnabled
-                      ? "Выберите продукты, которые вам противопоказаны."
-                      : "Учёт аллергенов доступен на расширенных тарифах."}
+                    Бесплатно на любом тарифе. Проверяются только выбранные категории.
                   </p>
                 </div>
               </div>
-
-              {allergensEnabled ? (
+              <label className="flex items-center gap-3 font-semibold text-slate-900">
+                <input type="checkbox" className="h-5 w-5 accent-green-700"
+                  checked={form.allergen_check_enabled}
+                  onChange={event => setForm({ ...form, allergen_check_enabled: event.target.checked })} />
+                Проверять возможные аллергены
+              </label>
+              <p className="mb-4 mt-2 text-sm text-slate-600">
+                Выбор может раскрывать сведения о здоровье. Он хранится в профиле. MealMentor сравнивает его
+                с составом на сервере и не отправляет список в ИИ. При отключении выбор сохраняется.
+                Фото не исключает скрытые ингредиенты и перекрёстный контакт. Проверяйте этикетку и уточняйте состав.
+              </p>
+              {form.allergen_check_enabled && !form.allergens.length &&
+                <p className="mb-3 text-sm text-amber-900">Чтобы проверка началась, выберите хотя бы одну категорию.</p>}
               <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
                 {ALLERGEN_OPTIONS.map(({ key, label, Icon }) => {
                   const selected = form.allergens.includes(key);
@@ -385,11 +381,6 @@ export function ProfileOnboardingPage() {
                   );
                 })}
               </div>
-              ) : (
-                <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                  Обновите тариф, чтобы отмечать аллергены в профиле и получать персональные подсказки с их учётом.
-                </p>
-              )}
             </div>
           </section>
 

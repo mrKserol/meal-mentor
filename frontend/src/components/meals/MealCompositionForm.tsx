@@ -16,6 +16,7 @@ import {
   type MealCompositionState,
 } from "../../utils/mealFlow";
 import { EditableMealTitle } from "./EditableMealTitle";
+import { AllergenNotice } from "./AllergenNotice";
 import { MealPhotoPreview } from "./MealPhotoPreview";
 
 function parseIngredientName(input: string): { name: string; grams: number } | null {
@@ -97,7 +98,7 @@ export function MealCompositionForm({
       setRecalcError(null);
       try {
         const savedMeal = mealId && accessToken ? { id: mealId, accessToken } : undefined;
-        const raw = await recalculateMealNutrition(nextIngredients, savedMeal, accessToken);
+        const raw = await recalculateMealNutrition(nextIngredients, savedMeal, accessToken, currentMeal.current.possible_allergen_sources);
         if (id !== requestId.current) return false;
         const parsed = parseAnalyzeResponse(raw);
         if (parsed.status !== "success") {
@@ -105,6 +106,8 @@ export function MealCompositionForm({
         }
         onMealDataChange({
           ...currentMeal.current,
+          possible_allergen_sources: parsed.possible_allergen_sources,
+          allergen_review: parsed.allergen_review,
           ingredients: parsed.ingredients,
           nutrition: parsed.nutrition,
           nutrition_complete: parsed.nutrition_complete,
@@ -329,6 +332,7 @@ export function MealCompositionForm({
 
   return (
     <div className="space-y-4">
+      <AllergenNotice meal={mealData} mealId={mealId} />
       <MealPhotoPreview imageBase64={mealData.image_base64} imageUrl={mealData.image_url} />
 
       <EditableMealTitle

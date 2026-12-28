@@ -500,7 +500,7 @@ export function AdminPage() {
                       Сохранить override
                     </button>
                     <div className="space-y-1 pt-2">
-                      {selectedUser.feature_overrides.map((override) => (
+                      {selectedUser.feature_overrides.filter(o => o.feature_key !== "allergens_enabled").map((override) => (
                         <p key={override.id} className="rounded-xl bg-white px-3 py-2 text-xs text-slate-600">
                           <span className="font-semibold text-slate-900">{override.feature_key}</span>: {override.value_bool ?? override.value_int ?? override.value_text ?? "—"}
                         </p>
@@ -626,7 +626,7 @@ export function AdminPage() {
                     Сохранить feature
                   </button>
                   <div className="space-y-2">
-                    {selectedPlan.features.map((feature) => (
+                    {selectedPlan.features.filter(f => f.feature_key !== "allergens_enabled").map((feature) => (
                       <div key={feature.id} className="rounded-xl bg-white p-3 text-xs text-slate-600">
                         <div className="flex items-center justify-between gap-2">
                           <button type="button" onClick={() => setFeatureForm(feature)} className="text-left font-semibold text-slate-950">

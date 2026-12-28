@@ -102,8 +102,8 @@ NUTRIENT_FIELD_MAP: dict[str, str] = {
 _INT_NUTRIENT_COLUMNS = frozenset({"calories", "protein_g", "fat_g", "carbs_g", "sugar_g", "sodium_mg"})
 
 
-def _get_vision() -> OpenAIVisionService:
-    return OpenAIVisionService()
+def _get_vision(*, screen_allergens: bool = False) -> OpenAIVisionService:
+    return OpenAIVisionService(screen_allergens=screen_allergens)
 
 
 def _get_nutrition() -> NutritionService:
@@ -266,6 +266,7 @@ def enrich_meal_display_fields(
         prediction=prediction,
         prediction_translated=prediction_translated,
         prediction_language=prediction_language,
+        possible_allergen_sources=result.possible_allergen_sources,
         error=result.error,
     )
 
@@ -303,18 +304,25 @@ def _meal_result_from_vision_dict(out: dict[str, Any]) -> MealAnalysisResult:
     result = recalculate_nutrition_from_ingredients(
         _recognition_ingredients(ingredients), context="prepared_dish",
     )
-    return result.model_copy(update={
-        "confidence": conf, "prediction": prediction, "prediction_translated": prediction_translated, "prediction_language": prediction_language,
-    })
+    return result.model_copy(
+        update={
+            "possible_allergen_sources": out.get("possible_allergen_sources"),
+            "confidence": conf,
+            "prediction": prediction,
+            "prediction_translated": prediction_translated,
+            "prediction_language": prediction_language,
+        }
+    )
 
 
 def analyze_meal_from_image_base64(
     image_base64: str,
     *,
     user_comment: str | None = None,
+    screen_allergens: bool = False,
 ) -> MealAnalysisResult:
     """1) Vision 2) normalize (in client) 3) nutrition lookup 4) return structured result."""
-    vision = _get_vision()
+    vision = _get_vision(screen_allergens=screen_allergens)
     raw = vision.analyze_image(image_base64, user_comment=user_comment)
     return _meal_result_from_vision_dict(raw)
 
@@ -327,9 +335,10 @@ def analyze_meal_from_text(
     previous_prediction: str | None = None,
     correction: str | None = None,
     correction_history: list[str] | None = None,
+    screen_allergens: bool = False,
 ) -> MealAnalysisResult:
     """Same pipeline as photo, text-only model call."""
-    vision = _get_vision()
+    vision = _get_vision(screen_allergens=screen_allergens)
     raw = vision.analyze_text(
         user_text,
         previous_ingredients=_recognition_ingredients(previous_ingredients),
@@ -348,12 +357,13 @@ def analyze_meal_from_image_and_text(
     previous_prediction: str | None = None,
     initial_comment: str | None = None,
     correction_history: list[str] | None = None,
+    screen_allergens: bool = False,
 ) -> MealAnalysisResult:
     """
     Analyze meal from original photo + user's correction/description.
     This is used after user rejected initial photo recognition.
     """
-    vision = _get_vision()
+    vision = _get_vision(screen_allergens=screen_allergens)
     raw = vision.analyze_image_with_user_text(
         image_base64,
         user_text,

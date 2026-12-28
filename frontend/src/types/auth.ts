@@ -83,6 +83,7 @@ export interface User {
   updated_at: string | null;
   profile_completed: boolean;
   nutrition_target?: NutritionTarget | null;
+  allergen_check_enabled?: boolean;
   allergens: string[];
 }
 
@@ -107,6 +108,7 @@ export interface ProfileUpdatePayload {
     | "1.3"
     | "1.5";
   target_weight_kg?: number;
+  allergen_check_enabled?: boolean;
   allergens?: string[];
   language?: "ru" | "en" | "es" | "de" | "fr";
 }

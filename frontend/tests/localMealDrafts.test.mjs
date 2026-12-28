@@ -40,3 +40,12 @@ test("expired drafts are discarded; successful save and logout remove only the i
   assert.equal(loadLocalMealDraft(1,"photo:abc",1001),null);
   assert.notEqual(loadLocalMealDraft(2,"edit:123",1001),null);
 });
+
+test("restored drafts retain generic sources without personal matches", () => {
+  map.clear();
+  const possible_allergen_sources = [{category:"sesame",basis:"recipe"}];
+  saveLocalMealDraft(1,"text",{...data,possible_allergen_sources,allergen_review:{warnings:["private"]}});
+  const stored = loadLocalMealDraft(1,"text").data;
+  assert.deepEqual(stored.possible_allergen_sources, possible_allergen_sources);
+  assert.equal(stored.allergen_review, undefined);
+});

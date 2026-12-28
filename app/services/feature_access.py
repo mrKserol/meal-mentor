@@ -132,6 +132,9 @@ def resolve_access(db: Session, user_id: int):
     ):
         values[override.feature_key] = _feature_value(override)
         sources[override.feature_key] = "manual"
+    # Legacy clients may still ask about availability. Opt-in is a separate profile field.
+    values["allergens_enabled"] = True
+    sources["allergens_enabled"] = "free"
     values[KEY] = can_curate(db, user_id)
     for option in options:
         key = option["code"] + "_enabled"

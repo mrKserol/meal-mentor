@@ -131,7 +131,7 @@ def test_problem_plate_from_photo_and_text(api, monkeypatch, route, request_body
                    for name, grams, state in zip(names, weights, states)}
     vision = Mock()
     getattr(vision, model_method).return_value = {"status": "success", "ingredients": ingredients}
-    monkeypatch.setattr(meal_analysis, "_get_vision", lambda: vision)
+    monkeypatch.setattr(meal_analysis, "_get_vision", lambda **kwargs: vision)
     response = client.post(route, json=request_body)
     assert response.status_code == 200
     getattr(vision, model_method).assert_called_once()

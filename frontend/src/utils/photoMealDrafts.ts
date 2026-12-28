@@ -89,7 +89,11 @@ export function updatePhotoDraft(draft: PhotoMealDraft, changes: DraftChanges): 
         return;
       }
       const next = { ...current, ...changes, revision: current.revision + 1 };
-      store.put(next);
+      // Keep generic evidence only. Re-evaluate against the signed-in profile on restore.
+      if (next.result) {
+        const { allergen_review: _, ...result } = next.result;
+        store.put({ ...next, result });
+      } else store.put(next);
       result(next);
     };
   });

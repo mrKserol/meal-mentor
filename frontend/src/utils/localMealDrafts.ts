@@ -17,6 +17,7 @@ const storageKey = (userId: number, key: string) => `${accountPrefix(userId)}${k
 export function saveLocalMealDraft(userId: number, key: string, data: MealCompositionState & Partial<DraftMealData>, scheduled: ScheduledLocal | null = null, now = Date.now()): boolean {
   // Persist only the editable composition, never the source image, URL or authentication tokens.
   const composition: StoredComposition = {
+    possible_allergen_sources: data.possible_allergen_sources,
     ingredients: data.ingredients, nutrition: data.nutrition, nutrition_complete: data.nutrition_complete,
     prediction: data.prediction, prediction_translated: data.prediction_translated, prediction_language: data.prediction_language,
     source_type: data.source_type, telegram_file_id: data.telegram_file_id, confidence: data.confidence, user_text: data.user_text,
