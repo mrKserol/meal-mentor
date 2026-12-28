@@ -100,6 +100,8 @@ class UserMeResponse(BaseModel):
     language: str
     telegram_id: int | None
     role: str
+    curator_enabled: bool = False
+    curator_code: str | None = None
     status: str
     subscription_status: str
     created_at: datetime

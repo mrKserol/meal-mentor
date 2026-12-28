@@ -25,6 +25,7 @@ import {
 import { authClient } from "../api/authApi";
 import { AdditivesProfileBlock } from "../components/additives/AdditivesProfileBlock";
 import { AppShell } from "../components/layout/AppShell";
+import { MyCurators } from "../components/MyCurators";
 import { useAuth } from "../hooks/useAuth";
 import type { ProfileUpdatePayload, User } from "../types/auth";
 import { formatMealCalories } from "../utils/mealFlow";
@@ -204,6 +205,7 @@ export function ProfileOnboardingPage() {
             Управляйте данными о здоровье и диетическими предпочтениями.
           </p>
         </header>
+        <MyCurators key={user.id} />
 
         {error ? (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

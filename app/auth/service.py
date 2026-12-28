@@ -327,6 +327,9 @@ def refresh_tokens(db: Session, *, refresh_token: str) -> AuthTokenPair:
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
+    if user.status == "blocked":
+        raise HTTPException(403, "User is blocked")
+
     new_refresh_plain = generate_refresh_token()
     new_refresh = RefreshToken(
         user_id=user.id,
@@ -339,7 +342,7 @@ def refresh_tokens(db: Session, *, refresh_token: str) -> AuthTokenPair:
     token_row.revoked_at = now
     token_row.replaced_by_token_id = new_refresh.id
 
-    access_token, _ = create_access_token(user.id)
+    access_token, _ = create_access_token(user.id, new_refresh.id)
     db.commit()
     return AuthTokenPair(
         access_token=access_token,
@@ -357,7 +360,8 @@ def logout_user(db: Session, *, refresh_token: str) -> None:
 
 
 def _issue_token_pair(db: Session, user: User) -> AuthTokenPair:
-    access_token, _ = create_access_token(user.id)
+    if user.status == "blocked":
+        raise HTTPException(403, "User is blocked")
     refresh_plain = generate_refresh_token()
     refresh_row = RefreshToken(
         user_id=user.id,
@@ -365,6 +369,8 @@ def _issue_token_pair(db: Session, user: User) -> AuthTokenPair:
         expires_at=refresh_token_expire_at(),
     )
     db.add(refresh_row)
+    db.flush()
+    access_token, _ = create_access_token(user.id, refresh_row.id)
     db.commit()
     return AuthTokenPair(
         access_token=access_token,

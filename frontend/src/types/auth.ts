@@ -72,7 +72,9 @@ export interface User {
   timezone: string | null;
   language: string;
   telegram_id: number | null;
-  role: "user" | "curator" | "admin";
+  role: "user" | "admin";
+  curator_enabled: boolean;
+  curator_code: string | null;
   status: "active" | "blocked";
   subscription_status: string;
   created_at: string;

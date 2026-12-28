@@ -5,8 +5,9 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import require_curator_or_admin
-from app.db.models import CuratorUserAssignment, User
+from app.auth.dependencies import require_curator
+from app.db.models import User
+from app.services.curator_access import clients, require_client
 from app.db.repository import list_meals_for_user_local_date, list_user_measurements
 from app.db.session import get_db
 from app.schemas.auth import (
@@ -25,28 +26,6 @@ from app.services.additive_totals import day_additive_totals_response, sum_addit
 from app.services.web_meals_day import build_web_meal_day_row
 
 router = APIRouter(prefix="/curator", tags=["curator"])
-
-
-def _ensure_curator_can_access_user(db: Session, curator: User, user_id: int) -> User:
-    target = db.query(User).filter(User.id == user_id).first()
-    if not target:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-
-    if curator.role == "admin":
-        return target
-
-    exists = (
-        db.query(CuratorUserAssignment.id)
-        .filter(
-            CuratorUserAssignment.curator_id == curator.id,
-            CuratorUserAssignment.user_id == user_id,
-        )
-        .first()
-    )
-    if not exists:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User is not assigned to curator")
-
-    return target
 
 
 def _weight_history_cutoff(period: str) -> datetime | None:
@@ -68,48 +47,25 @@ def _weight_history_cutoff(period: str) -> datetime | None:
 
 @router.get("/users", response_model=list[CuratorUserListItem])
 def list_curator_users(
-    curator: User = Depends(require_curator_or_admin),
+    curator: User = Depends(require_curator),
     db: Session = Depends(get_db),
 ):
-    if curator.role == "admin":
-        rows = (
-            db.query(User)
-            .filter(User.id != curator.id, User.role.in_(("user", "curator")))
-            .order_by(User.created_at.desc())
-            .all()
-        )
-    else:
-        rows = (
-            db.query(User)
-            .join(CuratorUserAssignment, CuratorUserAssignment.user_id == User.id)
-            .filter(CuratorUserAssignment.curator_id == curator.id)
-            .order_by(User.created_at.desc())
-            .all()
-        )
+    rows = clients(db, curator).order_by(User.created_at.desc()).all()
+    return [CuratorUserListItem(id=u.id, first_name=u.first_name) for u in rows]
 
-    return [
-        CuratorUserListItem(
-            id=u.id,
-            email=u.email,
-            username=u.username,
-            first_name=u.first_name,
-            role=u.role,
-            status=u.status,
-            subscription_status=u.subscription_status,
-            weight_kg=u.weight_kg,
-            created_at=u.created_at,
-        )
-        for u in rows
-    ]
+
+@router.get("/users/{user_id}/access", status_code=204)
+def check_access(user_id: int, curator: User = Depends(require_curator), db: Session = Depends(get_db)):
+    require_client(db, curator, user_id)
 
 
 @router.get("/users/{user_id}/profile", response_model=CuratorUserProfileResponse)
 def get_curator_user_profile(
     user_id: int,
-    curator: User = Depends(require_curator_or_admin),
+    curator: User = Depends(require_curator),
     db: Session = Depends(get_db),
 ):
-    target = _ensure_curator_can_access_user(db, curator, user_id)
+    target = require_client(db, curator, user_id)
     return CuratorUserProfileResponse(
         id=target.id,
         first_name=target.first_name,
@@ -124,10 +80,10 @@ def get_curator_user_profile(
 @router.get("/users/{user_id}/diary", response_model=DiarySnapshotResponse)
 def get_curator_user_diary(
     user_id: int,
-    curator: User = Depends(require_curator_or_admin),
+    curator: User = Depends(require_curator),
     db: Session = Depends(get_db),
 ):
-    target = _ensure_curator_can_access_user(db, curator, user_id)
+    target = require_client(db, curator, user_id)
     return build_diary_snapshot(db, target)
 
 
@@ -135,10 +91,10 @@ def get_curator_user_diary(
 def get_curator_user_meals_for_day(
     user_id: int,
     date_q: date = Query(..., alias="date"),
-    curator: User = Depends(require_curator_or_admin),
+    curator: User = Depends(require_curator),
     db: Session = Depends(get_db),
 ):
-    target = _ensure_curator_can_access_user(db, curator, user_id)
+    target = require_client(db, curator, user_id)
     tz = _resolve_tz(target)
     meals = list_meals_for_user_local_date(db, target.id, date_q, tz)
     rows = [build_web_meal_day_row(m, target) for m in meals]
@@ -151,10 +107,10 @@ def get_curator_user_meals_for_day(
 def get_curator_user_weight_measurements(
     user_id: int,
     period: str = Query("3m"),
-    curator: User = Depends(require_curator_or_admin),
+    curator: User = Depends(require_curator),
     db: Session = Depends(get_db),
 ):
-    target = _ensure_curator_can_access_user(db, curator, user_id)
+    target = require_client(db, curator, user_id)
     cutoff = _weight_history_cutoff(period)
     rows = list_user_measurements(db, target.id, limit=1000)
     points: list[WeightMeasurementPoint] = []
@@ -180,10 +136,10 @@ def get_curator_user_weight_measurements(
 def get_curator_user_nutrition_target(
     user_id: int,
     date_q: date | None = Query(default=None, alias="date"),
-    curator: User = Depends(require_curator_or_admin),
+    curator: User = Depends(require_curator),
     db: Session = Depends(get_db),
 ):
-    target = _ensure_curator_can_access_user(db, curator, user_id)
+    target = require_client(db, curator, user_id)
     if date_q is None:
         nt_row = get_active_nutrition_target(db, user_id=target.id)
     else:

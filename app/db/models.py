@@ -32,6 +32,7 @@ class User(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     email = Column(String(255), index=True, nullable=True)
     username = Column(String(255), nullable=True)
+    curator_code = Column(String(12), unique=True, index=True)
     hashed_password = Column(String(255), nullable=True)
     __table_args__ = (
         Index(
@@ -113,10 +114,24 @@ class User(Base):
     )
 
 
+class CuratorLookup(Base):
+    """One short-lived confirmation and a shared attempt counter per owner."""
+    __tablename__ = "curator_lookups"
+
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    window_start = Column(DateTime, nullable=False)
+    attempts = Column(Integer, nullable=False)
+    curator_code = Column(String(12))
+    confirmation = Column(String(64))
+    expires_at = Column(DateTime)
+
+
 class CuratorUserAssignment(Base):
     """Links a curator (or admin acting as curator) to a supervised user."""
 
     __tablename__ = "curator_user_assignments"
+    confirmed_at = Column(DateTime)
+    revoked_at = Column(DateTime)
     __table_args__ = (
         UniqueConstraint("curator_id", "user_id", name="uq_curator_user_assignment"),
     )
@@ -268,6 +283,7 @@ class PlanFeature(Base):
 
 class UserFeatureOverride(Base):
     __tablename__ = "user_feature_overrides"
+    expires_at = Column(DateTime, nullable=True)
     __table_args__ = (
         UniqueConstraint("user_id", "feature_key", name="uq_user_feature_overrides_user_key"),
     )

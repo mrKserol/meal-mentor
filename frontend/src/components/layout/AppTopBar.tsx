@@ -22,7 +22,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
   const closeMenu = () => setOpenMenu(null);
   const letter = avatarFallback.trim().slice(0, 1).toUpperCase() || "?";
   const isAdmin = user?.role === "admin";
-  const isCuratorModeAvailable = user?.role === "curator" || user?.role === "admin";
+  const isCuratorModeAvailable = user?.curator_enabled;
 
   useEffect(() => {
     if (!openMenu) return;

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { authClient } from "../api/authApi";
+import { useLayoutEffect, useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -22,7 +23,59 @@ import type { NutritionTarget } from "../types/auth";
 
 export function CuratorUserDiaryPage() {
   const { userId: userIdParam } = useParams();
-  const selectedUserId = Number(userIdParam);
+  const { user } = useAuth();
+  return <AccessBoundary key={user?.id + "/" + userIdParam} id={Number(userIdParam)} />;
+}
+
+function AccessBoundary({ id }: { id: number }) {
+  const { getAccessToken } = useAuth();
+  const [denied, setDenied] = useState(false);
+
+  useLayoutEffect(() => {
+    if (denied || !Number.isSafeInteger(id) || id <= 0) return;
+    let active = true;
+    const prefix = "/curator/users/" + id + "/";
+    const interceptor = authClient.interceptors.response.use(undefined, error => {
+      const path = error.config?.url || "";
+      const status = error.response?.status;
+      if (active && ((path.startsWith(prefix) && (status === 403 || status === 404))
+          || (path.startsWith("/media/") && status === 403))) setDenied(true);
+      return Promise.reject(error);
+    });
+    const check = async () => {
+      const token = getAccessToken();
+      if (!token) return;
+      try {
+        await authClient.get(prefix + "access", {
+          headers: { Authorization: `Bearer ${token}` }, timeout: 8000,
+        });
+      } catch {
+        if (active) setDenied(true);
+      }
+    };
+    const timer = window.setInterval(check, 10000);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      active = false;
+      authClient.interceptors.response.eject(interceptor);
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, [denied, getAccessToken, id]);
+
+  // Unmount the entire private subtree, including open modals and pending requests.
+  if (denied) return (
+    <main className="mx-auto max-w-lg p-8 text-center">
+      <p>Не удалось подтвердить доступ к дневнику.</p>
+      <a className="mt-4 inline-block text-green-700" href="/curator">Назад к списку</a>
+    </main>
+  );
+  return <ClientDiary selectedUserId={id} />;
+}
+
+function ClientDiary({ selectedUserId }: { selectedUserId: number }) {
   const navigate = useNavigate();
   const { user, validateSession, logout, getAccessToken } = useAuth();
 

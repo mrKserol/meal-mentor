@@ -7,14 +7,7 @@ const authHeaders = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 export interface CuratorUserListItem {
   id: number;
-  email: string | null;
-  username: string | null;
   first_name: string | null;
-  role: "user" | "curator" | "admin";
-  status: "active" | "blocked";
-  subscription_status: string;
-  weight_kg: number | null;
-  created_at: string | null;
 }
 
 export interface CuratorUserProfile {

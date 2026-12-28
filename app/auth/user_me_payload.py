@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+from app.services.curator_access import can_curate
 from app.auth.profile import is_profile_completed
 from app.db.models import User
 from app.schemas.auth import NutritionTargetResponse
@@ -7,6 +8,7 @@ from app.services.nutrition_targets import get_active_nutrition_target
 
 
 def serialize_user_me(db: Session, user: User) -> dict:
+    curator = can_curate(db, user.id)
     active = get_active_nutrition_target(db, user_id=user.id)
     nutrition = (
         NutritionTargetResponse.model_validate(active, from_attributes=True) if active is not None else None
@@ -27,6 +29,8 @@ def serialize_user_me(db: Session, user: User) -> dict:
         "language": user.language or "ru",
         "telegram_id": user.telegram_id,
         "role": user.role,
+        "curator_enabled": curator,
+        "curator_code": user.curator_code if curator else None,
         "status": user.status,
         "subscription_status": user.subscription_status,
         "created_at": user.created_at,

@@ -1,3 +1,4 @@
+import { PrivatePhoto } from "../PrivatePhoto";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Apple,
@@ -444,7 +445,7 @@ function MealDayDetailModal({
               className="block w-full cursor-zoom-in"
               aria-label="Увеличить фото"
             >
-              <img src={large} alt="" className="mx-auto max-h-[min(55vh,480px)] w-full object-contain" />
+              <PrivatePhoto src={large} alt="" className="mx-auto max-h-[min(55vh,480px)] w-full object-contain" />
             </button>
           </div>
         ) : (
@@ -650,7 +651,7 @@ function MealDayDetailModal({
           >
             <X className="h-6 w-6" />
           </button>
-          <img
+          <PrivatePhoto
             src={large}
             alt=""
             className="max-h-screen max-w-full cursor-zoom-out object-contain p-2"
@@ -675,7 +676,7 @@ function MealDayRowContent({ meal }: { meal: WebMealDayRow }) {
         <MealMacroLines proteinG={tm.p} fatG={tm.f} carbsG={tm.c} className="mt-1" />
       </div>}
       {thumb ? (
-        <img src={thumb} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
+        <PrivatePhoto src={thumb} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
       ) : (
         <MealIconCard mealType={meal.meal_type} />
       )}

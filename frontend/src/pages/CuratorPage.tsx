@@ -7,12 +7,13 @@ import { AppShell } from "../components/layout/AppShell";
 import { useAuth } from "../hooks/useAuth";
 
 function userLabel(u: CuratorUserListItem): string {
-  return u.first_name || u.username || u.email || `ID ${u.id}`;
+  return u.first_name || `ID ${u.id}`;
 }
 
 export function CuratorPage() {
   const navigate = useNavigate();
   const { user, validateSession, logout, getAccessToken } = useAuth();
+  const [copied, setCopied] = useState(false);
   const [items, setItems] = useState<CuratorUserListItem[]>([]);
   const [phase, setPhase] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +38,7 @@ export function CuratorPage() {
           : e instanceof Error
             ? e.message
             : "Не удалось загрузить список пользователей";
+      setItems([]);
       setError(message);
       setPhase("error");
     }
@@ -45,6 +47,27 @@ export function CuratorPage() {
   useEffect(() => {
     if (user) void load();
   }, [user?.id, load]);
+
+  useEffect(() => {
+    let current = true;
+    const sync = async () => {
+      const token = getAccessToken();
+      if (!token) return;
+      try {
+        const rows = await getCuratorUsers(token);
+        if (current) setItems(rows);
+      } catch {
+        if (current) setItems([]);
+      }
+    };
+    const timer = window.setInterval(sync, 15000);
+    window.addEventListener("focus", sync);
+    return () => {
+      current = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", sync);
+    };
+  }, [getAccessToken]);
 
   const handleLogout = useCallback(async () => {
     await logout();
@@ -60,10 +83,21 @@ export function CuratorPage() {
         <header className="mb-6">
           <h1 className="text-2xl font-bold text-slate-900">Режим куратора</h1>
           <p className="mt-1 text-sm text-slate-600">
-            {user?.role === "admin"
-              ? "Просмотр дневников пользователей (read-only)."
-              : "Пользователи, закреплённые за вами."}
+            Дневники пользователей, которые разрешили вам доступ.
           </p>
+          {user?.curator_code && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-green-50 p-3">
+              Ваш код <code className="font-bold tracking-wider">{user.curator_code}</code>
+              <button className="text-sm font-semibold text-green-800" onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(user.curator_code!);
+                  setCopied(true);
+                } catch {
+                  window.prompt("Скопируйте код", user.curator_code!);
+                }
+              }}>{copied ? "Скопировано" : "Скопировать"}</button>
+            </div>
+          )}
         </header>
 
         {phase === "loading" ? <p className="text-slate-500">Загрузка…</p> : null}
@@ -86,20 +120,6 @@ export function CuratorPage() {
                 className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-green-200 hover:bg-green-50/30"
               >
                 <p className="text-lg font-semibold text-slate-900">{userLabel(u)}</p>
-                <p className="mt-1 text-sm text-slate-500">{u.email || "—"}</p>
-                <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
-                  <span>ID {u.id}</span>
-                  <span>·</span>
-                  <span>{u.status}</span>
-                  <span>·</span>
-                  <span>{u.subscription_status}</span>
-                  {u.weight_kg != null ? (
-                    <>
-                      <span>·</span>
-                      <span>{u.weight_kg} кг</span>
-                    </>
-                  ) : null}
-                </div>
               </button>
             </li>
           ))}

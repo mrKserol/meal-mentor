@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import String, cast, or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.curator_access import KEY, active_grant, can_curate, set_grant
 from app.auth.dependencies import require_admin
 from app.db.models import (
-    CuratorUserAssignment,
     DailySummary,
     FeatureUsage,
     Meal,
@@ -22,8 +22,6 @@ from app.db.models import (
 from app.db.repository import get_active_subscription
 from app.db.session import get_db
 from app.schemas.admin import (
-    AdminCuratorUserAssignRequest,
-    AdminCuratorUserAssignmentResponse,
     AdminGrantSubscriptionRequest,
     AdminPlanCreateRequest,
     AdminPlanFeatureResponse,
@@ -102,31 +100,12 @@ def _serialize_user_list_item(db: Session, user: User) -> AdminUserListItem:
         username=user.username,
         first_name=user.first_name,
         role=user.role,
+        curator_enabled=can_curate(db, user.id),
         status=user.status,
         subscription_status=user.subscription_status,
         created_at=user.created_at,
         updated_at=user.updated_at,
         active_subscription_ends_at=active_sub.ends_at if active_sub else None,
-    )
-
-
-def _user_display_name(user: User | None) -> str | None:
-    if not user:
-        return None
-    return user.first_name or user.username or user.email
-
-
-def _serialize_curator_assignment(row: CuratorUserAssignment) -> AdminCuratorUserAssignmentResponse:
-    return AdminCuratorUserAssignmentResponse(
-        id=row.id,
-        curator_id=row.curator_id,
-        curator_email=row.curator.email if row.curator else None,
-        curator_name=_user_display_name(row.curator),
-        user_id=row.user_id,
-        user_email=row.user.email if row.user else None,
-        user_name=_user_display_name(row.user),
-        created_by_admin_id=row.created_by_admin_id,
-        created_at=row.created_at,
     )
 
 
@@ -143,6 +122,7 @@ def _apply_feature_payload(row: PlanFeature | UserFeatureOverride, payload: Admi
 def list_users(
     q: str | None = None,
     role: str | None = None,
+    curator_enabled: bool | None = None,
     status_q: str | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -163,6 +143,8 @@ def list_users(
         )
     if role:
         query = query.filter(User.role == role)
+    if curator_enabled is not None:
+        query = query.filter(active_grant() if curator_enabled else ~active_grant())
     if status_q:
         query = query.filter(User.status == status_q)
     users = query.offset(offset).limit(limit).all()
@@ -198,6 +180,18 @@ def get_user_detail(
     )
 
 
+def _lock_admin_change(db: Session, actor: User, target_id: int) -> User:
+    # Lock in the same order and reload the actor after waiting for a competing admin.
+    rows = (db.query(User).filter(or_(User.role == "admin", User.id.in_([actor.id, target_id])))
+            .order_by(User.id).with_for_update().populate_existing().all())
+    if actor.role != "admin" or actor.status != "active" or actor not in rows:
+        raise HTTPException(403, "Admin access required")
+    target = next((row for row in rows if row.id == target_id), None)
+    if not target:
+        raise HTTPException(404, "User not found")
+    return target
+
+
 @router.patch("/users/{user_id}", response_model=AdminUserListItem)
 def update_user(
     user_id: int,
@@ -205,13 +199,18 @@ def update_user(
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    _ = admin
-    user = _get_user_or_404(db, user_id)
+    user = _lock_admin_change(db, admin, user_id)
     data = payload.model_dump(exclude_unset=True)
-    if "role" in data and data["role"] != "curator":
-        db.query(CuratorUserAssignment).filter(CuratorUserAssignment.curator_id == user.id).delete(
-            synchronize_session=False
-        )
+    if any(v is None for v in data.values()):
+        raise HTTPException(422, "Пустое значение права или статуса")
+    if user.id == admin.id and (data.get("status") == "blocked" or data.get("curator_enabled")):
+        raise HTTPException(403, "Нельзя заблокировать себя или повысить свои права")
+    if (user.role == "admin" and user.status == "active"
+            and (data.get("role") == "user" or data.get("status") == "blocked")
+            and not db.query(User.id).filter(User.role == "admin", User.status == "active", User.id != user_id).first()):
+        raise HTTPException(409, "Нужен хотя бы один активный администратор")
+    if "curator_enabled" in data:
+        set_grant(db, user, data.pop("curator_enabled"), admin.id)
     for field, value in data.items():
         setattr(user, field, value)
     user.updated_at = datetime.utcnow()
@@ -222,24 +221,12 @@ def update_user(
 
 @router.post("/users/{user_id}/block", response_model=AdminUserListItem)
 def block_user(user_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    _ = admin
-    user = _get_user_or_404(db, user_id)
-    user.status = "blocked"
-    user.updated_at = datetime.utcnow()
-    db.commit()
-    db.refresh(user)
-    return _serialize_user_list_item(db, user)
+    return update_user(user_id, AdminUserUpdateRequest(status="blocked"), admin, db)
 
 
 @router.post("/users/{user_id}/unblock", response_model=AdminUserListItem)
 def unblock_user(user_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    _ = admin
-    user = _get_user_or_404(db, user_id)
-    user.status = "active"
-    user.updated_at = datetime.utcnow()
-    db.commit()
-    db.refresh(user)
-    return _serialize_user_list_item(db, user)
+    return update_user(user_id, AdminUserUpdateRequest(status="active"), admin, db)
 
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -254,7 +241,7 @@ def delete_user(
             detail="Нельзя удалить свою учётную запись",
         )
 
-    user = _get_user_or_404(db, user_id)
+    user = _lock_admin_change(db, admin, user_id)
     if user.role == "admin":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -472,6 +459,8 @@ def upsert_user_feature_override(
 ):
     _ = admin
     _get_user_or_404(db, user_id)
+    if feature_key == KEY:
+        raise HTTPException(403, "Use the dedicated curator control")
     override = db.query(UserFeatureOverride).filter(UserFeatureOverride.user_id == user_id, UserFeatureOverride.feature_key == feature_key).first()
     if override is None:
         override = UserFeatureOverride(user_id=user_id)
@@ -488,119 +477,10 @@ def upsert_user_feature_override(
 @router.delete("/users/{user_id}/feature-overrides/{feature_key}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user_feature_override(user_id: int, feature_key: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     _ = admin
+    if feature_key == KEY:
+        raise HTTPException(403, "Use the dedicated curator control")
     override = db.query(UserFeatureOverride).filter(UserFeatureOverride.user_id == user_id, UserFeatureOverride.feature_key == feature_key).first()
     if not override:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Override not found")
     db.delete(override)
-    db.commit()
-
-
-@router.get("/curators", response_model=list[AdminUserListItem])
-def list_curators(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    _ = admin
-    curators = (
-        db.query(User)
-        .options(joinedload(User.auth_identities))
-        .filter(User.role.in_(("curator", "admin")))
-        .order_by(User.created_at.desc())
-        .all()
-    )
-    return [_serialize_user_list_item(db, u) for u in curators]
-
-
-@router.get("/curator-assignments", response_model=list[AdminCuratorUserAssignmentResponse])
-def list_curator_assignments(
-    curator_id: int | None = None,
-    user_id: int | None = None,
-    admin: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-):
-    _ = admin
-    query = (
-        db.query(CuratorUserAssignment)
-        .options(
-            joinedload(CuratorUserAssignment.curator),
-            joinedload(CuratorUserAssignment.user),
-        )
-        .order_by(CuratorUserAssignment.created_at.desc())
-    )
-    if curator_id is not None:
-        query = query.filter(CuratorUserAssignment.curator_id == curator_id)
-    if user_id is not None:
-        query = query.filter(CuratorUserAssignment.user_id == user_id)
-    return [_serialize_curator_assignment(row) for row in query.all()]
-
-
-@router.post("/curator-assignments", response_model=AdminCuratorUserAssignmentResponse)
-def create_curator_assignment(
-    payload: AdminCuratorUserAssignRequest,
-    admin: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-):
-    if payload.curator_id == payload.user_id:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="curator_id and user_id must differ",
-        )
-
-    curator = _get_user_or_404(db, payload.curator_id)
-    target = _get_user_or_404(db, payload.user_id)
-
-    if curator.role not in ("curator", "admin"):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="curator_id must be a user with role curator or admin",
-        )
-    if target.role == "admin":
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Cannot assign admin users as supervised users",
-        )
-
-    existing = (
-        db.query(CuratorUserAssignment)
-        .options(
-            joinedload(CuratorUserAssignment.curator),
-            joinedload(CuratorUserAssignment.user),
-        )
-        .filter(
-            CuratorUserAssignment.curator_id == payload.curator_id,
-            CuratorUserAssignment.user_id == payload.user_id,
-        )
-        .first()
-    )
-    if existing:
-        return _serialize_curator_assignment(existing)
-
-    row = CuratorUserAssignment(
-        curator_id=payload.curator_id,
-        user_id=payload.user_id,
-        created_by_admin_id=admin.id,
-    )
-    db.add(row)
-    db.commit()
-    db.refresh(row)
-    row = (
-        db.query(CuratorUserAssignment)
-        .options(
-            joinedload(CuratorUserAssignment.curator),
-            joinedload(CuratorUserAssignment.user),
-        )
-        .filter(CuratorUserAssignment.id == row.id)
-        .first()
-    )
-    return _serialize_curator_assignment(row)
-
-
-@router.delete("/curator-assignments/{assignment_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_curator_assignment(
-    assignment_id: int,
-    admin: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-):
-    _ = admin
-    row = db.query(CuratorUserAssignment).filter(CuratorUserAssignment.id == assignment_id).first()
-    if not row:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found")
-    db.delete(row)
     db.commit()

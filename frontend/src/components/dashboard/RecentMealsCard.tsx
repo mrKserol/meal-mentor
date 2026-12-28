@@ -1,3 +1,4 @@
+import { PrivatePhoto } from "../PrivatePhoto";
 import { Link } from "react-router-dom";
 import { Apple, ChevronRight, Coffee, Salad } from "lucide-react";
 
@@ -63,7 +64,7 @@ export function RecentMealsCard({ items }: RecentMealsCardProps) {
                 <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">kcal</span>
               </div>
               {meal.thumbUrl ? (
-                <img
+                <PrivatePhoto
                   src={meal.thumbUrl}
                   alt={meal.predictionLine}
                   className="h-16 w-16 shrink-0 rounded-xl object-cover"

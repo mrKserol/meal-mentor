@@ -1,3 +1,4 @@
+import { PrivatePhoto } from "../PrivatePhoto";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 
@@ -91,7 +92,7 @@ export function AdditivesListModal({ open, accessToken, onClose, onChanged }: Pr
               >
                 <div className="flex items-center gap-3 px-4 py-3">
                   {item.photo_thumb_url ? (
-                    <img src={item.photo_thumb_url} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                    <PrivatePhoto src={item.photo_thumb_url} alt="" className="h-12 w-12 rounded-lg object-cover" />
                   ) : (
                     <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">
                       —

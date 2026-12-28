@@ -1,56 +1,202 @@
-"""Curator assignment and access checks."""
+"""Owner consent and independent privileges, exercised through the real routes."""
+
+from datetime import datetime, timedelta
 
 import pytest
-from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
-from app.db.models import Base, CuratorUserAssignment, User
-from app.routers.curator import _ensure_curator_can_access_user
+from app.auth.service import _issue_token_pair
+from app.db.models import Base, CuratorUserAssignment, User, UserFeatureOverride
+from app.db.session import get_db
+from app.main import app
 
 
 @pytest.fixture()
-def db_session():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(bind=engine)
-    Session = sessionmaker(bind=engine)
-    session = Session()
+def api():
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine, expire_on_commit=False)
+    with session() as db:
+        people = [
+            User(
+                role="admin" if i in (1, 2) else "user",
+                first_name=f"Person{i}",
+                status="active",
+                timezone="UTC",
+            )
+            for i in range(1, 6)
+        ]
+        db.add_all(people)
+        db.commit()
+        tokens = {u.id: _issue_token_pair(db, u) for u in people}
+
+    def override():
+        with session() as db:
+            yield db
+
+    app.dependency_overrides[get_db] = override
+    client = TestClient(app)
+
+    def call(i, path, body=None, method=None):
+        return client.request(
+            method or ("POST" if body is not None else "GET"),
+            path,
+            json=body,
+            headers={"Authorization": f"Bearer {tokens[i].access_token}"},
+        )
+
     try:
-        yield session
+        yield call, session, tokens
     finally:
-        session.close()
+        app.dependency_overrides.pop(get_db)
+        client.close()
+        engine.dispose()
 
 
-def _user(db_session, *, email: str, role: str = "user") -> User:
-    user = User(email=email, role=role, status="active", timezone="UTC")
-    db_session.add(user)
-    db_session.commit()
-    db_session.refresh(user)
-    return user
+BASE = "/users/me/curators"
+GETS = ["profile", "diary", "meals/day?date=2026-12-28", "measurements", "nutrition-target"]
 
 
-def test_curator_can_access_assigned_user(db_session):
-    curator = _user(db_session, email="curator@example.com", role="curator")
-    target = _user(db_session, email="user@example.com", role="user")
-    db_session.add(CuratorUserAssignment(curator_id=curator.id, user_id=target.id))
-    db_session.commit()
-
-    result = _ensure_curator_can_access_user(db_session, curator, target.id)
-    assert result.id == target.id
+def grant(call, i, enabled=True):
+    assert call(1, f"/admin/users/{i}", {"curator_enabled": enabled}, "PATCH").is_success
+    return call(i, "/users/me").json()["curator_code"]
 
 
-def test_curator_cannot_access_unassigned_user(db_session):
-    curator = _user(db_session, email="curator@example.com", role="curator")
-    other = _user(db_session, email="other@example.com", role="user")
-
-    with pytest.raises(HTTPException) as exc:
-        _ensure_curator_can_access_user(db_session, curator, other.id)
-    assert exc.value.status_code == 403
+def preview(call, owner, code):
+    response = call(owner, BASE + "/lookup", {"code": "  " + code.lower()[:4] + " " + code.lower()[4:]})
+    assert response.is_success and set(response.json()) == {"name", "confirmation"}
+    return {"confirmation": response.json()["confirmation"], "consent": True}
 
 
-def test_admin_can_access_any_user(db_session):
-    admin = _user(db_session, email="admin@example.com", role="admin")
-    target = _user(db_session, email="user@example.com", role="user")
+def test_rights_and_owner_consent(api):
+    call, session, _ = api
+    assert call(1, "/curator/users").status_code == 403
+    assert call(4, "/curator/users").status_code == 403
+    assert call(1, "/admin/curator-assignments", {"curator_id": 2, "user_id": 4}).status_code in (404, 405)
+    for i in (2, 3):
+        code = grant(call, i)
+        assert call(i, "/admin/users").status_code == (200 if i == 2 else 403)
+        assert call(i, BASE + "/lookup", {"code": code}).status_code == 403
+        body = preview(call, 4, code)
+        assert call(5, BASE, body).status_code == 403
+        assert call(4, BASE, dict(body, consent=False)).status_code == 422
+        assert call(i, "/curator/users").json() == []
+        for path in GETS:
+            assert call(i, f"/curator/users/4/{path}").status_code == 403
+        link = call(4, BASE, body).json()
+        assert call(4, BASE, body).json() == link
+        assert call(5, BASE + f"/{link['id']}", method="DELETE").status_code == 404
+        assert [x["id"] for x in call(i, "/curator/users").json()] == [4]
+        for path in GETS:
+            assert call(i, f"/curator/users/4/{path}").status_code == 200
+            assert call(i, f"/curator/users/5/{path}").status_code == 403
+    assert len(call(4, BASE).json()) == 2
+    assert call(1, "/admin/users?role=admin&curator_enabled=true").json()[0]["id"] == 2
+    assert call(1, "/admin/users/3", {"role": "admin"}, "PATCH").is_success
+    assert call(3, "/curator/users/4/profile").is_success
+    grant(call, 3, False)
+    assert call(3, "/curator/users/4/profile").status_code == 403
+    assert call(4, BASE + "/lookup", {"code": code}).json()["detail"] == "Статус куратора не подтверждён"
+    assert grant(call, 3) == code
+    assert call(3, "/curator/users/4/profile").is_success
+    assert call(4, BASE + f"/{link['id']}", method="DELETE").is_success
+    grant(call, 3, False)
+    grant(call, 3)
+    assert call(4, BASE, body).status_code == 403
+    assert call(3, "/curator/users").json() == []
+    for path in GETS:
+        assert call(3, f"/curator/users/4/{path}").status_code == 403
+    assert call(4, BASE, preview(call, 4, code)).is_success
+    with session() as db:
+        assert db.query(CuratorUserAssignment).count() == 2
 
-    result = _ensure_curator_can_access_user(db_session, admin, target.id)
-    assert result.id == target.id
+
+def test_admin_guards_and_blocked_refresh(api):
+    call, _, tokens = api
+    assert call(1, "/admin/users/1/block", {}).status_code == 403
+    for data in ({"status": "blocked"}, {"curator_enabled": True}):
+        assert call(1, "/admin/users/1", data, "PATCH").status_code == 403
+    assert not call(1, "/admin/users/1", method="DELETE").is_success
+    code = grant(call, 3)
+    assert call(1, "/admin/users/3/block", {}).is_success
+    assert call(4, BASE + "/lookup", {"code": code}).json()["detail"] == "Статус куратора не подтверждён"
+    assert call(3, "/auth/refresh", {"refresh_token": tokens[3].refresh_token}).status_code == 403
+    assert call(1, "/admin/users/2", {"role": "user"}, "PATCH").is_success
+    assert not call(1, "/admin/users/1", {"role": "user"}, "PATCH").is_success
+    call(4, "/users/me/profile", {"role": "admin", "curator_enabled": True}, "PATCH")
+    assert call(4, "/admin/users").status_code == call(4, "/curator/users").status_code == 403
+
+
+def test_attempt_limit(api):
+    call, _, _ = api
+    for _ in range(10):
+        assert call(4, BASE + "/lookup", {"code": "UNKNOWN"}).json()["detail"] == "Куратор не найден"
+    assert call(4, BASE + "/lookup", {"code": "UNKNOWN"}).status_code == 429
+
+
+@pytest.mark.parametrize("kind", ["meal_photos", "additives"])
+@pytest.mark.parametrize("folder,suffix", [("original", ""), ("thumbs", "_thumb")])
+def test_private_media(api, tmp_path, monkeypatch, kind, folder, suffix):
+    call, session, tokens = api
+    monkeypatch.setenv(
+        "MEAL_PHOTO_UPLOAD_DIR" if kind == "meal_photos" else "ADDITIVE_PHOTO_UPLOAD_DIR", str(tmp_path)
+    )
+    path = f"4/{folder}/{'a'*32}{suffix}.jpg"
+    file = tmp_path / path
+    file.parent.mkdir(parents=True)
+    file.write_bytes(b"synthetic-photo")
+    url = f"/media/{kind}/{path}"
+    assert TestClient(app).get(url).status_code == 401
+    assert call(4, url).content == b"synthetic-photo"
+    assert "no-store" in call(4, url).headers["cache-control"]
+    assert call(1, url).status_code == call(5, url).status_code == 403
+    code = grant(call, 3)
+    link = call(4, BASE, preview(call, 4, code)).json()
+    assert call(3, url).is_success
+    with session() as db:
+        db.query(UserFeatureOverride).filter_by(user_id=3, feature_key="curator_enabled").one().expires_at = (
+            datetime.utcnow() - timedelta(seconds=1)
+        )
+        db.commit()
+    assert call(3, url).status_code == call(3, "/curator/users").status_code == 403
+    grant(call, 3)
+    assert call(3, url).is_success
+    call(4, BASE + f"/{link['id']}", method="DELETE")
+    assert call(3, url).status_code == 403
+    file.unlink()
+    file.symlink_to(__file__)
+    assert call(4, url).status_code == 404
+    call(4, "/auth/logout", {"refresh_token": tokens[4].refresh_token})
+    assert call(4, url).status_code == 401
+
+
+def test_unbound_legacy_session_needs_refresh_for_private_routes(api):
+    from app.auth.security import create_access_token
+
+    legacy, _ = create_access_token(1)
+    for path in ["/media/additives/1/original/" + "a" * 32 + ".jpg", BASE, "/curator/users", "/admin/users"]:
+        assert TestClient(app).get(path, headers={"Authorization": f"Bearer {legacy}"}).status_code == 401
+
+
+def test_private_list_and_reserved_grant(api):
+    call, _, _ = api
+    code = grant(call, 3)
+    assert (
+        call(
+            1,
+            "/admin/users/1/feature-overrides/curator_enabled",
+            {"feature_key": "curator_enabled", "value_type": "boolean", "value_bool": True},
+            "PUT",
+        ).status_code
+        == 403
+    )
+    for owner in (4, 5):
+        assert call(owner, BASE, preview(call, owner, code)).is_success
+    assert {r["id"] for r in call(3, "/curator/users").json()} == {4, 5}
+    assert set(call(3, "/curator/users").json()[0]) == {"id", "first_name"}
+    assert call(1, "/admin/users/4/block", {}).is_success
+    assert call(3, "/curator/users/4/profile").status_code == 403
+    assert [r["id"] for r in call(3, "/curator/users").json()] == [5]

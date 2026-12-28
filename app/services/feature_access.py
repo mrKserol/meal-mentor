@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy.orm import Session, joinedload
 
 from app.db.models import Plan, PlanFeature, User, UserFeatureOverride
+from app.services.curator_access import KEY, can_curate
 from app.db.repository import get_active_subscription
 
 
@@ -51,6 +52,8 @@ def get_user_feature_value(db: Session, user_id: int, feature_key: str) -> bool 
     - затем feature активного тарифа;
     - иначе None (вызывающий код применяет default).
     """
+    if feature_key == KEY:
+        return can_curate(db, user_id)
     override = (
         db.query(UserFeatureOverride)
         .filter(
@@ -112,4 +115,5 @@ def build_features_map(db: Session, user: User) -> dict[str, Any]:
     for override in overrides:
         features[override.feature_key] = _feature_value(override)
 
+    features[KEY] = can_curate(db, user.id)
     return features

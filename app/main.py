@@ -2,10 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-
-from app.infrastructure.storage.additive_photo_storage import get_upload_root as get_additive_upload_root
-from app.infrastructure.storage.meal_photo_storage import get_upload_root
+from app.routers import my_curators, private_media
 from app.db.session import init_db
 from app.interfaces.api.routes_users import router as users_router
 from app.interfaces.api.routes_meals import router as meals_router
@@ -47,22 +44,16 @@ app.include_router(user_additives_router)
 app.include_router(admin_router)
 app.include_router(curator_router)
 
-# StaticFiles checks the path at import time — before lifespan runs.
-_meal_photo_root = get_upload_root()
-_meal_photo_root.mkdir(parents=True, exist_ok=True)
-app.mount(
-    "/media/meal_photos",
-    StaticFiles(directory=str(_meal_photo_root)),
-    name="meal_photos_media",
-)
+app.include_router(my_curators.router)
+app.include_router(private_media.router)
 
-_additive_photo_root = get_additive_upload_root()
-_additive_photo_root.mkdir(parents=True, exist_ok=True)
-app.mount(
-    "/media/additives",
-    StaticFiles(directory=str(_additive_photo_root)),
-    name="additives_media",
-)
+
+@app.middleware("http")
+async def private_responses(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(("/curator/", "/users/me", "/media/")):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 # Legacy: Streamlit (ui.py) calls POST /generate_response

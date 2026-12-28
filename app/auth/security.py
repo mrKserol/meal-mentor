@@ -23,15 +23,15 @@ def verify_password(password: str, hashed_password: str) -> bool:
     return pwd_context.verify(password, hashed_password)
 
 
-def create_access_token(user_id: int) -> tuple[str, datetime]:
+def create_access_token(user_id: int, session_id: int | None = None) -> tuple[str, datetime]:
     now = datetime.utcnow()
     expire_at = now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    payload = {"sub": str(user_id), "type": "access", "exp": expire_at, "iat": now}
+    payload = {"sid": session_id, "sub": str(user_id), "type": "access", "exp": expire_at, "iat": now}
     token = jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
     return token, expire_at
 
 
-def decode_access_token(token: str) -> int:
+def decode_access_session(token: str) -> tuple[int, int | None]:
     try:
         payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
     except JWTError as exc:
@@ -41,7 +41,11 @@ def decode_access_token(token: str) -> int:
     subject = payload.get("sub")
     if not subject:
         raise ValueError("Token subject missing")
-    return int(subject)
+    return int(subject), payload.get("sid")
+
+
+def decode_access_token(token: str) -> int:
+    return decode_access_session(token)[0]
 
 
 def generate_refresh_token() -> str:
