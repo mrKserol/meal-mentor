@@ -16,3 +16,14 @@ test("meal parsing retains warnings separately from food and ignores invalid ext
   assert.deepEqual(meal.possible_allergen_sources,hints);
   assert.deepEqual(parseAnalyzeResponse({...base,allergen_review:{warnings:[{}]},possible_allergen_sources:[{}]}),parseAnalyzeResponse(base));
 });
+
+test("missing mass stays unknown and only removed or replaced products yield removed names", async () => {
+  const { removedIngredients, setIngredientGrams, formatRecognitionQuestion } =
+    await import("data:text/javascript," + encodeURIComponent(code));
+  const rows = { egg:100, sesame:{grams:null} };
+  assert.match(formatRecognitionQuestion(rows), /sesame \(уточните вес\)/);
+  assert.deepEqual(removedIngredients(rows, setIngredientGrams(rows,"sesame",5)), []);
+  assert.deepEqual(removedIngredients(rows, {egg:100}), ["sesame"]);
+  assert.deepEqual(removedIngredients(rows, {egg:100,sesame:{ingredient_name:"rice",grams:40}}), ["sesame"]);
+  assert.equal(setIngredientGrams(rows,"egg",null).egg.grams,null);
+});

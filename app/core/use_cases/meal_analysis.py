@@ -387,7 +387,8 @@ def recalculate_nutrition_from_ingredients(
             ingredients={},
             confidence=None,
             prediction=None,
-            nutrition=MacroTotals(),
+            nutrition_complete=False,
+            nutrition=None,
             error="",
         )
 
@@ -400,6 +401,9 @@ def recalculate_nutrition_from_ingredients(
             status="success", ingredients=public, nutrition=MacroTotals(**macros),
             nutrition_full=totals, nutrition_complete=complete,
         )
+
+    if any(isinstance(v, dict) and v.get("grams", v.get("weight")) is None for v in ingredients.values()):
+        return MealAnalysisResult(status="success", ingredients=ingredients, nutrition_complete=False)
 
     nutrition_svc = _get_nutrition()
     nutrition = None

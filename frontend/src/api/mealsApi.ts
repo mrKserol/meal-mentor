@@ -77,6 +77,8 @@ export async function recalculateMealNutrition(
   possible_allergen_sources?: Array<{category: string; basis: string}>,
   meal_local_datetime?: string,
   meal_observation?: "protein" | "fiber",
+  confidence?: number | null,
+  removed_ingredients?: string[],
 ): Promise<Record<string, unknown>> {
   const request = Object.fromEntries(Object.entries(ingredients).map(([name, entry]) => {
     if (typeof entry !== "object" || entry === null) return [name, entry];
@@ -86,14 +88,14 @@ export async function recalculateMealNutrition(
   if (savedMeal) {
     const { data } = await authClient.post<Record<string, unknown>>(
       `/users/me/meals/${savedMeal.id}/recalculate`,
-      { ingredients: request, possible_allergen_sources, meal_local_datetime, meal_observation },
+      { ingredients: request, possible_allergen_sources, meal_local_datetime, meal_observation, confidence, removed_ingredients },
       { headers: { Authorization: `Bearer ${savedMeal.accessToken}` } },
     );
     return data;
   }
   if (accessToken) {
     const { data } = await authClient.post<Record<string, unknown>>(
-      "/users/me/meals/recalculate", { ingredients: request, possible_allergen_sources, meal_local_datetime, meal_observation },
+      "/users/me/meals/recalculate", { ingredients: request, possible_allergen_sources, meal_local_datetime, meal_observation, confidence, removed_ingredients },
       { headers: { Authorization: `Bearer ${accessToken}` } },
     );
     return data;

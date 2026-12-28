@@ -241,3 +241,91 @@ def test_uncertain_sources_and_context():
     )["warnings"]
     assert report({"dairy"}, {"сыр можно есть": 12}, [])["warnings"][0]["source"] == "строка состава"
     assert not report({"eggs"}, {"yellow pepper": 100, "жёлтый перец": 100}, [])["warnings"]
+
+
+@pytest.mark.parametrize("item", [{}, *({"grams": v} for v in (None, "bad", "15", -1, 0, True, 50001)), None])
+def test_missing_mass_preserves_evidence(item, monkeypatch):
+    from app.infrastructure.ai.openai_food_client import _normalize_model_json
+    from app.core.use_cases.meal_analysis import _meal_result_from_vision_dict
+
+    monkeypatch.setenv("NUTRITION_PROVIDER", "v4")
+    rows, _ = _normalize_model_json({"ingredients": {"egg": 100, "sesame": item}})
+    result = _meal_result_from_vision_dict({"status": "success", "ingredients": rows})
+    assert result.ingredients["sesame"]["grams"] is None
+    assert result.nutrition_complete is False and result.nutrition.calories is None
+    assert len(result.nutrition_full) == 74
+
+
+def test_restore_weight_date_and_removal(store, monkeypatch):
+    monkeypatch.setenv("NUTRITION_PROVIDER", "v4")
+    call, session = store
+    path = "/users/me/meals/"
+    profile = "/users/me/profile"
+    assert call(3, profile, {"allergen_check_enabled": True, "allergens": ["sesame"]}, "PATCH").is_success
+    hints = [dict(category="sesame", basis=b) for b in ("ingredient", "sauce", "breading")]
+    body = dict(
+        ingredients={"egg": {"grams": 100, "state": "boiled"}},
+        confidence=0.1,
+        possible_allergen_sources=hints,
+    )
+
+    def preview():
+        response = call(3, path + "recalculate", body)
+        assert response.is_success, response.text
+        return response.json()
+
+    for date in ("2026-01-03", "2026-01-04"):
+        body["meal_local_datetime"] = date + "T12:00:00"
+        result = preview()
+        assert result["possible_allergen_sources"] == hints
+        assert result["allergen_review"]["uncertain"]
+        assert result["allergen_review"]["warnings"][0]["level"] == "possible"
+        body["ingredients"]["egg"]["grams"] += 5
+    body["removed_ingredients"] = ["sesame"]
+    assert preview()["possible_allergen_sources"] == hints[1:]
+    body["removed_ingredients"] = ["rice"]
+    assert preview()["possible_allergen_sources"] == hints
+    assert call(3, profile, {"allergens": ["fish"]}, "PATCH").is_success
+    assert not preview()["allergen_review"]["warnings"]
+    body["ingredients"] = {}
+    assert preview()["nutrition_complete"] is False
+
+
+def test_unknown_weight_cache_and_preview(store, monkeypatch):
+    monkeypatch.setenv("NUTRITION_PROVIDER", "v4")
+    call, session = store
+    path = "/users/me/meals/"
+    profile = "/users/me/profile"
+    assert call(3, profile, {"allergen_check_enabled": True, "allergens": ["sesame"]}, "PATCH").is_success
+    calls = []
+
+    def create(self, messages, **kwargs):
+        calls.append(messages)
+        data = {
+            "ingredients": {"egg": {"grams": 100, "state": "boiled"}, "sesame": {"grams": None}},
+            "confidence": 0.95,
+            "possible_allergen_sources": [],
+        }
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(data)))])
+
+    monkeypatch.setattr(OpenAIVisionService, "_create_food_completion", create)
+    body = {"text": "test", "operation_id": str(uuid4())}
+    result = call(3, path + "analyze-text", body).json()
+    assert result["allergen_review"]["warnings"][0]["category"] == "sesame"
+    assert result["allergen_review"]["uncertain"]
+    assert call(3, profile, {"allergens": ["fish"]}, "PATCH").is_success
+    cached = call(3, path + "analyze-text", body).json()
+    assert not cached["allergen_review"]["warnings"]
+    assert cached["ingredients"]["sesame"]["grams"] is None
+    with session() as db:
+        operation = db.query(WebMealPhotoOperation).one()
+        assert "allergen_review" not in operation.response
+        assert operation.response["nutrition_complete"] is False
+    rows = cached["ingredients"]
+    result = call(3, path + "recalculate", {"ingredients": rows}).json()
+    assert result["meal_advice"]["code"] == "clarify"
+    assert result["ingredients"]["sesame"]["grams"] is None
+    rows["sesame"]["grams"] = 10
+    corrected = call(3, path + "recalculate", {"ingredients": rows}).json()
+    assert corrected["ingredients"]["sesame"]["grams"] == 10
+    assert len(corrected["nutrition_full"]) == 74 and len(calls) == 1

@@ -168,16 +168,21 @@ def enabled(user):
     return bool(user.allergen_check_enabled and user.allergens)
 
 
-def review(user, payload, *, edited=False):
+def review(user, payload, *, removed_ingredients=()):
     # Personal matches stay out of the operation cache and the model context.
     result = dict(payload)
     sources = candidates(result.pop("possible_allergen_sources", None))
-    if result.get("status") != "success" or not enabled(user):
+    if result.get("status") != "success":
         return result
     if sources is not None:
-        if edited:
-            sources = [s for s in sources if s["basis"] != "ingredient"]
+        removed = set()
+        for name in removed_ingredients:
+            found, possible, _ = match(name)
+            removed.update(found | possible)
+        sources = [s for s in sources if s["basis"] != "ingredient" or s["category"] not in removed]
         result["possible_allergen_sources"] = sources
+    if not enabled(user):
+        return result
     result["allergen_review"] = report(
         {a.allergen_key for a in user.allergens}, result.get("ingredients", {}), sources
     )

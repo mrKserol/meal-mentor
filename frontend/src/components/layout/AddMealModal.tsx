@@ -19,7 +19,7 @@ import { MealCompositionForm } from "../meals/MealCompositionForm";
 import { MealPhotoPreview } from "../meals/MealPhotoPreview";
 import {
   fileToBase64,
-  ingredientDisplayName,
+  recognitionIngredient,
   mealDisplayPrediction,
   parseAnalyzeResponse,
   type MealCompositionState,
@@ -149,7 +149,7 @@ function MealScheduledTimeBlock({
 }
 
 function mealIngredientsLine(mealData: MealData): string {
-  const items = Object.entries(mealData.ingredients).map(([name, entry]) => ingredientDisplayName(name, entry));
+  const items = Object.entries(mealData.ingredients).map(([name, entry]) => recognitionIngredient(name, entry));
   return items.length > 0 ? items.join(" • ") : "—";
 }
 

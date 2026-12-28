@@ -49,3 +49,17 @@ test("restored drafts retain generic sources without personal matches", () => {
   assert.deepEqual(stored.possible_allergen_sources, possible_allergen_sources);
   assert.equal(stored.allergen_review, undefined);
 });
+
+test("draft keeps generic evidence and confidence but no profile or review",()=>{
+  map.clear();
+  const hints = [{category:"sesame",basis:"ingredient"}];
+  saveLocalMealDraft(1,"text",{...data, ingredients:{sesame:{grams:null}},nutrition_complete:false,
+    possible_allergen_sources:hints, confidence:0.1,allergen_review:{warnings:[]},allergens:["fish"]});
+  const restored = loadLocalMealDraft(1,"text").data;
+  assert.equal(restored.ingredients.sesame.grams,null);
+  assert.equal(restored.nutrition_complete,false);
+  assert.equal(restored.confidence,0.1);
+  assert.deepEqual(restored.possible_allergen_sources,hints);
+  assert.equal(restored.allergens,undefined);
+  assert.equal(restored.allergen_review,undefined);
+});

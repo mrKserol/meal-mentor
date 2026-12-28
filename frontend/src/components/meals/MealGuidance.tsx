@@ -21,10 +21,10 @@ export function MealGuidance({ meal, mealId, localTime, preview }: Props) {
   const auth = useContext(AuthContext);
   const account = auth?.user?.id;
   const getToken = auth?.getAccessToken;
-  const { ingredients, possible_allergen_sources: sources, meal_observation: observation } = meal;
+  const { ingredients, confidence, possible_allergen_sources: sources, meal_observation: observation } = meal;
   // A new identity invalidates pending responses, including an A → B → A date change.
-  const request = useMemo(() => ({ account, ingredients, mealId, localTime, sources, observation }),
-    [account, ingredients, mealId, localTime, sources, observation]);
+  const request = useMemo(() => ({ account, ingredients, mealId, localTime, sources, observation, confidence }),
+    [account, ingredients, mealId, localTime, sources, observation, confidence]);
   const [response, setResponse] = useState<{ request: typeof request; raw: Record<string, unknown> }>();
   const edited = preview && preview.ingredients === ingredients && preview.localTime === localTime ? preview.raw : undefined;
 
@@ -36,7 +36,7 @@ export function MealGuidance({ meal, mealId, localTime, preview }: Props) {
       if (!token) return;
       const saved = request.mealId ? { id: request.mealId, accessToken: token } : undefined;
       // Only preview the composition. Never replace the draft or its catalog receipts here.
-      void recalculateMealNutrition(request.ingredients, saved, token, request.sources, request.localTime, request.observation)
+      void recalculateMealNutrition(request.ingredients, saved, token, request.sources, request.localTime, request.observation, request.confidence)
         .then(raw => { if (current) setResponse({ request, raw }); })
         .catch(() => { if (current) setResponse({ request, raw: {} }); });
     }, 180);
@@ -44,7 +44,7 @@ export function MealGuidance({ meal, mealId, localTime, preview }: Props) {
   }, [account, edited, getToken, request]);
 
   const raw = edited ?? (response?.request === request ? response.raw : undefined);
-  const review = meal.allergen_review ?? (raw && screening(raw).allergen_review);
+  const review = (raw && screening(raw).allergen_review) ?? meal.allergen_review;
   const advice = parseMealAdvice(raw?.meal_advice, localTime);
   return (
     <>

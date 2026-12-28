@@ -13,6 +13,13 @@ from app.infrastructure.ai.openai_client import AICompletionClient
 logger = logging.getLogger("uvicorn.error")
 
 
+def _model_grams(value):
+    # JSON booleans and strings are not measured quantities.
+    if type(value) in (int, float) and 0 < value <= 50000:
+        return value
+    return None
+
+
 def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
     """
     Model returns either:
@@ -45,10 +52,7 @@ def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
             if isinstance(v, dict):
                 g = v.get("grams")
                 st = v.get("state", "unknown")
-                try:
-                    gf = float(g)
-                except (TypeError, ValueError):
-                    continue
+                gf = _model_grams(g)
                 st_s = str(st).strip().lower() if isinstance(st, str) else "unknown"
                 # These are catalog serving labels, not observed cooking methods.
                 # A model's generic serving label must not force a mismatched state.
@@ -62,27 +66,12 @@ def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
                 if isinstance(name_language, str) and name_language.strip():
                     cleaned[key]["name_language"] = name_language.strip().lower()
             else:
-                try:
-                    float(v)
-                except (TypeError, ValueError):
-                    continue
-                cleaned[key] = v
+                cleaned[key] = _model_grams(v) or {"grams": None}
         return cleaned, conf
 
-    # Legacy flat dict: only string keys mapping to numeric-like values
-    meta = {"ingredients", "confidence"}
-    if meta.isdisjoint(parsed.keys()):
-        ingredients: dict[str, Any] = {}
-        for k, v in parsed.items():
-            if not isinstance(k, str):
-                continue
-            try:
-                float(v)
-            except (TypeError, ValueError):
-                continue
-            ingredients[k] = v
-        if ingredients:
-            return ingredients, None
+    # Legacy flat composition, without model metadata.
+    if not {"ingredients", "confidence", "prediction", "prediction_translated", "prediction_language"}.intersection(parsed):
+        return _normalize_model_json({"ingredients": parsed})
 
     return {}, None
 

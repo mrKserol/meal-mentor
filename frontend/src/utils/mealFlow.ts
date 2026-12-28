@@ -156,7 +156,7 @@ export function mealDisplayPrediction(state: {
 export function setIngredientGrams(
   ingredients: Record<string, IngredientEntry>,
   name: string,
-  grams: number,
+  grams: number | null,
 ): Record<string, IngredientEntry> {
   const prev = ingredients[name];
   if (prev != null && typeof prev === "object" && !Array.isArray(prev) && "grams" in prev) {
@@ -165,7 +165,7 @@ export function setIngredientGrams(
       [name]: { ...prev, grams },
     };
   }
-  return { ...ingredients, [name]: grams };
+  return { ...ingredients, [name]: grams ?? { grams: null } };
 }
 
 /** Replace a row without deleting/re-appending it. Preserve its saved identity for preview. */
@@ -193,6 +193,21 @@ export function ingredientEntryFromRow(
     return { grams, state };
   }
   return grams;
+}
+
+export function removedIngredients(before: Record<string, IngredientEntry>, after: Record<string, IngredientEntry>): string[] {
+  const removed: string[] = [];
+  for (const [key, entry] of Object.entries(before)) {
+    const next = after[key];
+    const previous = typeof entry === "object" ? entry : undefined;
+    const current = typeof next === "object" ? next : undefined;
+    const name = previous?.ingredient_name || key;
+    if (next === undefined || name !== (current?.ingredient_name || key) ||
+        (current?.selected_food_id && current.selected_food_id !== (previous?.selected_food_id ?? previous?.nutrition_match?.food_id))) {
+      removed.push(name);
+    }
+  }
+  return removed;
 }
 
 export function ingredientGramsLabel(v: IngredientEntry): string {
@@ -255,6 +270,11 @@ export function parseAnalyzeResponse(raw: Record<string, unknown>): MealAnalyzeP
   };
 }
 
+export function recognitionIngredient(name: string, entry: IngredientEntry): string {
+  const title = ingredientDisplayName(name, entry);
+  return ingredientGramsLabel(entry) ? title : title + " (уточните вес)";
+}
+
 export function formatRecognitionQuestion(
   ingredients: Record<string, IngredientEntry>,
   prediction?: string | null,
@@ -277,7 +297,7 @@ export function formatRecognitionQuestion(
 
   if (keys.length) {
     lines.push(
-      keys.map((name) => ingredientDisplayName(name, ingredients[name])).join(" • "),
+      keys.map((name) => recognitionIngredient(name, ingredients[name])).join(" • "),
     );
   } else {
     lines.push("—");
@@ -297,7 +317,8 @@ export function formatMealAnalyzedDetail(
   const keys = Object.keys(ingredients);
   if (keys.length) {
     for (const name of keys) {
-      lines.push(`• ${ingredientDisplayName(name, ingredients[name])}: ${ingredientGramsLabel(ingredients[name])} г`);
+      const grams = ingredientGramsLabel(ingredients[name]);
+      lines.push(`• ${ingredientDisplayName(name, ingredients[name])}: ${grams ? grams + " г" : "уточните вес"}`);
     }
   } else {
     lines.push("—");
@@ -315,6 +336,7 @@ export function formatMealAnalyzedDetail(
 }
 
 export type MealCompositionState = Screening & {
+  confidence?: number | null;
   ingredients: Record<string, IngredientEntry>;
   nutrition: MealNutrition | null;
   nutrition_complete?: boolean;

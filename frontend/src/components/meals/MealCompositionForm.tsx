@@ -7,6 +7,7 @@ import {
   formatMealCalories,
   ingredientDisplayName,
   ingredientGramsLabel,
+  removedIngredients,
   knownIngredientCalories,
   mealDisplayPrediction,
   parseAnalyzeResponse,
@@ -101,7 +102,8 @@ export function MealCompositionForm({
       setRecalcError(null);
       try {
         const savedMeal = mealId && accessToken ? { id: mealId, accessToken } : undefined;
-        const raw = await recalculateMealNutrition(nextIngredients, savedMeal, accessToken, currentMeal.current.possible_allergen_sources, localTime);
+        const raw = await recalculateMealNutrition(nextIngredients, savedMeal, accessToken, currentMeal.current.possible_allergen_sources,
+          localTime, undefined, currentMeal.current.confidence, removedIngredients(currentMeal.current.ingredients, nextIngredients));
         if (id !== requestId.current) return false;
         const parsed = parseAnalyzeResponse(raw);
         if (parsed.status !== "success") {
@@ -377,13 +379,14 @@ export function MealCompositionForm({
               type="number"
               min={0}
               step={1}
+              placeholder="Вес, г"
               value={ingredientGramsLabel(entry)}
               aria-label={`Вес, ${displayName}`}
               onChange={(e) => {
                 requestId.current += 1;
                 setRecalculating(false);
-                const weight = Number(e.target.value) || 0;
-                if (picker?.key === name) setPicker({ ...picker, grams: weight });
+                const weight = e.target.value === "" ? null : Number(e.target.value);
+                if (picker?.key === name) setPicker({ ...picker, grams: weight ?? 0 });
                 onMealDataChange({
                   ...mealData,
                   ingredients: setIngredientGrams(mealData.ingredients, name, weight),

@@ -467,6 +467,8 @@ def get_my_meals_for_day(
 
 
 class WebMealPreviewRequest(BaseModel):
+    confidence: float | None = Field(default=None, allow_inf_nan=False)
+    removed_ingredients: list[str] = Field(default_factory=list)
     meal_local_datetime: str | None = None
     shift_days: int | None = Field(default=None, strict=True)
     meal_observation: Any = None
@@ -481,8 +483,9 @@ def preview_my_new_meal(
     result = recalculate_nutrition_from_ingredients(body.ingredients, db=db, user_id=current_user.id)
     payload = allergens.review(
         current_user,
-        {**result.to_api_dict(), "possible_allergen_sources": body.possible_allergen_sources},
-        edited=True,
+        {**result.to_api_dict(), "possible_allergen_sources": body.possible_allergen_sources,
+         "confidence": body.confidence},
+        removed_ingredients=body.removed_ingredients,
     )
     return meal_advice.attach(db, current_user, payload, body)
 
@@ -497,8 +500,9 @@ def preview_my_meal(
     result = preview_meal_composition(db, current_user.id, meal_id, body.ingredients)
     payload = allergens.review(
         current_user,
-        {**result.to_api_dict(), "possible_allergen_sources": body.possible_allergen_sources},
-        edited=True,
+        {**result.to_api_dict(), "possible_allergen_sources": body.possible_allergen_sources,
+         "confidence": body.confidence},
+        removed_ingredients=body.removed_ingredients,
     )
     return meal_advice.attach(db,current_user,payload,body,meal_id)
 
