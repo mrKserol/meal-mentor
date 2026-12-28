@@ -1,5 +1,7 @@
 """One base plan, independent option periods, audit and AI reservations."""
 
+from datetime import datetime, timezone
+
 import sqlalchemy as sa
 from alembic import op
 
@@ -13,18 +15,25 @@ def upgrade():
     db = op.get_bind()
     if db.dialect.name == "postgresql":
         db.execute(sa.text("LOCK TABLE subscriptions IN SHARE ROW EXCLUSIVE MODE"))
+        # Subscription boundaries are UTC timestamps without time zone.
+        now_utc = db.scalar(sa.text("SELECT CURRENT_TIMESTAMP AT TIME ZONE 'UTC'"))
+    else:
+        now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    params = {"now_utc": now_utc}
     bad = db.scalar(
         sa.text(
             """SELECT count(*) FROM subscriptions WHERE status='active'
-        AND (ends_at IS NULL OR started_at > CURRENT_TIMESTAMP OR started_at >= ends_at)"""
-        )
+        AND (ends_at IS NULL OR started_at > :now_utc OR started_at >= ends_at)"""
+        ),
+        params,
     )
     conflicts = db.scalar(
         sa.text(
             """SELECT count(*) FROM (
-        SELECT user_id FROM subscriptions WHERE status='active' AND ends_at > CURRENT_TIMESTAMP
+        SELECT user_id FROM subscriptions WHERE status='active' AND ends_at > :now_utc
         GROUP BY user_id HAVING count(*)>1) AS conflicts"""
-        )
+        ),
+        params,
     )
     if bad or conflicts:
         raise RuntimeError(
@@ -34,8 +43,9 @@ def upgrade():
         raise RuntimeError("Review pre-existing Standard/Premium configuration")
     db.execute(
         sa.text(
-            "UPDATE subscriptions SET status='expired' WHERE status='active' AND ends_at<=CURRENT_TIMESTAMP"
-        )
+            "UPDATE subscriptions SET status='expired' WHERE status='active' AND ends_at <= :now_utc"
+        ),
+        params,
     )
     active = sa.text("status='active'")
     op.create_index(

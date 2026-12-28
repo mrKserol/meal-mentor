@@ -35,6 +35,8 @@ def main():
                         "-v",
                         "ON_ERROR_STOP=1",
                         sql="""
+                        -- Mirror the application's naive UTC subscription timestamps.
+                        SET TIME ZONE 'UTC';
                         INSERT INTO subscriptions(user_id,plan,status,provider,started_at,ends_at)
                         VALUES (104,'basic_month','active','admin',now(),now()+interval '1 day'),
                                (104,'pro_month','active','admin',now(),now()+interval '2 days'),
