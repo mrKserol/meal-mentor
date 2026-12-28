@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import my_curators, private_media
 from app.db.session import init_db
@@ -17,7 +17,7 @@ from app.routers.curator import router as curator_router
 from app.routers.user_additives import router as user_additives_router
 from app.routers.users import router as users_web_router
 from app.core.use_cases.catalog_nutrition import active_catalog
-from app.core.use_cases.meal_analysis import analyze_meal_from_image_base64
+from app.routers.users import analyze_my_meal_image
 
 
 @asynccontextmanager
@@ -51,27 +51,23 @@ app.include_router(private_media.router)
 @app.middleware("http")
 async def private_responses(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(("/curator/", "/users/me", "/media/")):
+    if request.url.path.startswith(
+        (
+            "/curator/",
+            "/users/",
+            "/media/",
+            "/admin/",
+            "/meals/",
+            "/nutrition/",
+            "/reports/",
+            "/subscriptions/",
+            "/generate_response",
+            "/api/ai-chat/",
+        )
+    ):
         response.headers["Cache-Control"] = "private, no-store"
     return response
 
 
-# Legacy: Streamlit (ui.py) calls POST /generate_response
-@app.post("/generate_response")
-async def generate_response(request: Request):
-    """Accept { \"image_base64\": \"...\" }, return ingredients + optional nutrition."""
-    try:
-        data = await request.json()
-        image_base64 = data.get("image_base64")
-        if not image_base64:
-            raise HTTPException(status_code=400, detail="Base64 image data is required.")
-        import base64 as b64
-        try:
-            b64.b64decode(image_base64)
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Invalid Base64: {e}") from e
-        return analyze_meal_from_image_base64(image_base64).to_api_dict()
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+# Streamlit uses the same authenticated and metered handler as the PWA.
+app.post("/generate_response")(analyze_my_meal_image)

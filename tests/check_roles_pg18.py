@@ -27,6 +27,40 @@ def main():
                 if name == "roles_legacy":
                     run(sys.executable, "-m", "alembic", "upgrade", "029_user_foods")
                     run("psql", "-X", name, "-v", "ON_ERROR_STOP=1", sql=LEGACY)
+                    run(sys.executable, "-m", "alembic", "upgrade", "030_curator_consent")
+                    run(
+                        "psql",
+                        "-X",
+                        name,
+                        "-v",
+                        "ON_ERROR_STOP=1",
+                        sql="""
+                        INSERT INTO subscriptions(user_id,plan,status,provider,started_at,ends_at)
+                        VALUES (104,'basic_month','active','admin',now(),now()+interval '1 day'),
+                               (104,'pro_month','active','admin',now(),now()+interval '2 days'),
+                               (101,'basic_month','active','admin',now()-interval '2 days',now()-interval '1 day');
+                    """,
+                    )
+                    conflict = subprocess.run(
+                        [sys.executable, "-m", "alembic", "upgrade", "head"],
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                    )
+                    assert conflict.returncode and "overlapping_users=1" in conflict.stderr, conflict.stderr[
+                        -500:
+                    ]
+                    run(
+                        "psql",
+                        "-X",
+                        name,
+                        "-v",
+                        "ON_ERROR_STOP=1",
+                        sql="""
+                        DO $$ BEGIN ASSERT (SELECT count(*)=3 FROM subscriptions WHERE status='active'); END $$;
+                        UPDATE subscriptions SET status='cancelled' WHERE user_id=104 AND plan='pro_month';
+                    """,
+                    )
                 for _ in range(2):
                     run(sys.executable, "-m", "alembic", "upgrade", "head")
                 if name == "roles_legacy":
@@ -36,6 +70,7 @@ def main():
                     os.environ.update(env)
                     sys.path.insert(0, str(Path.cwd()))
                     check_concurrency()
+                    check_addons()
         finally:
             run("pg_ctl", "-D", data, "stop", "-m", "fast")
 
@@ -48,6 +83,9 @@ insert into curator_user_assignments(curator_id,user_id,created_by_admin_id) val
 CHECK = """
 DO $$
 BEGIN
+assert (select count(*)=3 from subscriptions);
+assert (select count(*)=1 from subscriptions where status='expired');
+assert (select count(*)=1 from subscriptions where status='active');
 assert (select count(*)=2 from users where id in (101,102) and curator_code is not null);
 assert (select count(*)=2 from user_feature_overrides where user_id in (101,102) and feature_key='curator_enabled' and value_bool);
 assert (select count(*)=2 from users where role='admin');
@@ -114,6 +152,86 @@ def check_concurrency():
                 assert db.query(User).filter_by(role="admin", status="active").count() == 1
                 db.query(User).filter(User.id.in_([1, 2])).update({"role": "admin", "status": "active"})
                 db.commit()
+
+
+def check_addons():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from unittest.mock import Mock, patch
+    from uuid import uuid4
+
+    from fastapi import HTTPException
+    from app.db.models import User, Plan, Subscription, FeatureUsage, AddonGrant
+    from app.db.session import SessionLocal
+    from app.routers import users
+    from app.schemas.admin import AdminGrantSubscriptionRequest
+    from app.services.access_changes import subscription, issue, Issue
+    from app.services.feature_access import resolve_access
+    from app.services.usage_limits import increment_usage
+
+    with SessionLocal() as db:
+        standard = db.query(Plan).filter_by(code="standard").one()
+        plan_id = standard.id
+        assert standard.price_amount is None
+        assert resolve_access(db, 4)["features"]["daily_ai_requests_limit"] == 3
+
+    model = Mock(return_value=Mock(to_api_dict=lambda: {"status": "success"}))
+    for action in ("grant", "option", "last recognition"):
+        sync = Barrier(2)
+
+        def race(actor):
+            with SessionLocal() as db:
+                admin = db.get(User, actor)
+                owner = db.get(User, 4)
+                sync.wait(timeout=5)
+                try:
+                    if action == "grant":
+                        subscription(
+                            db, admin, 4, "grant", AdminGrantSubscriptionRequest(plan_id=plan_id, days=3)
+                        )
+                    elif action == "option":
+                        issue(db, admin, 4, Issue(code="ai_chat", days=3))
+                    elif actor == 1:
+                        users.analyze_my_meal_image(
+                            users.WebAnalyzeImageBody(image_base64="YWJj", photo_draft_id=uuid4()), owner, db
+                        )
+                    else:
+                        users.analyze_my_meal_text(
+                            users.WebAnalyzeTextBody(text="тест", operation_id=uuid4()), owner, db
+                        )
+                    return 200
+                except HTTPException as e:
+                    return e.status_code
+
+        with patch.object(users, "analyze_meal_from_image_base64", model), patch.object(
+            users, "analyze_meal_from_text", model
+        ), ThreadPoolExecutor(2) as pool:
+            result = sorted(pool.map(race, [1, 2]))
+        print(action, result)
+        assert result == [200, 403 if action == "last recognition" else 409]
+        with SessionLocal() as db:
+            if action == "option":
+                assert db.query(Subscription).filter_by(status="active").count() == 1
+                assert db.query(AddonGrant).filter_by(status="active").count() == 1
+                increment_usage(
+                    db, 4, "daily_meal_recognition_limit", "daily", 9, timezone=db.get(User, 4).timezone
+                )
+            elif action == "last recognition":
+                assert model.call_count == 1
+                assert (
+                    db.query(FeatureUsage)
+                    .filter_by(user_id=4, feature_key="daily_meal_recognition_limit")
+                    .one()
+                    .used_count
+                    == 10
+                )
+                assert (
+                    db.query(FeatureUsage)
+                    .filter_by(user_id=4, feature_key="daily_ai_requests_limit")
+                    .one()
+                    .used_count
+                    == 1
+                )
 
 
 if __name__ == "__main__":

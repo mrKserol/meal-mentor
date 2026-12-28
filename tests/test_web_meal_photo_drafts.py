@@ -108,7 +108,7 @@ def test_simultaneous_retries_run_one_analysis(photo_api, monkeypatch):
 
     @event.listens_for(engine, "before_cursor_execute")
     def observe_retry(_conn, _cursor, statement, _params, _context, _executemany):
-        if started.is_set() and statement.startswith("INSERT INTO web_meal_photo_operations"):
+        if started.is_set() and "FROM web_meal_photo_operations" in statement:
             retry_entered.set()
 
     def analyze(*args, **kwargs):

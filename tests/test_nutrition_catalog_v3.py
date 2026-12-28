@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.auth.security import create_access_token
 from app.core.use_cases import catalog_nutrition
 from app.core.use_cases.catalog_nutrition import active_catalog, nutrition_projection
 from app.core.use_cases.meal_analysis import _meal_result_from_vision_dict
@@ -96,7 +95,26 @@ def api(monkeypatch, tmp_path, resolver):
     monkeypatch.setenv("NUTRITION_V3_PATH", str(CATALOG))
     monkeypatch.setitem(catalog_nutrition._catalogs, "v3", {CATALOG: resolver})
     monkeypatch.setitem(app.dependency_overrides, get_db, db_dependency)
-    token, _ = create_access_token(1)
+    from app.auth.service import _issue_token_pair
+    from app.db.models import UserFeatureOverride
+
+    with Session(engine) as db:
+        for key in (
+            "daily_photo_recognition_limit",
+            "monthly_photo_recognition_limit",
+            "daily_ai_requests_limit",
+            "food_photo_recognition_enabled",
+        ):
+            db.add(
+                UserFeatureOverride(
+                    user_id=1,
+                    feature_key=key,
+                    value_type="boolean" if key.endswith("enabled") else "limit",
+                    value_bool=True,
+                    value_int=5,
+                )
+            )
+        token = _issue_token_pair(db, db.get(User, 1)).access_token
     yield TestClient(app, headers={"Authorization": f"Bearer {token}"}), engine
     engine.dispose()
 

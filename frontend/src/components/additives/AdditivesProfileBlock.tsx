@@ -6,7 +6,7 @@ import { AdditivesListModal } from "./AdditivesListModal";
 import { CreateAdditiveModal } from "./CreateAdditiveModal";
 
 export function AdditivesProfileBlock() {
-  const { getAccessToken } = useAuth();
+  const { getAccessToken, user } = useAuth();
   const token = getAccessToken();
   const [createOpen, setCreateOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
@@ -31,10 +31,11 @@ export function AdditivesProfileBlock() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
+            disabled={!user?.additives_enabled}
             onClick={() => setCreateOpen(true)}
             className="rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
           >
-            Создать
+            {user?.additives_enabled ? "Создать" : "Требуется опция «Добавки»"}
           </button>
           <button
             type="button"
@@ -54,6 +55,7 @@ export function AdditivesProfileBlock() {
       />
       <AdditivesListModal
         key={refreshKey}
+        editable={user?.additives_enabled}
         open={listOpen}
         accessToken={token}
         onClose={() => setListOpen(false)}

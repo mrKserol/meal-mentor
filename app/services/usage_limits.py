@@ -13,6 +13,7 @@ LIMIT_DENIED_MESSAGES: dict[str, str] = {
     "food_photo_recognition_enabled": "Распознавание еды по фото недоступно на вашем тарифе.",
     "label_analysis_enabled": "Анализ этикеток недоступен на вашем тарифе.",
     "ai_chat_enabled": "ИИ-чат недоступен на вашем тарифе.",
+    "daily_meal_recognition_limit": "Дневной лимит распознаваний еды по фото и тексту исчерпан.",
     "daily_photo_recognition_limit": "Дневной лимит распознаваний фото исчерпан для вашего тарифа.",
     "monthly_photo_recognition_limit": "Месячный лимит распознаваний фото исчерпан для вашего тарифа.",
     "monthly_label_analysis_limit": "Месячный лимит анализов этикеток исчерпан для вашего тарифа.",
@@ -49,7 +50,7 @@ def get_usage_count(
     period_type: str,
     timezone: str | None = None,
 ) -> int:
-    period_start = get_period_start(_user_now(timezone), period_type, timezone)
+    period_start = get_period_start(db.info.get("meter_time") or _user_now(timezone), period_type, timezone)
     row = (
         db.query(FeatureUsage)
         .filter(
@@ -72,7 +73,7 @@ def increment_usage(
     timezone: str | None = None,
     commit: bool = True,
 ) -> None:
-    period_start = get_period_start(_user_now(timezone), period_type, timezone)
+    period_start = get_period_start(db.info.get("meter_time") or _user_now(timezone), period_type, timezone)
     row = (
         db.query(FeatureUsage)
         .filter(
@@ -83,6 +84,8 @@ def increment_usage(
         )
         .first()
     )
+    if "meter_periods" in db.info:
+        db.info["meter_periods"][feature_key] = (period_type, period_start.isoformat())
     now = datetime.utcnow()
     if row:
         row.used_count = int(row.used_count) + amount
@@ -276,7 +279,7 @@ def check_label_analysis_limits(db: Session, user: User) -> None:
     check_daily_ai_request_limit(db, user)
 
 
-def record_label_analysis_usage(db: Session, user: User) -> None:
+def record_label_analysis_usage(db: Session, user: User, *, commit: bool = True) -> None:
     increment_many_usage(
         db=db,
         user_id=user.id,
@@ -285,6 +288,7 @@ def record_label_analysis_usage(db: Session, user: User) -> None:
             ("daily_ai_requests_limit", "daily"),
         ],
         timezone=user.timezone,
+        commit=commit,
     )
 
 
@@ -293,7 +297,7 @@ def check_text_ai_limits(db: Session, user: User) -> None:
     check_daily_ai_request_limit(db, user)
 
 
-def record_text_ai_usage(db: Session, user: User) -> None:
+def record_text_ai_usage(db: Session, user: User, *, commit: bool = True) -> None:
     increment_many_usage(
         db=db,
         user_id=user.id,
@@ -301,6 +305,7 @@ def record_text_ai_usage(db: Session, user: User) -> None:
             ("daily_ai_requests_limit", "daily"),
         ],
         timezone=user.timezone,
+        commit=commit,
     )
 
 
@@ -320,7 +325,7 @@ def check_ai_chat_limits(db: Session, user: User) -> None:
     check_daily_ai_request_limit(db, user)
 
 
-def record_ai_chat_usage(db: Session, user: User) -> None:
+def record_ai_chat_usage(db: Session, user: User, *, commit: bool = True) -> None:
     """
     Увеличивает usage counters после успешного ответа OpenAI.
     Считаем только успешные assistant replies.
@@ -333,4 +338,5 @@ def record_ai_chat_usage(db: Session, user: User) -> None:
             ("daily_ai_requests_limit", "daily"),
         ],
         timezone=user.timezone,
+        commit=commit,
     )

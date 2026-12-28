@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -15,6 +16,7 @@ class NutrientFieldResponse(BaseModel):
 
 
 class AdditiveAnalyzeRequest(BaseModel):
+    operation_id: UUID | None = None
     image_base64: str
 
 

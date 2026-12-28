@@ -245,7 +245,7 @@ class Plan(Base):
     code = Column(String(64), unique=True, nullable=False, index=True)
     name = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
-    price_amount = Column(Integer, nullable=False, default=0)
+    price_amount = Column(Integer, nullable=True)
     currency = Column(String(8), nullable=False, default="RUB")
     period_days = Column(Integer, nullable=False, default=30)
     is_active = Column(Boolean, nullable=False, default=True)
@@ -518,6 +518,15 @@ class FeatureUsage(Base):
 
 class Subscription(Base):
     __tablename__ = "subscriptions"
+    __table_args__ = (
+        Index(
+            "uq_active_base",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status='active'"),
+            sqlite_where=text("status='active'"),
+        ),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(ForeignKey("users.id"), nullable=False, index=True)
@@ -660,3 +669,57 @@ class RefreshToken(Base):
     replaced_by_token_id = Column(ForeignKey("refresh_tokens.id"), nullable=True)
 
     user = relationship("User", back_populates="refresh_tokens", foreign_keys=[user_id])
+
+
+class Addon(Base):
+    __tablename__ = "addons"
+    code = Column(String(32), primary_key=True)
+    display_name = Column(String(100), nullable=False)
+    price_kopecks = Column(Integer)
+    period_days = Column(Integer)
+    period_months = Column(Integer)
+    is_active = Column(Boolean, nullable=False, default=True)
+    eligible = Column(JSON, nullable=False)
+    features = Column(JSON, nullable=False)
+
+
+class AddonGrant(Base):
+    __tablename__ = "addon_grants"
+    __table_args__ = (
+        Index(
+            "uq_active_addon",
+            "user_id",
+            "code",
+            unique=True,
+            postgresql_where=text("status='active'"),
+            sqlite_where=text("status='active'"),
+        ),
+    )
+    id = Column(Integer, primary_key=True)
+    user_id = Column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    code = Column(ForeignKey("addons.code"), nullable=False)
+    starts_at = Column(DateTime, nullable=False)
+    ends_at = Column(DateTime, nullable=False)
+    status = Column(String(16), nullable=False)
+    source = Column(String(16), nullable=False)
+    revoked_at = Column(DateTime)
+
+
+class AccessEvent(Base):
+    __tablename__ = "access_events"
+    operation_id = Column(String(36), primary_key=True)
+    user_id = Column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_id = Column(ForeignKey("users.id", ondelete="SET NULL"))
+    action = Column(String(64), nullable=False)
+    request = Column(JSON, nullable=False)
+    result_id = Column(Integer, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class AIReservation(Base):
+    __tablename__ = "ai_reservations"
+    user_id = Column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    operation = Column(String(160), primary_key=True)
+    status = Column(String(16), nullable=False)
+    periods = Column(JSON, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)

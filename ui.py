@@ -4,6 +4,8 @@ from PIL import Image
 from io import BytesIO
 import matplotlib.pyplot as plt
 import base64
+import hashlib
+from uuid import uuid4
 import json
 
 SERVER_URL = "http://127.0.0.1:8000/generate_response"
@@ -16,9 +18,16 @@ def get_nutritional_info(image_base64: str):
     proteins, fats, carbohydrates).
     """
     try:
-        payload = {"image_base64": image_base64}
-        headers = {"Content-Type": "application/json"}
-        raw_response = requests.post(SERVER_URL, json=payload, headers=headers)
+        fingerprint = hashlib.sha256(image_base64.encode()).hexdigest()
+        if st.session_state.get("image_hash") != fingerprint:
+            st.session_state["draft"] = str(uuid4())
+            st.session_state["image_hash"] = fingerprint
+        payload = {"image_base64": image_base64, "photo_draft_id": st.session_state["draft"]}
+        headers = {"Authorization": "Bearer " + st.session_state["access"]}
+        raw_response = requests.post(SERVER_URL, json=payload, headers=headers, timeout=120)
+        if raw_response.status_code == 401:
+            st.session_state.clear()
+            st.rerun()
 
         if raw_response.status_code != 200:
             st.error(f"Error: {raw_response.status_code}, {raw_response.text}")
@@ -87,7 +96,32 @@ def plot_nutritional_info(nutritional_info):
 
 st.title("Calorie Tracker")
 
-st.config.set_option("server.maxUploadSize", 3)
+if "access" not in st.session_state:
+    with st.form("login"):
+        email = st.text_input("Email")
+        password = st.text_input("Пароль", type="password")
+        if st.form_submit_button("Войти"):
+            response = requests.post(
+                "http://127.0.0.1:8000/auth/login", json={"email": email, "password": password}, timeout=15
+            )
+            if response.ok:
+                st.session_state["access"] = response.json()["access_token"]
+                st.session_state["refresh"] = response.json()["refresh_token"]
+                st.rerun()
+            st.error("Проверьте данные для входа")
+    st.stop()
+if st.button("Выйти"):
+    try:
+        requests.post(
+            "http://127.0.0.1:8000/auth/logout",
+            json={"refresh_token": st.session_state["refresh"]},
+            timeout=15,
+        ).raise_for_status()
+    except requests.RequestException:
+        st.error("Не удалось завершить сеанс на сервере. Повторите выход.")
+        st.stop()
+    st.session_state.clear()
+    st.rerun()
 uploaded_file = st.file_uploader("Choose an image...", type=["jpg", "jpeg", "png"])
 
 if uploaded_file is not None:

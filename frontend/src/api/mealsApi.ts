@@ -38,7 +38,7 @@ export async function analyzeMealText(
 ): Promise<Record<string, unknown>> {
   const { data } = await authClient.post<Record<string, unknown>>(
     "/users/me/meals/analyze-text",
-    { text, ...context },
+    { text, operation_id: crypto.randomUUID(), ...context },
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
   return data;
@@ -169,7 +169,7 @@ export type PersonalFoodMacros = { calories: number; proteins: number; fats: num
 
 export async function estimatePersonalFood(accessToken: string, name: string) {
   const { data } = await authClient.post<{ macros: PersonalFoodMacros; estimate_token: string }>(
-    "/users/me/ingredients/estimate", { name }, { headers: { Authorization: `Bearer ${accessToken}` } },
+    "/users/me/ingredients/estimate", { name }, { headers: { "Idempotency-Key": crypto.randomUUID(), Authorization: `Bearer ${accessToken}` } },
   );
   return data;
 }

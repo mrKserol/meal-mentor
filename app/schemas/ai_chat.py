@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -27,6 +28,7 @@ class AiChatThreadResponse(BaseModel):
 
 
 class AiChatSendRequest(BaseModel):
+    operation_id: UUID | None = None
     message: str = Field(min_length=1, max_length=2000)
 
 

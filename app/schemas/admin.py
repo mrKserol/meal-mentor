@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -48,7 +49,7 @@ class AdminPlanResponse(BaseModel):
     code: str
     name: str
     description: str | None = None
-    price_amount: int
+    price_amount: int | None
     currency: str
     period_days: int
     is_active: bool
@@ -62,7 +63,7 @@ class AdminPlanCreateRequest(BaseModel):
     code: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=255)
     description: str | None = None
-    price_amount: int = Field(default=0, ge=0)
+    price_amount: int | None = Field(default=None, ge=0)
     currency: str = Field(default="RUB", min_length=1, max_length=8)
     period_days: int = Field(default=30, gt=0)
     is_active: bool = True
@@ -110,6 +111,7 @@ class AdminSubscriptionResponse(BaseModel):
 
 
 class AdminGrantSubscriptionRequest(BaseModel):
+    operation_id: UUID = Field(default_factory=uuid4)
     plan_id: int
     days: int | None = Field(default=None, gt=0)
 

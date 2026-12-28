@@ -25,6 +25,7 @@ import {
 import { authClient } from "../api/authApi";
 import { AdditivesProfileBlock } from "../components/additives/AdditivesProfileBlock";
 import { AppShell } from "../components/layout/AppShell";
+import { optionStatus } from "../utils/addons";
 import { MyCurators } from "../components/MyCurators";
 import { useAuth } from "../hooks/useAuth";
 import type { ProfileUpdatePayload, User } from "../types/auth";
@@ -205,6 +206,10 @@ export function ProfileOnboardingPage() {
             Управляйте данными о здоровье и диетическими предпочтениями.
           </p>
         </header>
+        <section className="mb-5 rounded-2xl border bg-white p-5">
+          <h2 className="font-bold">Тариф и опции · {user.subscription_status}</h2>
+          {user.options?.map(item=><p className="mt-2 text-sm" key={item.code}>{item.display_name} · {optionStatus(item)}</p>)}
+        </section>
         <MyCurators key={user.id} />
 
         {error ? (

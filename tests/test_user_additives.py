@@ -55,6 +55,19 @@ def _user(db_session, *, email: str = "u@test.com") -> tuple[User, str]:
     db_session.add(user)
     db_session.commit()
     db_session.refresh(user)
+    from app.db.models import UserFeatureOverride
+
+    for key in ("additives_enabled", "monthly_label_analysis_limit", "daily_ai_requests_limit"):
+        db_session.add(
+            UserFeatureOverride(
+                user_id=user.id,
+                feature_key=key,
+                value_type="boolean" if key == "additives_enabled" else "limit",
+                value_bool=True,
+                value_int=5,
+            )
+        )
+    db_session.commit()
     token, _ = create_access_token(user.id)
     return user, token
 

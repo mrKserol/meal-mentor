@@ -3,11 +3,13 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from typing import Annotated
+from fastapi import Header, APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel
 from starlette.responses import Response
 from sqlalchemy.orm import Session
 
+from app.services.ai_quota import metered
 from app.auth.dependencies import get_current_user
 from app.auth.security import hash_password
 from app.auth.service import flush_password_credentials
@@ -105,6 +107,7 @@ class WebAnalyzeImageBody(BaseModel):
 
 
 class WebAnalyzeTextBody(BaseModel):
+    operation_id: UUID | None = None
     text: str
     previous_ingredients: dict[str, Any] | None = None
     previous_prediction: str | None = None
@@ -136,7 +139,6 @@ def analyze_my_meal_image(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid base64: {e}") from e
 
     def perform():
-        check_photo_recognition_limits(db, current_user)
         correction = (body.correction or "").strip()
         if correction:
             result = analyze_meal_from_image_and_text(
@@ -154,12 +156,20 @@ def analyze_my_meal_image(
             )
         payload = result.to_api_dict()
         if payload.get("status") == "success":
-            record_photo_recognition_usage(db, current_user, commit=False)
             payload.setdefault("prediction_language", current_user.language or "ru")
         return payload
 
     key = photo_analysis_key("image", body, body.photo_draft_id)
-    return run_photo_draft_operation(db, current_user.id, body.photo_draft_id, key, perform)
+    return metered(
+        db,
+        current_user,
+        "photo",
+        check_photo_recognition_limits,
+        record_photo_recognition_usage,
+        perform,
+        operation_id=body.photo_draft_id,
+        cache_key=key,
+    )
 
 
 @router.post("/me/meals/analyze-text")
@@ -171,20 +181,31 @@ def analyze_my_meal_text(
     if not body.text or not body.text.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="text is required")
 
-    check_text_ai_limits(db, current_user)
-    result = analyze_meal_from_text(
-        body.text.strip(),
-        user_language=current_user.language or "ru",
-        previous_ingredients=body.previous_ingredients,
-        previous_prediction=body.previous_prediction,
-        correction=body.correction,
-        correction_history=body.correction_history,
+    def perform():
+        result = analyze_meal_from_text(
+            body.text.strip(),
+            user_language=current_user.language or "ru",
+            previous_ingredients=body.previous_ingredients,
+            previous_prediction=body.previous_prediction,
+            correction=body.correction,
+            correction_history=body.correction_history,
+        )
+        payload = result.to_api_dict()
+        if payload.get("status") == "success":
+            payload.setdefault("prediction_language", current_user.language or "ru")
+        return payload
+
+    key = photo_analysis_key("text", body, body.operation_id)
+    return metered(
+        db,
+        current_user,
+        "text",
+        check_text_ai_limits,
+        record_text_ai_usage,
+        perform,
+        operation_id=body.operation_id,
+        cache_key=key,
     )
-    payload = result.to_api_dict()
-    if payload.get("status") == "success":
-        record_text_ai_usage(db, current_user)
-        payload.setdefault("prediction_language", current_user.language or "ru")
-    return payload
 
 
 @router.post("/me/meals/analyze-image-text")
@@ -203,7 +224,6 @@ def analyze_my_meal_image_text(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid base64: {e}") from e
 
     def perform():
-        check_photo_recognition_limits(db, current_user)
         result = analyze_meal_from_image_and_text(
             body.image_base64,
             body.text.strip(),
@@ -214,12 +234,20 @@ def analyze_my_meal_image_text(
         )
         payload = result.to_api_dict()
         if payload.get("status") == "success":
-            record_photo_recognition_usage(db, current_user, commit=False)
             payload.setdefault("prediction_language", current_user.language or "ru")
         return payload
 
     key = photo_analysis_key("image_text", body, body.photo_draft_id)
-    return run_photo_draft_operation(db, current_user.id, body.photo_draft_id, key, perform)
+    return metered(
+        db,
+        current_user,
+        "photo",
+        check_photo_recognition_limits,
+        record_photo_recognition_usage,
+        perform,
+        operation_id=body.photo_draft_id,
+        cache_key=key,
+    )
 
 
 def _require_v4():
@@ -236,15 +264,28 @@ def create_my_personal_food(body: PersonalFoodInput, current_user: User = Depend
 
 
 @router.post("/me/ingredients/estimate")
-def estimate_my_personal_food(body: FoodName, current_user: User = Depends(get_current_user),
-                              db: Session = Depends(get_db)):
+def estimate_my_personal_food(
+    body: FoodName,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    operation_id: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
+):
     _require_v4()
-    check_text_ai_limits(db, current_user)
     try:
-        macros = FoodMacros.model_validate(estimate_personal_macros(body.name)).model_dump()
+        macros = metered(
+            db,
+            current_user,
+            "estimate",
+            check_text_ai_limits,
+            record_text_ai_usage,
+            lambda: FoodMacros.model_validate(estimate_personal_macros(body.name)).model_dump(),
+            success=None,
+            operation_id=operation_id,
+        )
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(503, "Не удалось получить КБЖУ. Можно ввести значения вручную.")
-    record_text_ai_usage(db, current_user)
     return {"macros": macros, "estimate_token": sign_estimate(current_user.id, body.name, macros)}
 
 
@@ -310,6 +351,7 @@ async def analyze_product_label(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     file: UploadFile = File(...),
+    operation_id: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
 ):
     """Анализ фото этикетки: тот же пайплайн, что и /check_ingredients в Telegram (promt3.txt + vision)."""
     content_type = (file.content_type or "").lower()
@@ -324,10 +366,16 @@ async def analyze_product_label(
     if len(body) > _MAX_LABEL_IMAGE_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Файл слишком большой.")
 
-    check_label_analysis_limits(db, current_user)
-    data = analyze_label_from_image_bytes(body)
-    if data.get("status") == "ok":
-        record_label_analysis_usage(db, current_user)
+    data = metered(
+        db,
+        current_user,
+        "label",
+        check_label_analysis_limits,
+        record_label_analysis_usage,
+        lambda: analyze_label_from_image_bytes(body),
+        success="ok",
+        operation_id=operation_id,
+    )
     text = format_label_result_for_telegram(data)
     return LabelAnalysisResponse(text=text)
 

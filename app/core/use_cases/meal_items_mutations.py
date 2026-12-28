@@ -4,7 +4,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.core.use_cases.meal_analysis import analyze_meal_from_text, build_meal_item_specs_from_ingredients
+from app.core.use_cases.meal_analysis import build_meal_item_specs_from_ingredients
 from app.db.repository import (
     append_meal_item_rows,
     delete_meal_item_for_user,
@@ -24,15 +24,14 @@ def add_meal_items_from_text_description(
     db: Session,
     telegram_id: int,
     meal_id: int,
-    description: str,
+    analyzed: dict[str, Any],
 ) -> dict[str, Any]:
     user = get_user_by_telegram_id(db, telegram_id)
     if not user:
         return {"status": "error", "error": "user not found"}
-    analyzed = analyze_meal_from_text(description.strip())
-    if analyzed.status != "success":
-        return {"status": "error", "error": analyzed.error or "analysis failed"}
-    ingredients = analyzed.ingredients or {}
+    if analyzed.get("status") != "success":
+        return {"status": "error", "error": analyzed.get("error") or "analysis failed"}
+    ingredients = analyzed.get("ingredients") or {}
     if not ingredients:
         return {"status": "error", "error": "no ingredients parsed"}
     specs = build_meal_item_specs_from_ingredients(ingredients)

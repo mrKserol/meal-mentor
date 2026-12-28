@@ -3,11 +3,13 @@
 import logging
 from io import BytesIO
 
+from app.auth.telegram_channel import bot_headers
 from telegram import Update
 from telegram.ext import ContextTypes
 
 from app.interfaces.telegram.states import USER_STATES, UIMode
-from app.services.ingredient_checker import analyze_label_from_image_bytes, format_label_result_for_telegram
+from app.core.config import BASE_URL
+import requests
 
 logger = logging.getLogger(__name__)
 
@@ -54,8 +56,14 @@ async def handle_ingredients_label_photo(update: Update, context: ContextTypes.D
         return
 
     try:
-        data = analyze_label_from_image_bytes(image_bytes)
-        text = format_label_result_for_telegram(data)
+        response = requests.post(
+            BASE_URL.rstrip("/") + "/meals/label",
+            headers=bot_headers("/meals/label", uid),
+            files={"file": ("label.jpg", image_bytes, "image/jpeg")},
+            timeout=120,
+        )
+        response.raise_for_status()
+        text = response.json()["text"]
     except Exception as e:
         logger.exception("ingredient checker: %s", e)
         _reset_idle(uid)

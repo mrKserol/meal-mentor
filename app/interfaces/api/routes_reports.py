@@ -4,7 +4,9 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.services.report_service import get_report
 
-router = APIRouter(prefix="/reports", tags=["reports"])
+from app.auth.telegram_channel import telegram_actor
+
+router = APIRouter(dependencies=[Depends(telegram_actor)], prefix="/reports", tags=["reports"])
 
 
 @router.get("/summary")

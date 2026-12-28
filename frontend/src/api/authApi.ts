@@ -182,7 +182,7 @@ export const analyzeProductLabel = async (
   const formData = new FormData();
   formData.append("file", file);
   const response = await authClient.post<LabelAnalysisResult>("/users/me/analyze-label", formData, {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: { "Idempotency-Key": crypto.randomUUID(), Authorization: `Bearer ${accessToken}` },
   });
   return response.data;
 };

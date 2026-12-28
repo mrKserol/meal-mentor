@@ -74,6 +74,8 @@ export interface User {
   telegram_id: number | null;
   role: "user" | "admin";
   curator_enabled: boolean;
+  additives_enabled: boolean;
+  options: import("../utils/addons").Option[];
   curator_code: string | null;
   status: "active" | "blocked";
   subscription_status: string;

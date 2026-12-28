@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 
-from app.services.curator_access import can_curate
+from app.services.feature_access import resolve_access
+from app.services.feature_access import _resolve_plan
 from app.auth.profile import is_profile_completed
 from app.db.models import User
 from app.schemas.auth import NutritionTargetResponse
@@ -8,7 +9,9 @@ from app.services.nutrition_targets import get_active_nutrition_target
 
 
 def serialize_user_me(db: Session, user: User) -> dict:
-    curator = can_curate(db, user.id)
+    plan = _resolve_plan(db, user.id)
+    access = resolve_access(db, user.id)
+    curator = access["features"]["curator_enabled"]
     active = get_active_nutrition_target(db, user_id=user.id)
     nutrition = (
         NutritionTargetResponse.model_validate(active, from_attributes=True) if active is not None else None
@@ -30,9 +33,11 @@ def serialize_user_me(db: Session, user: User) -> dict:
         "telegram_id": user.telegram_id,
         "role": user.role,
         "curator_enabled": curator,
+        "additives_enabled": access["features"]["additives_enabled"],
+        "options": access["options"],
         "curator_code": user.curator_code if curator else None,
         "status": user.status,
-        "subscription_status": user.subscription_status,
+        "subscription_status": plan.name if plan else "Free",
         "created_at": user.created_at,
         "updated_at": user.updated_at,
         "profile_completed": is_profile_completed(user),

@@ -569,8 +569,10 @@ async def _dispatch_menu(q, uid: int, uname: str | None, fname: str | None, data
         plan = data.split(":")[-1]
         out = tg_api.post_json("/subscriptions/order", {"telegram_id": uid, "plan": plan})
         await q.edit_message_text(
-            f"Заявка создана ({plan}). Статус: {out.get('status')}.\n{out.get('message', '')}",
-            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅ Главное меню", callback_data="m:main")]]),
+            out.get("message", "Оплата пока недоступна"),
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("⬅ Главное меню", callback_data="m:main")]]
+            ),
         )
         return
 

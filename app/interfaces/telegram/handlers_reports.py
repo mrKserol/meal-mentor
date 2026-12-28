@@ -3,12 +3,18 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from app.core.config import BASE_URL
+from app.auth.telegram_channel import bot_headers
 
 
 def _call_backend_report(telegram_id: int, days: int) -> dict | None:
     url = f"{BASE_URL.rstrip('/')}/reports/summary"
     try:
-        r = requests.get(url, params={"telegram_id": telegram_id, "days": days}, timeout=10)
+        r = requests.get(
+            url,
+            headers=bot_headers("/reports/summary", telegram_id, method="GET"),
+            params={"telegram_id": telegram_id, "days": days},
+            timeout=10,
+        )
         r.raise_for_status()
         return r.json()
     except Exception:

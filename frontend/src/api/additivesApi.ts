@@ -25,7 +25,7 @@ export async function analyzeAdditiveImageBase64(
 ): Promise<AdditiveAnalyzeResponse> {
   const { data } = await authClient.post<AdditiveAnalyzeResponse>(
     "/users/me/additives/analyze",
-    { image_base64: imageBase64 },
+    { image_base64: imageBase64, operation_id: crypto.randomUUID() },
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return data;

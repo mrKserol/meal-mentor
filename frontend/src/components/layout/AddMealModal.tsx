@@ -755,11 +755,12 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               </button>
               <button
                 type="button"
+                disabled={!user?.additives_enabled}
                 onClick={() => setTakeAdditiveOpen(true)}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
               >
                 <Pill className="h-5 w-5 shrink-0" aria-hidden />
-                Принять добавку
+                {user?.additives_enabled ? "Принять добавку" : "Добавки · требуется опция"}
               </button>
               <WaterButton
                 saving={waterSaving}

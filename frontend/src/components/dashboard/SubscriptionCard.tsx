@@ -40,14 +40,14 @@ export function SubscriptionCard({
         {isFree ? (
           <>
             <p className="mb-6 text-body-md opacity-85">
-              Оформите подписку, чтобы разблокировать расширенные функции ИИ-помощника.
+              Текущие права и опции доступны в профиле. Оплата пока не подключена.
             </p>
             <button
               type="button"
               onClick={handleUpgradeClick}
               className="w-full rounded-lg bg-primary-container py-3 font-bold text-on-primary transition hover:brightness-105"
             >
-              Upgrade Now
+              Узнать больше
             </button>
           </>
         ) : (

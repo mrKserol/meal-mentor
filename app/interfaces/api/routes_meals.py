@@ -1,17 +1,15 @@
 import base64
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from app.auth.telegram_channel import telegram_actor
+from app.routers import users as web
+from fastapi import File, UploadFile, APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.schemas import MealLogRequest
 from app.core.use_cases.catalog_nutrition import public_match, scaled_nutrients
 from app.core.use_cases.meal_analysis import (
-    analyze_and_log_meal_legacy,
-    analyze_meal_from_image_base64,
-    analyze_meal_from_image_and_text,
-    analyze_meal_from_text,
     persist_meal_to_database,
     recalculate_nutrition_from_ingredients,
 )
@@ -29,21 +27,6 @@ from app.core.use_cases.meal_items_mutations import (
 )
 
 router = APIRouter(prefix="/meals", tags=["meals"])
-
-
-class AnalyzeBody(BaseModel):
-    image_base64: str
-
-
-class AnalyzeTextBody(BaseModel):
-    text: str
-
-
-class AnalyzeImageTextBody(BaseModel):
-    image_base64: str
-    text: str
-    previous_ingredients: dict[str, Any] | None = None
-    previous_prediction: str | None = None
 
 
 class RecalculateNutritionBody(BaseModel):
@@ -78,48 +61,31 @@ class AddMealItemBody(BaseModel):
 
 
 @router.post("/analyze")
-def analyze_meal_image(body: AnalyzeBody):
-    """Analyze a food photo (base64). Does not write to DB."""
-    if not body.image_base64:
-        raise HTTPException(status_code=400, detail="image_base64 is required")
-    try:
-        base64.b64decode(body.image_base64)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Invalid base64: {e}") from e
-    return analyze_meal_from_image_base64(body.image_base64).to_api_dict()
+def analyze_meal_image(
+    body: web.WebAnalyzeImageBody, user=Depends(telegram_actor), db: Session = Depends(get_db)
+):
+    return web.analyze_my_meal_image(body, user, db)
 
 
 @router.post("/analyze-text")
-def analyze_meal_text(body: AnalyzeTextBody):
-    """Analyze meal from free-text description. Does not write to DB."""
-    if not body.text or not body.text.strip():
-        raise HTTPException(status_code=400, detail="text is required")
-    return analyze_meal_from_text(body.text.strip()).to_api_dict()
+def analyze_meal_text(
+    body: web.WebAnalyzeTextBody, user=Depends(telegram_actor), db: Session = Depends(get_db)
+):
+    return web.analyze_my_meal_text(body, user, db)
 
 
 @router.post("/analyze-image-text")
-def analyze_meal_image_text(body: AnalyzeImageTextBody):
-    """
-    Analyze meal using original photo + user correction text.
-    Does not write to DB.
-    """
-    if not body.image_base64:
-        raise HTTPException(status_code=400, detail="image_base64 is required")
+def analyze_meal_image_text(
+    body: web.WebAnalyzeImageTextBody, user=Depends(telegram_actor), db: Session = Depends(get_db)
+):
+    return web.analyze_my_meal_image_text(body, user, db)
 
-    if not body.text or not body.text.strip():
-        raise HTTPException(status_code=400, detail="text is required")
 
-    try:
-        base64.b64decode(body.image_base64)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Invalid base64: {e}") from e
-
-    return analyze_meal_from_image_and_text(
-        body.image_base64,
-        body.text.strip(),
-        previous_ingredients=body.previous_ingredients,
-        previous_prediction=body.previous_prediction,
-    ).to_api_dict()
+@router.post("/label")
+async def telegram_label(
+    user=Depends(telegram_actor), db: Session = Depends(get_db), file: UploadFile = File(...)
+):
+    return await web.analyze_product_label(user, db, file)
 
 
 @router.post("/recalculate")
@@ -143,7 +109,7 @@ def recalculate_meal_nutrition(body: RecalculateNutritionBody):
     return recalculate_nutrition_from_ingredients(body.ingredients).to_api_dict()
 
 
-@router.post("/save")
+@router.post("/save", dependencies=[Depends(telegram_actor)])
 def save_meal(body: SaveMealBody, db: Session = Depends(get_db)):
     """Save a confirmed meal to the database (after user tapped Yes)."""
     if not body.ingredients:
@@ -170,7 +136,7 @@ def save_meal(body: SaveMealBody, db: Session = Depends(get_db)):
 
 
 @router.post("/log")
-def log_meal_from_photo(body: LogMealBody, db: Session = Depends(get_db)):
+def log_meal_from_photo(body: LogMealBody, user=Depends(telegram_actor), db: Session = Depends(get_db)):
     """Legacy: analyze + save in one request."""
     if not body.image_base64:
         raise HTTPException(status_code=400, detail="image_base64 is required")
@@ -178,14 +144,15 @@ def log_meal_from_photo(body: LogMealBody, db: Session = Depends(get_db)):
         base64.b64decode(body.image_base64)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid base64: {e}") from e
-    return analyze_and_log_meal_legacy(
-        db,
-        telegram_id=body.telegram_id,
-        username=body.username,
-        image_base64=body.image_base64,
-        telegram_file_id=body.telegram_file_id,
-        first_name=body.first_name,
-    )
+    result = web.analyze_my_meal_image(web.WebAnalyzeImageBody(image_base64=body.image_base64), user, db)
+    if result.get("status") == "success":
+        save_meal(
+            SaveMealBody(
+                **body.model_dump(), ingredients=result["ingredients"], prediction=result.get("prediction")
+            ),
+            db,
+        )
+    return result
 
 
 def _absolute_url(request: Request, path: str | None) -> str | None:
@@ -235,7 +202,7 @@ def _item_to_json(item):
     }
 
 
-@router.get("/list")
+@router.get("/list", dependencies=[Depends(telegram_actor)])
 def meals_list(
     request: Request,
     telegram_id: int = Query(...),
@@ -250,7 +217,7 @@ def meals_list(
     return {"items": [_meal_to_json(m, request) for m in meals], "limit": limit, "offset": offset}
 
 
-@router.get("/{meal_id}")
+@router.get("/{meal_id}", dependencies=[Depends(telegram_actor)])
 def meal_detail(
     request: Request,
     meal_id: int,
@@ -266,7 +233,7 @@ def meal_detail(
     return _meal_to_json(meal, request)
 
 
-@router.delete("/{meal_id}")
+@router.delete("/{meal_id}", dependencies=[Depends(telegram_actor)])
 def meal_delete(
     meal_id: int,
     telegram_id: int = Query(...),
@@ -281,7 +248,7 @@ def meal_delete(
     return {"status": "ok"}
 
 
-@router.patch("/{meal_id}/items/{item_id}")
+@router.patch("/{meal_id}/items/{item_id}", dependencies=[Depends(telegram_actor)])
 def meal_item_patch_weight(
     meal_id: int,
     item_id: int,
@@ -297,7 +264,7 @@ def meal_item_patch_weight(
     return out
 
 
-@router.delete("/{meal_id}/items/{item_id}")
+@router.delete("/{meal_id}/items/{item_id}", dependencies=[Depends(telegram_actor)])
 def meal_item_delete_row(
     meal_id: int,
     item_id: int,
@@ -314,11 +281,15 @@ def meal_item_delete_row(
 def meal_item_add_from_text(
     meal_id: int,
     body: AddMealItemBody,
+    user=Depends(telegram_actor),
     db: Session = Depends(get_db),
 ):
     if not body.description.strip():
         raise HTTPException(400, "description required")
-    out = add_meal_items_from_text_description(db, body.telegram_id, meal_id, body.description)
+    if not get_meal_by_id_for_user(db, meal_id, user.id):
+        raise HTTPException(404)
+    result = web.analyze_my_meal_text(web.WebAnalyzeTextBody(text=body.description), user, db)
+    out = add_meal_items_from_text_description(db, body.telegram_id, meal_id, result)
     if out.get("status") != "ok":
         raise HTTPException(400, out.get("error", "failed"))
     return out

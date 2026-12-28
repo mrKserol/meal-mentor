@@ -30,7 +30,7 @@ def db_session():
 def client(db_session, monkeypatch):
     monkeypatch.setattr("app.main.init_db", lambda: None)
     monkeypatch.setattr(
-        "app.routers.ai_chat.generate_ai_chat_welcome",
+        "app.services.ai_chat_llm.generate_ai_chat_welcome",
         lambda context: ("Привет! Я Meal-Mentor.", {"model": "test-model"}),
     )
 

@@ -1,6 +1,7 @@
 import logging
 
 import requests
+from app.auth.telegram_channel import bot_headers
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -53,7 +54,7 @@ async def save_confirmed_meal(
         "meal_photo_thumb": meal_data.get("meal_photo_thumb"),
     }
     try:
-        r = requests.post(url, json=payload, timeout=60)
+        r = requests.post(url, headers=bot_headers("/meals/save", user.id), json=payload, timeout=60)
         r.raise_for_status()
     except requests.exceptions.RequestException as e:
         logger.exception("save meal failed: %s", e)

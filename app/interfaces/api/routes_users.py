@@ -15,7 +15,9 @@ from app.db.repository import (
 )
 from app.core.use_cases.profile_completeness import is_profile_complete, missing_profile_fields
 
-router = APIRouter(prefix="/users", tags=["users"])
+from app.auth.telegram_channel import telegram_actor
+
+router = APIRouter(dependencies=[Depends(telegram_actor)], prefix="/users", tags=["users"])
 
 
 class UserCreate(BaseModel):

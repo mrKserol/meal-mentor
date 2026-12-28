@@ -506,6 +506,7 @@ def get_active_subscription(db: Session, user_id: int) -> Optional[Subscription]
             Subscription.status == "active",
             Subscription.ends_at.isnot(None),
             Subscription.ends_at > now,
+            (Subscription.started_at.is_(None) | (Subscription.started_at <= now)),
         )
         .order_by(Subscription.ends_at.desc())
         .first()

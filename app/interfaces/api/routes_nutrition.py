@@ -8,7 +8,9 @@ from app.db.session import get_db
 from app.db.repository import get_user_by_telegram_id
 from app.infrastructure.charts.matplotlib_charts import macros_bar_chart_png
 
-router = APIRouter(prefix="/nutrition", tags=["nutrition"])
+from app.auth.telegram_channel import telegram_actor
+
+router = APIRouter(dependencies=[Depends(telegram_actor)], prefix="/nutrition", tags=["nutrition"])
 
 
 @router.get("/recommended")

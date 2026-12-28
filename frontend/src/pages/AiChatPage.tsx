@@ -1,3 +1,4 @@
+import { authClient } from "../api/authApi";
 import axios from "axios";
 import { Send } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -243,6 +244,14 @@ export function AiChatPage() {
     <AppShell activeNav="ai-chat" avatarFallback={avatarFallback} onLogout={handleLogout} showMobileFab={false}>
       <div className="mx-auto flex h-[calc(100dvh-3.5rem)] min-h-0 max-w-6xl flex-col gap-4 overflow-hidden overscroll-none p-4 pb-32 lg:p-8 lg:pb-8">
         <header className="shrink-0">
+          {messages.length > 0 && <button className="float-right text-sm text-red-700" disabled={isSending}
+            onClick={async () => {
+              if (!window.confirm("Удалить всю историю чата?")) return;
+              try {
+                await authClient.delete("/api/ai-chat/messages", {headers: {Authorization: `Bearer ${getAccessToken()}`}});
+                setMessages([]); setHasMoreMessages(false); setOldestMessageId(null);
+              } catch { setError("Не удалось удалить историю"); }
+            }}>Удалить историю</button>}
           <h1 className="text-2xl font-bold text-slate-950">Чат с ИИ</h1>
           <p className="mt-1 text-sm text-slate-500">Анализ дневника питания</p>
         </header>
@@ -279,7 +288,7 @@ export function AiChatPage() {
               </button>
             </div>
           </div>
-        ) : accessMessage && limits?.enabled === false ? (
+        ) : accessMessage && !messages.length ? (
           <div className="flex flex-1 items-center justify-center">
             <div className="max-w-xl rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
               <h2 className="text-xl font-bold text-slate-950">ИИ-чат недоступен</h2>

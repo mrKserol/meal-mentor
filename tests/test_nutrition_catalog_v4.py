@@ -90,7 +90,26 @@ def api(catalog, monkeypatch, tmp_path):
             yield db
 
     monkeypatch.setitem(app.dependency_overrides, get_db, db_dependency)
-    token, _ = create_access_token(1)
+    from app.auth.service import _issue_token_pair
+    from app.db.models import UserFeatureOverride
+
+    with Session(engine) as db:
+        for key in (
+            "daily_photo_recognition_limit",
+            "monthly_photo_recognition_limit",
+            "daily_ai_requests_limit",
+            "food_photo_recognition_enabled",
+        ):
+            db.add(
+                UserFeatureOverride(
+                    user_id=1,
+                    feature_key=key,
+                    value_type="boolean" if key.endswith("enabled") else "limit",
+                    value_bool=True,
+                    value_int=5,
+                )
+            )
+        token = _issue_token_pair(db, db.get(User, 1)).access_token
     with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
         yield client, engine
     engine.dispose()

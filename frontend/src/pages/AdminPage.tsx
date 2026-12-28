@@ -1,10 +1,12 @@
-import { Shield, SlidersHorizontal, UsersRound } from "lucide-react";
+import { Catalog, UserOptions } from "../components/admin/AddonPanel";
+import { confirmCancellation } from "../utils/addons";
+import { Package, Shield, SlidersHorizontal, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
 import {
-  cancelSubscription,
+  cancelSubscription, changeBase,
   createAdminPlan,
   deleteAdminPlan,
   deleteAdminUser,
@@ -37,7 +39,7 @@ import { SwipeableUserRow } from "../components/admin/SwipeableUserRow";
 import { AppShell } from "../components/layout/AppShell";
 import { useAuth } from "../hooks/useAuth";
 
-type TabKey = "users" | "plans" | "subscriptions";
+type TabKey = "users" | "plans" | "addons" | "subscriptions";
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "—";
@@ -88,7 +90,7 @@ export function AdminPage() {
     code: "",
     name: "",
     description: "",
-    price_amount: 0,
+    price_amount: null as number | null,
     currency: "RUB",
     period_days: 30,
     is_active: true,
@@ -217,7 +219,7 @@ export function AdminPage() {
       code: "",
       name: "",
       description: "",
-      price_amount: 0,
+      price_amount: null as number | null,
       currency: "RUB",
       period_days: 30,
       is_active: true,
@@ -277,10 +279,11 @@ export function AdminPage() {
                 Пользователи, тарифы, подписки и ручные права в одном месте.
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-green-50 p-1 text-sm font-semibold text-slate-700 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-green-50 p-1 text-sm font-semibold text-slate-700 sm:grid-cols-4">
               {([
                 ["users", "Пользователи", UsersRound],
                 ["plans", "Тарифы", SlidersHorizontal],
+                ["addons", "Опции", Package],
                 ["subscriptions", "Подписки", Shield],
               ] as const).map(([key, label, Icon]) => (
                 <button
@@ -428,14 +431,14 @@ export function AdminPage() {
                   </div>
 
                   <div className="space-y-2 rounded-2xl bg-green-50 p-3">
-                    <p className="font-semibold text-slate-900">Выдать подписку</p>
+                    <p className="font-semibold text-slate-900">Основной тариф</p>
                     <select
                       value={grantPlanId}
                       onChange={(event) => setGrantPlanId(event.target.value ? Number(event.target.value) : "")}
                       className="w-full rounded-xl border border-green-100 px-3 py-2 text-sm"
                     >
                       <option value="">Выберите тариф</option>
-                      {plans.map((plan) => (
+                      {plans.filter(p=>p.is_active && p.code!=="free").map((plan) => (
                         <option key={plan.id} value={plan.id}>
                           {plan.name} ({plan.code})
                         </option>
@@ -448,24 +451,36 @@ export function AdminPage() {
                       placeholder="Дней, пусто = период тарифа"
                       className="w-full rounded-xl border border-green-100 px-3 py-2 text-sm"
                     />
-                    <button
-                      type="button"
-                      disabled={!grantPlanId || saving}
-                      onClick={() =>
-                        void runAction(async () => {
-                          if (!token || !grantPlanId) return;
-                          await grantSubscription(token, selectedUser.id, {
-                            plan_id: Number(grantPlanId),
-                            days: grantDays ? Number(grantDays) : undefined,
-                          });
+                    {selectedUser.active_subscription && <button type="button" className="w-full rounded-xl border bg-white py-2"
+                      disabled={saving || !Number.isInteger(Number(grantDays)) || Number(grantDays)<=0}
+                      onClick={()=>{
+                        const sub=selectedUser.active_subscription!;
+                        if (!token || !window.confirm(`Продлить «${sub.plan_name || sub.plan}» для ${userLabel(selectedUser)} на ${grantDays} дн. от конца действующего срока?`)) return;
+                        void runAction(async()=>{
+                          await changeBase(token,sub.id,"extend",{days:Number(grantDays)});
                           await refreshUserDetail(selectedUser.id);
-                        })
-                      }
-                      className="w-full rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
-                    >
-                      Выдать подписку
+                        });
+                      }}>Продлить</button>}
+                    <button type="button" disabled={!grantPlanId || saving || grantPlanId===selectedUser.active_subscription?.plan_id}
+                      onClick={()=>{
+                        const sub=selectedUser.active_subscription;
+                        const next=plans.find(p=>p.id===grantPlanId);
+                        if (!token || !next) return;
+                        const days=Number(grantDays || next.period_days);
+                        if(sub && !window.confirm(`Сменить тариф для ${userLabel(selectedUser)} с «${sub.plan_name || sub.plan}» на «${next.name}» на ${days} дн.? Прежний период завершится сейчас. Срок отдельных опций сохранится.`)) return;
+                        void runAction(async()=>{
+                          const body={plan_id:next.id,days};
+                          if(sub) await changeBase(token,sub.id,"change",body);
+                          else await grantSubscription(token,selectedUser.id,body);
+                          await refreshUserDetail(selectedUser.id);
+                        });
+                      }}
+                      className="w-full rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                      {selectedUser.active_subscription ? "Сменить тариф" : "Выдать подписку"}
                     </button>
                   </div>
+                  {token && <UserOptions key={selectedUser.id+JSON.stringify(selectedUser.active_subscription)+JSON.stringify(selectedUser.feature_overrides)}
+                    token={token} uid={selectedUser.id} changed={async()=>{await refreshUserDetail(selectedUser.id);await loadAdminData();}}/>}
 
                   <div className="space-y-2 rounded-2xl bg-slate-50 p-3">
                     <p className="font-semibold text-slate-900">Ручной override</p>
@@ -500,6 +515,7 @@ export function AdminPage() {
           </section>
         ) : null}
 
+        {tab === "addons" && token && <Catalog token={token} plans={plans} changed={loadAdminData}/>}
         {tab === "plans" ? (
           <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -529,7 +545,7 @@ export function AdminPage() {
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
                     <span>
-                      {plan.price_amount} {plan.currency}
+                      {plan.price_amount==null ? "Цена не задана" : plan.price_amount+" "+plan.currency}
                     </span>
                     <span>{plan.period_days} дн.</span>
                     <span>{plan.features.length} фич</span>
@@ -554,7 +570,7 @@ export function AdminPage() {
                 <input value={planForm.name} onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })} placeholder="Название" className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
                 <textarea value={planForm.description} onChange={(e) => setPlanForm({ ...planForm, description: e.target.value })} placeholder="Описание" className="min-h-20 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
                 <div className="grid grid-cols-2 gap-2">
-                  <input value={planForm.price_amount} onChange={(e) => setPlanForm({ ...planForm, price_amount: Number(e.target.value) })} type="number" className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                  <input value={planForm.price_amount ?? ""} onChange={(e) => setPlanForm({ ...planForm, price_amount: e.target.value === "" ? null : Number(e.target.value) })} type="number" className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
                   <input value={planForm.currency} onChange={(e) => setPlanForm({ ...planForm, currency: e.target.value })} className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
                   <input value={planForm.period_days} onChange={(e) => setPlanForm({ ...planForm, period_days: Number(e.target.value) })} type="number" className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
                   <input value={planForm.sort_order} onChange={(e) => setPlanForm({ ...planForm, sort_order: Number(e.target.value) })} type="number" className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
@@ -670,16 +686,17 @@ export function AdminPage() {
                       <td className="px-3 py-3">
                         <button
                           type="button"
-                          disabled={sub.status === "cancelled" || saving}
+                          disabled={sub.status !== "active" || saving}
                           onClick={() =>
-                            void runAction(async () => {
+                            void confirmCancellation(sub, text=>window.confirm(text), ()=>runAction(async () => {
                               if (!token) return;
                               await cancelSubscription(token, sub.id);
-                            })
+                              if (selectedUser?.id===sub.user_id) await refreshUserDetail(sub.user_id);
+                            }))
                           }
                           className="rounded-full border border-red-200 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40"
                         >
-                          Cancel
+                          Отменить подписку
                         </button>
                       </td>
                     </tr>

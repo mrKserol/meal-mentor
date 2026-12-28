@@ -28,7 +28,10 @@ def db_session():
 @pytest.fixture()
 def client(db_session, monkeypatch):
     monkeypatch.setattr("app.main.init_db", lambda: None)
-    monkeypatch.setattr("app.routers.ai_chat.generate_ai_chat_welcome", lambda context: ("Привет! Я Meal-Mentor.", {"model": "test-model"}))
+    monkeypatch.setattr(
+        "app.services.ai_chat_llm.generate_ai_chat_welcome",
+        lambda context: ("Привет! Я Meal-Mentor.", {"model": "test-model"}),
+    )
     monkeypatch.setattr(
         "app.routers.ai_chat.generate_ai_chat_reply",
         lambda **kwargs: ("Мягкий ответ Meal-Mentor.", {"model": "test-model", "total_tokens": 12}),
@@ -130,7 +133,7 @@ def test_ai_chat_consent_accept_and_bootstrap(client, db_session):
 
 def test_bootstrap_uses_fallback_welcome_when_openai_unavailable(client, db_session, monkeypatch):
     monkeypatch.setattr(
-        "app.routers.ai_chat.generate_ai_chat_welcome",
+        "app.services.ai_chat_llm.generate_ai_chat_welcome",
         lambda context: (_ for _ in ()).throw(RuntimeError("OpenAI unavailable")),
     )
     user, token = _user(db_session, email="welcome-fallback@test.com")

@@ -27,6 +27,13 @@ from app.schemas.additives import (
     NutrientFieldResponse,
     WaterIntakeCreateRequest,
 )
+from app.services.ai_quota import metered
+from app.services.usage_limits import (
+    check_feature_enabled_or_raise,
+    check_daily_ai_request_limit,
+    check_limit_only_or_raise,
+    record_label_analysis_usage,
+)
 from app.services.additive_ai import analyze_additive_label_from_image_base64
 from app.services.additives import (
     create_user_additive,
@@ -127,12 +134,24 @@ def get_additive_nutrient_fields(
 @router.post("/additives/analyze", response_model=AdditiveAnalyzeResponse)
 def analyze_additive_label(
     body: AdditiveAnalyzeRequest,
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    # TODO: optional AI feature usage limits
-    _ = current_user
+    def check(db, user):
+        check_feature_enabled_or_raise(db, user.id, "additives_enabled")
+        check_limit_only_or_raise(db, user.id, "monthly_label_analysis_limit", "monthly", user.timezone)
+        check_daily_ai_request_limit(db, user)
+
     _decode_image_base64(body.image_base64)
-    result = analyze_additive_label_from_image_base64(body.image_base64)
+    result = metered(
+        db,
+        current_user,
+        "additive",
+        check,
+        record_label_analysis_usage,
+        lambda: analyze_additive_label_from_image_base64(body.image_base64),
+        operation_id=body.operation_id,
+    )
     return AdditiveAnalyzeResponse(**result)
 
 
@@ -142,6 +161,7 @@ def create_additive(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    check_feature_enabled_or_raise(db, current_user.id, "additives_enabled")
     name = (body.additive_name or "").strip()
     if not name or len(name) > 255:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="additive_name is required (max 255)")
@@ -194,6 +214,7 @@ def patch_additive(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    check_feature_enabled_or_raise(db, current_user.id, "additives_enabled")
     payload: dict = {}
     if body.additive_name is not None:
         name = body.additive_name.strip()
@@ -234,6 +255,7 @@ def create_additive_intake(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    check_feature_enabled_or_raise(db, current_user.id, "additives_enabled")
     if body.servings_count <= 0 or body.servings_count > _MAX_SERVINGS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

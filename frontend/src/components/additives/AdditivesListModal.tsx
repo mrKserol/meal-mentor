@@ -9,12 +9,13 @@ import { EditAdditiveModal } from "./EditAdditiveModal";
 
 type Props = {
   open: boolean;
+  editable?: boolean;
   accessToken: string;
   onClose: () => void;
   onChanged: () => void;
 };
 
-export function AdditivesListModal({ open, accessToken, onClose, onChanged }: Props) {
+export function AdditivesListModal({ editable, open, accessToken, onClose, onChanged }: Props) {
   const [items, setItems] = useState<AdditiveItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +89,7 @@ export function AdditivesListModal({ open, accessToken, onClose, onChanged }: Pr
                 key={item.id}
                 disabled={deletingId === item.id}
                 onDelete={() => void handleDelete(item.id)}
-                onOpen={() => setEditing(item)}
+                onOpen={editable ? () => setEditing(item) : undefined}
               >
                 <div className="flex items-center gap-3 px-4 py-3">
                   {item.photo_thumb_url ? (

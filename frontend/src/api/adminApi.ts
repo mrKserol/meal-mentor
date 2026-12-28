@@ -20,7 +20,7 @@ export interface AdminPlan {
   code: string;
   name: string;
   description: string | null;
-  price_amount: number;
+  price_amount: number | null;
   currency: string;
   period_days: number;
   is_active: boolean;
@@ -172,14 +172,18 @@ export const deletePlanFeature = async (token: string, planId: number, featureId
 };
 
 export const grantSubscription = async (token: string, userId: number, payload: AdminGrantSubscriptionPayload) => {
-  const response = await authClient.post<AdminSubscription>(`/admin/users/${userId}/grant-subscription`, payload, {
+  const response = await authClient.post<AdminSubscription>(`/admin/users/${userId}/grant-subscription`, {...payload,operation_id:crypto.randomUUID()}, {
     headers: authHeaders(token),
   });
   return response.data;
 };
 
+export const changeBase = async (token:string,id:number,action:"extend"|"change",body:object) => {
+  await authClient.post(`/admin/subscriptions/${id}/${action}`,{...body,confirmed:true,operation_id:crypto.randomUUID()},{headers:authHeaders(token)});
+};
+
 export const cancelSubscription = async (token: string, subscriptionId: number) => {
-  const response = await authClient.post<AdminSubscription>(`/admin/subscriptions/${subscriptionId}/cancel`, null, {
+  const response = await authClient.post<AdminSubscription>(`/admin/subscriptions/${subscriptionId}/cancel`, {confirmed:true,operation_id:crypto.randomUUID()}, {
     headers: authHeaders(token),
   });
   return response.data;

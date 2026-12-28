@@ -69,7 +69,7 @@ export async function getAiChatMessagesPage(
 export async function sendAiChatMessage(accessToken: string, message: string): Promise<AiChatSendResponse> {
   const { data } = await authClient.post<AiChatSendResponse>(
     "/api/ai-chat/message",
-    { message },
+    { message, operation_id: crypto.randomUUID() },
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
   return data;

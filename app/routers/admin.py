@@ -1,4 +1,8 @@
-from datetime import datetime, timedelta
+from datetime import datetime
+from pydantic import BaseModel, Field
+from app.services import access_changes as changes
+from app.services.entitlements import build_user_entitlements
+from app.db.models import Addon, AddonGrant, AccessEvent
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import String, cast, or_
@@ -69,7 +73,11 @@ def _serialize_subscription(sub: Subscription) -> AdminSubscriptionResponse:
         plan=sub.plan,
         plan_id=sub.plan_id,
         plan_name=plan_ref.name if plan_ref else None,
-        status=sub.status,
+        status=(
+            "expired"
+            if sub.status == "active" and sub.ends_at and sub.ends_at <= datetime.utcnow()
+            else sub.status
+        ),
         provider=sub.provider,
         payment_status=sub.payment_status,
         started_at=sub.started_at,
@@ -102,7 +110,9 @@ def _serialize_user_list_item(db: Session, user: User) -> AdminUserListItem:
         role=user.role,
         curator_enabled=can_curate(db, user.id),
         status=user.status,
-        subscription_status=user.subscription_status,
+        subscription_status=(
+            (active_sub.plan_ref.name if active_sub.plan_ref else active_sub.plan) if active_sub else "Free"
+        ),
         created_at=user.created_at,
         updated_at=user.updated_at,
         active_subscription_ends_at=active_sub.ends_at if active_sub else None,
@@ -110,6 +120,10 @@ def _serialize_user_list_item(db: Session, user: User) -> AdminUserListItem:
 
 
 def _apply_feature_payload(row: PlanFeature | UserFeatureOverride, payload: AdminPlanFeatureUpsertRequest | AdminUserFeatureOverrideUpsertRequest) -> None:
+    if isinstance(row, PlanFeature) and KEY in (row.feature_key, payload.feature_key):
+        raise HTTPException(422, "Режим куратора выдаётся отдельно")
+    if payload.feature_key in ("additives_enabled", "ai_chat_enabled") and payload.value_type != "boolean":
+        raise HTTPException(422, "Укажите логическое значение")
     row.feature_key = payload.feature_key
     row.value_type = payload.value_type
     row.value_bool = payload.value_bool if payload.value_type == "boolean" else None
@@ -303,7 +317,14 @@ def update_plan(plan_id: int, payload: AdminPlanUpdateRequest, admin: User = Dep
     _ = admin
     plan = _get_plan_or_404(db, plan_id)
     data = payload.model_dump(exclude_unset=True)
-    if "code" in data and data["code"] != plan.code and db.query(Plan).filter(Plan.code == data["code"]).first():
+    if (
+        "code" in data
+        and data["code"] != plan.code
+        and (
+            plan.code in ("free", "standard", "premium")
+            or db.query(Plan).filter(Plan.code == data["code"]).first()
+        )
+    ):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Plan code already exists")
     for field, value in data.items():
         setattr(plan, field, value)
@@ -316,6 +337,8 @@ def update_plan(plan_id: int, payload: AdminPlanUpdateRequest, admin: User = Dep
 def delete_plan(plan_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     _ = admin
     plan = _get_plan_or_404(db, plan_id)
+    if plan.code in ("free", "standard", "premium"):
+        raise HTTPException(409, "Нельзя удалить системный тариф")
     has_subscriptions = db.query(Subscription.id).filter(Subscription.plan_id == plan.id).first() is not None
     if has_subscriptions:
         plan.is_active = False
@@ -395,51 +418,129 @@ def list_subscriptions(
     if user_id is not None:
         query = query.filter(Subscription.user_id == user_id)
     if status_q:
-        query = query.filter(Subscription.status == status_q)
+        now = datetime.utcnow()
+        if status_q == "active":
+            query = query.filter(Subscription.status == "active", Subscription.ends_at > now)
+        elif status_q == "expired":
+            query = query.filter(
+                or_(
+                    Subscription.status == "expired",
+                    (Subscription.status == "active") & (Subscription.ends_at <= now),
+                )
+            )
+        else:
+            query = query.filter(Subscription.status == status_q)
     return [_serialize_subscription(sub) for sub in query.offset(offset).limit(limit).all()]
 
 
 @router.post("/users/{user_id}/grant-subscription", response_model=AdminSubscriptionResponse)
-def grant_subscription(user_id: int, payload: AdminGrantSubscriptionRequest, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def grant_subscription(
+    user_id: int,
+    payload: AdminGrantSubscriptionRequest,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    return _serialize_subscription(changes.subscription(db, admin, user_id, "grant", payload))
+
+
+@router.post("/subscriptions/{sub_id}/extend", response_model=AdminSubscriptionResponse)
+def extend_subscription(
+    sub_id: int, payload: changes.Extend, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+):
+    return _serialize_subscription(changes.subscription(db, admin, None, "extend", payload, sub_id))
+
+
+@router.post("/subscriptions/{sub_id}/change", response_model=AdminSubscriptionResponse)
+def change_subscription(
+    sub_id: int, payload: changes.Change, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+):
+    return _serialize_subscription(changes.subscription(db, admin, None, "change", payload, sub_id))
+
+
+@router.post("/subscriptions/{sub_id}/cancel", response_model=AdminSubscriptionResponse)
+def cancel_subscription(
+    sub_id: int, payload: changes.Confirm, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+):
+    return _serialize_subscription(changes.subscription(db, admin, None, "cancel", payload, sub_id))
+
+
+class CatalogPatch(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=100)
+    price_kopecks: int | None = Field(default=None, ge=0)
+    period_days: int | None = Field(default=None, gt=0)
+    is_active: bool | None = None
+    chat_limit: int | None = Field(default=None, ge=-1)
+
+
+@router.get("/addons")
+def catalog(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    return db.query(Addon).order_by(Addon.code).all()
+
+
+@router.patch("/addons/{code}")
+def edit_catalog(
+    code: str, payload: CatalogPatch, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+):
+    row = db.get(Addon, code)
+    if not row:
+        raise HTTPException(404)
+    for k, v in payload.model_dump(exclude_unset=True).items():
+        if k == "chat_limit":
+            if code != "ai_chat" or v is None:
+                raise HTTPException(422)
+            row.features = {**row.features, "daily_ai_chat_messages_limit": v}
+        elif k == "period_days" and row.period_months:
+            raise HTTPException(422, "У куратора календарный месяц")
+        elif v is not None or k in ("price_kopecks", "period_days"):
+            setattr(row, k, v)
+        else:
+            raise HTTPException(422)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.get("/users/{user_id}/addons")
+def user_addons(user_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     user = _get_user_or_404(db, user_id)
-    plan = _get_plan_or_404(db, payload.plan_id)
-    days = payload.days or plan.period_days
     now = datetime.utcnow()
-    sub = Subscription(
-        user_id=user.id,
-        plan_id=plan.id,
-        plan=plan.code,
-        status="active",
-        provider="admin",
-        payment_status="manual",
-        started_at=now,
-        ends_at=now + timedelta(days=days),
-        activated_by_admin_id=admin.id,
-    )
-    user.subscription_status = plan.name
-    user.updated_at = now
-    db.add(sub)
-    db.commit()
-    db.refresh(sub)
-    return _serialize_subscription(sub)
+    history = [
+        dict(
+            id=row.id,
+            code=row.code,
+            starts_at=row.starts_at,
+            ends_at=row.ends_at,
+            source=row.source,
+            revoked_at=row.revoked_at,
+            status="expired" if row.status == "active" and row.ends_at <= now else row.status,
+        )
+        for row in db.query(AddonGrant).filter_by(user_id=user_id).order_by(AddonGrant.id.desc())
+    ]
+    return {
+        **build_user_entitlements(db, user),
+        "history": history,
+        "events": db.query(AccessEvent)
+        .filter_by(user_id=user_id)
+        .order_by(AccessEvent.created_at.desc())
+        .all(),
+    }
 
 
-@router.post("/subscriptions/{subscription_id}/cancel", response_model=AdminSubscriptionResponse)
-def cancel_subscription(subscription_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    _ = admin
-    sub = (
-        db.query(Subscription)
-        .options(joinedload(Subscription.user), joinedload(Subscription.plan_ref))
-        .filter(Subscription.id == subscription_id)
-        .first()
-    )
-    if not sub:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subscription not found")
-    sub.status = "cancelled"
-    sub.updated_at = datetime.utcnow()
-    db.commit()
-    db.refresh(sub)
-    return _serialize_subscription(sub)
+@router.post("/users/{user_id}/addons")
+def issue_addon(
+    user_id: int, payload: changes.Issue, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+):
+    return changes.issue(db, admin, user_id, payload)
+
+
+@router.post("/addon-grants/{grant_id}/revoke")
+def revoke_addon(
+    grant_id: int,
+    payload: changes.Operation,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    return changes.revoke(db, admin, grant_id, payload)
 
 
 @router.get("/users/{user_id}/feature-overrides", response_model=list[AdminUserFeatureOverrideResponse])
@@ -477,7 +578,7 @@ def upsert_user_feature_override(
 @router.delete("/users/{user_id}/feature-overrides/{feature_key}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user_feature_override(user_id: int, feature_key: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     _ = admin
-    if feature_key == KEY:
+    if feature_key == KEY and user_id == admin.id:
         raise HTTPException(403, "Use the dedicated curator control")
     override = db.query(UserFeatureOverride).filter(UserFeatureOverride.user_id == user_id, UserFeatureOverride.feature_key == feature_key).first()
     if not override:

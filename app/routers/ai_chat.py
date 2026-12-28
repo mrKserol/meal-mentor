@@ -20,8 +20,9 @@ from app.schemas.ai_chat import (
     AiChatSendResponse,
 )
 from app.services.feature_access import get_feature_limit, is_feature_enabled
+from app.services.ai_quota import metered
 from app.services.ai_chat_context import build_ai_chat_context
-from app.services.ai_chat_llm import generate_ai_chat_reply, generate_ai_chat_welcome
+from app.services.ai_chat_llm import generate_ai_chat_reply
 from app.services.ai_chat_safety import detect_medical_risk
 from app.services.usage_limits import (
     check_ai_chat_limits,
@@ -150,18 +151,13 @@ def bootstrap_ai_chat(
             oldest_message_id=None,
         )
 
-    check_feature_enabled_or_raise(db, current_user.id, "ai_chat_enabled")
+    if not db.query(AiChatMessage.id).filter_by(user_id=current_user.id).first():
+        check_feature_enabled_or_raise(db, current_user.id, "ai_chat_enabled")
     thread = get_or_create_active_thread(db, current_user.id)
     messages = _recent_messages(db, thread.id, limit=1)
     if not messages:
-        context = build_ai_chat_context(db, current_user)
-        try:
-            content, meta = generate_ai_chat_welcome(context)
-        except Exception as exc:
-            logger.exception("AI chat welcome generation failed: %s", exc)
-            content = FALLBACK_WELCOME_MESSAGE
-            meta = {"kind": "welcome_fallback", "error": exc.__class__.__name__}
-        meta = {**meta, "kind": meta.get("kind") or "welcome"}
+        content = FALLBACK_WELCOME_MESSAGE
+        meta = {"kind": "local_welcome"}
         welcome = _add_message(
             db,
             thread=thread,
@@ -203,49 +199,45 @@ def send_ai_chat_message(
     if not text:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="message is required")
 
-    check_ai_chat_limits(db, current_user)
-    thread = get_or_create_active_thread(db, current_user.id)
-    previous_rows = _recent_messages(db, thread.id, limit=20)
-    user_message = _add_message(
-        db,
-        thread=thread,
-        user_id=current_user.id,
-        role="user",
-        content=text,
-        metadata={"kind": "user_message"},
-    )
-    db.commit()
-    db.refresh(user_message)
-
-    context = build_ai_chat_context(db, current_user)
-    context["risk_context"] = detect_medical_risk(text)
+    def invoke():
+        thread = get_or_create_active_thread(db, current_user.id)
+        previous = _llm_history(_recent_messages(db, thread.id, limit=20))
+        user_message = _add_message(
+            db,
+            thread=thread,
+            user_id=current_user.id,
+            role="user",
+            content=text,
+            metadata={"kind": "user_message"},
+        )
+        context = build_ai_chat_context(db, current_user)
+        context["risk_context"] = detect_medical_risk(text)
+        db.commit()
+        content, meta = generate_ai_chat_reply(user_message=text, context=context, previous_messages=previous)
+        meta = {**meta, "kind": "assistant_message", "model": meta.get("model") or OPENAI_CHAT_MODEL}
+        assistant_message = _add_message(
+            db, thread=thread, user_id=current_user.id, role="assistant", content=content, metadata=meta
+        )
+        return thread, user_message, assistant_message
 
     try:
-        content, meta = generate_ai_chat_reply(
-            user_message=text,
-            context=context,
-            previous_messages=_llm_history(previous_rows),
+        thread, user_message, assistant_message = metered(
+            db,
+            current_user,
+            "chat",
+            check_ai_chat_limits,
+            record_ai_chat_usage,
+            invoke,
+            operation_id=payload.operation_id,
         )
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("AI chat reply generation failed: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Не удалось получить ответ Meal-Mentor. Попробуйте ещё раз.",
         ) from exc
-
-    meta = {**meta, "kind": "assistant_message", "model": meta.get("model") or OPENAI_CHAT_MODEL}
-    assistant_message = _add_message(
-        db,
-        thread=thread,
-        user_id=current_user.id,
-        role="assistant",
-        content=content,
-        metadata=meta,
-    )
-    record_ai_chat_usage(db, current_user)
-    db.commit()
-    db.refresh(user_message)
-    db.refresh(assistant_message)
 
     return AiChatSendResponse(
         thread_id=thread.id,
@@ -286,6 +278,13 @@ def get_ai_chat_messages(
         has_more=has_more,
         oldest_message_id=oldest_message_id,
     )
+
+
+@router.delete("/messages", status_code=204)
+def clear_history(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    db.query(AiChatMessage).filter_by(user_id=current_user.id).delete(synchronize_session=False)
+    db.query(AiChatThread).filter_by(user_id=current_user.id).delete(synchronize_session=False)
+    db.commit()
 
 
 @router.get("/limits", response_model=AiChatLimitsResponse)

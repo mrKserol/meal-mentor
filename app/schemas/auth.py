@@ -101,6 +101,8 @@ class UserMeResponse(BaseModel):
     telegram_id: int | None
     role: str
     curator_enabled: bool = False
+    additives_enabled: bool = False
+    options: list[dict] = Field(default_factory=list)
     curator_code: str | None = None
     status: str
     subscription_status: str
