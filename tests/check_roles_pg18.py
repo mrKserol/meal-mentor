@@ -73,6 +73,8 @@ def main():
                     sys.path.insert(0, str(Path.cwd()))
                     check_concurrency()
                     check_addons()
+                    check_sessions()
+                    check_replaced_logout(work)
         finally:
             run("pg_ctl", "-D", data, "stop", "-m", "fast")
 
@@ -158,6 +160,120 @@ def check_concurrency():
                 assert db.query(User).filter_by(role="admin", status="active").count() == 1
                 db.query(User).filter(User.id.in_([1, 2])).update({"role": "admin", "status": "active"})
                 db.commit()
+
+
+def check_sessions():
+    """Hold the first refresh before insertion until the competitor finishes or waits on its lock."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from time import monotonic, sleep
+
+    from fastapi import HTTPException
+    from sqlalchemy import event, text
+
+    from app.auth.service import _issue_token_pair, logout_user, refresh_tokens
+    from app.db.models import RefreshToken, User
+    from app.db.session import SessionLocal
+    from app.routers.admin import block_user
+
+    for uid, action in enumerate(("refresh", "logout", "block"), 51):
+        paused, resume = Event(), Event()
+        with SessionLocal() as db:
+            user = User(id=uid, status="active")
+            db.add(user)
+            db.commit()
+            pair = _issue_token_pair(db, user)
+
+        def rotate():
+            with SessionLocal() as db:
+
+                @event.listens_for(db, "before_flush", once=True)
+                def pause(*args):
+                    paused.set()
+                    assert resume.wait(10)
+
+                return refresh_tokens(db, refresh_token=pair.refresh_token)
+
+        def compete():
+            with SessionLocal() as db:
+                try:
+                    if action == "refresh":
+                        refresh_tokens(db, refresh_token=pair.refresh_token)
+                    elif action == "logout":
+                        logout_user(db, refresh_token=pair.refresh_token)
+                    else:
+                        block_user(uid, db.get(User, 1), db)
+                    return 200
+                except HTTPException as error:
+                    return error.status_code
+
+        with ThreadPoolExecutor(2) as pool, SessionLocal() as observer:
+            first = pool.submit(rotate)
+            try:
+                assert paused.wait(5)
+                second = pool.submit(compete)
+                deadline = monotonic() + 5
+                while not second.done() and not observer.scalar(
+                    text(
+                        "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname=current_database() "
+                        "AND cardinality(pg_blocking_pids(pid))>0)"
+                    )
+                ):
+                    assert monotonic() < deadline
+                    sleep(0.01)
+                assert not second.done(), "Concurrent operation did not wait for rotation"
+            finally:
+                resume.set()
+            child = first.result()
+            result = second.result()
+            print("refresh x", action, result)
+            assert result == (401 if action == "refresh" else 200)
+        with SessionLocal() as db:
+            assert db.query(RefreshToken).filter_by(user_id=uid).count() == 2
+            if action != "refresh":
+                try:
+                    refresh_tokens(db, refresh_token=child.refresh_token)
+                except HTTPException as error:
+                    assert error.status_code == (401 if action == "logout" else 403)
+                else:
+                    raise AssertionError("A closed session was refreshed")
+
+
+def check_replaced_logout(work):
+    from datetime import datetime
+    from unittest.mock import patch
+
+    from fastapi.testclient import TestClient
+    from app.auth.service import _issue_token_pair, refresh_tokens
+    from app.db.models import Meal, User
+    from app.db.session import SessionLocal
+    from app.main import app
+
+    path = "4/original/" + "d" * 32 + ".jpg"
+    file = Path(work) / path
+    file.parent.mkdir(parents=True)
+    file.write_bytes(b"fixture")
+    url = "/media/meal_photos/" + path
+    with SessionLocal() as db:
+        db.add(Meal(user_id=4, meal_datetime=datetime.utcnow(), meal_photo_large=url))
+        db.commit()
+        user = db.get(User, 4)
+        first = _issue_token_pair(db, user)
+        other = _issue_token_pair(db, user)
+        middle = refresh_tokens(db, refresh_token=first.refresh_token)
+        latest = refresh_tokens(db, refresh_token=middle.refresh_token)
+    with patch.dict(os.environ, MEAL_PHOTO_UPLOAD_DIR=work), TestClient(app) as client:
+
+        def read(pair):
+            return client.get(url, headers={"Authorization": f"Bearer {pair.access_token}"})
+
+        assert read(latest).content == b"fixture"
+        assert client.post("/auth/logout", json={"refresh_token": first.refresh_token}).status_code == 204
+        for pair in (first, middle, latest):
+            assert read(pair).status_code == 401
+        assert read(other).content == b"fixture"
+        assert client.post("/auth/refresh", json={"refresh_token": other.refresh_token}).is_success
+        print("replaced logout: all descendants denied, other device active")
 
 
 def check_addons():

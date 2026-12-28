@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db.models import Plan, PlanFeature, UserFeatureOverride, Subscription, FeatureUsage
+from app.db.models import Additive, Plan, PlanFeature, UserFeatureOverride, Subscription, FeatureUsage
 from app.main import app
 from test_curator_access import BASE, preview
 
@@ -327,6 +327,10 @@ def test_option_and_manual_curator_share_media(store, tmp_path, monkeypatch):
     assert call(3, url).status_code == 403
     code = call(3, "/users/me").json()["curator_code"]
     link = call(4, BASE, preview(call, 4, code)).json()
+    assert call(4, url).status_code == call(3, url).status_code == 404
+    with session() as db:
+        db.add(Additive(user_id=4, additive_name="Test", photo_thumb=url))
+        db.commit()
     assert call(3, url).content == b"fixture"
     assert call(1, ADMIN, {"curator_enabled": True}, "PATCH").is_success
     assert call(1, f"/admin/addon-grants/{grant['id']}/revoke", op()).is_success
@@ -449,3 +453,30 @@ def test_local_day_and_new_correction(store, monkeypatch):
             .all()
         )
         assert [(r.period_start.day, r.used_count) for r in counts] == [(28, 2), (29, 1)]
+
+
+def test_owner_admin_keeps_commercial_controls_until_p1_8(store):
+    call, _ = store
+    key = "daily_ai_requests_limit"
+    for actor, expected in ((3, 403), (1, 200)):
+        base = f"/admin/users/{actor}"
+        assert call(actor, base + "/grant-subscription", op(plan_id=2, days=5)).status_code == expected
+        # Direct self-issue was already forbidden before 6B, unlike plan and override edits.
+        assert call(actor, base + "/addons", op(code="ai_chat", days=5)).status_code == 403
+        assert call(
+            actor,
+            base + "/feature-overrides/ai_chat_enabled",
+            {"feature_key": "ai_chat_enabled", "value_type": "boolean", "value_bool": True},
+            "PUT",
+        ).status_code == expected
+        response = call(
+            actor,
+            base + "/feature-overrides/" + key,
+            {"feature_key": key, "value_type": "limit", "value_int": 10},
+            "PUT",
+        )
+        assert response.status_code == expected
+    access = call(1, ENT).json()
+    assert access["plan"]["code"] == "standard"
+    assert access["features"]["ai_chat_enabled"]
+    assert access["features"][key] == 10

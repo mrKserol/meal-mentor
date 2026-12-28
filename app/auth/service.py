@@ -2,7 +2,7 @@ from datetime import date, datetime
 import logging
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 import requests
@@ -313,22 +313,35 @@ def login_with_yandex_oauth(
     return _finish_oauth_login(db, user, is_new_user)
 
 
+def _lock_session_owner(db: Session, token_hash: str) -> User | None:
+    # Block also locks users first. Never lock a token before its owner.
+    owner = select(RefreshToken.user_id).where(RefreshToken.token_hash == token_hash).scalar_subquery()
+    return db.query(User).filter(User.id == owner).with_for_update().populate_existing().first()
+
+
 def refresh_tokens(db: Session, *, refresh_token: str) -> AuthTokenPair:
     token_hash = hash_refresh_token(refresh_token)
-    token_row = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
-    if not token_row:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
-
-    now = datetime.utcnow()
-    if token_row.revoked_at is not None or token_row.expires_at <= now:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired or revoked")
-
-    user = db.query(User).filter(User.id == token_row.user_id).first()
+    user = _lock_session_owner(db, token_hash)
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
-
+        raise HTTPException(401, "Invalid refresh token")
     if user.status == "blocked":
         raise HTTPException(403, "User is blocked")
+
+    # Claim once. The claim, insertion and link commit together or roll back together.
+    now = datetime.utcnow()
+    token_id = db.scalar(
+        update(RefreshToken)
+        .where(
+            RefreshToken.user_id == user.id,
+            RefreshToken.token_hash == token_hash,
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > now,
+        )
+        .values(revoked_at=now)
+        .returning(RefreshToken.id)
+    )
+    if token_id is None:
+        raise HTTPException(401, "Refresh token expired or revoked")
 
     new_refresh_plain = generate_refresh_token()
     new_refresh = RefreshToken(
@@ -339,8 +352,9 @@ def refresh_tokens(db: Session, *, refresh_token: str) -> AuthTokenPair:
     db.add(new_refresh)
     db.flush()
 
-    token_row.revoked_at = now
-    token_row.replaced_by_token_id = new_refresh.id
+    db.execute(
+        update(RefreshToken).where(RefreshToken.id == token_id).values(replaced_by_token_id=new_refresh.id)
+    )
 
     access_token, _ = create_access_token(user.id, new_refresh.id)
     db.commit()
@@ -353,10 +367,28 @@ def refresh_tokens(db: Session, *, refresh_token: str) -> AuthTokenPair:
 
 def logout_user(db: Session, *, refresh_token: str) -> None:
     token_hash = hash_refresh_token(refresh_token)
-    token_row = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
-    if token_row and token_row.revoked_at is None:
-        token_row.revoked_at = datetime.utcnow()
-        db.commit()
+    user = _lock_session_owner(db, token_hash)
+    if not user:
+        return
+
+    # A client may still hold an ancestor when a refresh response is in flight.
+    # Follow only its lineage, including already revoked links, in one statement.
+    tokens = RefreshToken.__table__
+    lineage = select(tokens.c.id, tokens.c.replaced_by_token_id).where(
+        tokens.c.user_id == user.id, tokens.c.token_hash == token_hash
+    ).cte(recursive=True)
+    lineage = lineage.union(
+        select(tokens.c.id, tokens.c.replaced_by_token_id)
+        .join(lineage, tokens.c.id == lineage.c.replaced_by_token_id)
+        .where(tokens.c.user_id == user.id)
+    )
+    db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.id.in_(select(lineage.c.id)), RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.utcnow())
+        .execution_options(synchronize_session="fetch")
+    )
+    db.commit()
 
 
 def _issue_token_pair(db: Session, user: User) -> AuthTokenPair:

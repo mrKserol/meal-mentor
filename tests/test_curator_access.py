@@ -9,7 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.auth.service import _issue_token_pair
-from app.db.models import Base, CuratorUserAssignment, User, UserFeatureOverride
+from app.db.models import Additive, Base, Meal, CuratorUserAssignment, User, UserFeatureOverride
 from app.db.session import get_db
 from app.main import app
 
@@ -149,6 +149,17 @@ def test_private_media(api, tmp_path, monkeypatch, kind, folder, suffix):
     file.parent.mkdir(parents=True)
     file.write_bytes(b"synthetic-photo")
     url = f"/media/{kind}/{path}"
+    if kind == "meal_photos":
+        model, resource, attrs = Meal, "meals", {"meal_datetime": datetime.utcnow()}
+        field = "meal_photo_large" if folder == "original" else "meal_photo_thumb"
+    else:
+        model, resource, attrs = Additive, "additives", {"additive_name": "Test"}
+        field = "photo_large" if folder == "original" else "photo_thumb"
+    with session() as db:
+        db.add(model(id=1, user_id=4, **attrs, **{field: url}))
+        # A foreign row referencing this same path cannot authorize a deleted photo.
+        db.add(model(id=2, user_id=5, **attrs, **{field: url}))
+        db.commit()
     assert TestClient(app).get(url).status_code == 401
     assert call(4, url).content == b"synthetic-photo"
     assert "no-store" in call(4, url).headers["cache-control"]
@@ -166,6 +177,37 @@ def test_private_media(api, tmp_path, monkeypatch, kind, folder, suffix):
     assert call(3, url).is_success
     call(4, BASE + f"/{link['id']}", method="DELETE")
     assert call(3, url).status_code == 403
+    # The same link is independent of another curator's consent.
+    second = grant(call, 2)
+    assert call(4, BASE, preview(call, 4, second)).is_success
+    assert call(2, url).is_success
+    assert call(4, BASE, preview(call, 4, code)).is_success
+    assert call(3, url).is_success
+    viewers = (3, 4, 2)
+    assert call(4, f"/users/me/{resource}/1", method="DELETE").status_code == 204
+    for viewer in viewers:
+        assert call(viewer, url).status_code == 404
+    assert file.read_bytes() == b"synthetic-photo"
+    with session() as db:
+        if model is Meal:
+            db.add(model(id=1, user_id=4, **attrs, **{field: url}))
+        else:
+            db.get(model, 1).deleted_at = None
+        db.commit()
+    assert all(call(viewer, url).is_success for viewer in viewers)
+
+    replacement = url.replace("a" * 32, "b" * 32)
+    file.with_name(file.name.replace("a" * 32, "b" * 32)).write_bytes(b"replacement")
+    with session() as db:
+        setattr(db.get(model, 1), field, replacement)
+        db.commit()
+    for viewer in viewers:
+        assert call(viewer, url).status_code == 404
+        assert call(viewer, replacement).content == b"replacement"
+    with session() as db:
+        setattr(db.get(model, 1), field, url)
+        db.commit()
+    assert call(4, url.replace(folder + "/", folder + "/%2e%2e%2f")).status_code == 404
     file.unlink()
     file.symlink_to(__file__)
     assert call(4, url).status_code == 404
@@ -200,3 +242,32 @@ def test_private_list_and_reserved_grant(api):
     assert call(1, "/admin/users/4/block", {}).is_success
     assert call(3, "/curator/users/4/profile").status_code == 403
     assert [r["id"] for r in call(3, "/curator/users").json()] == [5]
+
+
+def test_logout_with_replaced_refresh_revokes_descendants_only(api, tmp_path, monkeypatch):
+    from app.auth.service import refresh_tokens
+
+    call, session, tokens = api
+    monkeypatch.setenv("MEAL_PHOTO_UPLOAD_DIR", str(tmp_path))
+    path = f"4/original/{'c'*32}.jpg"
+    file = tmp_path / path
+    file.parent.mkdir(parents=True)
+    file.write_bytes(b"photo")
+    url = f"/media/meal_photos/{path}"
+    first = tokens[4]
+    with session() as db:
+        db.add(Meal(user_id=4, meal_datetime=datetime.utcnow(), meal_photo_large=url))
+        db.commit()
+        other = _issue_token_pair(db, db.get(User, 4))
+        middle = refresh_tokens(db, refresh_token=first.refresh_token)
+        latest = refresh_tokens(db, refresh_token=middle.refresh_token)
+    tokens[4] = latest
+    assert call(4, url).is_success
+    assert call(4, "/auth/logout", {"refresh_token": first.refresh_token}).is_success
+    for pair in (first, middle, latest):
+        tokens[4] = pair
+        assert call(4, url).status_code == call(4, "/users/me").status_code == 401
+        assert call(4, "/auth/refresh", {"refresh_token": pair.refresh_token}).status_code == 401
+    tokens[4] = other
+    assert call(4, url).is_success
+    assert call(4, "/auth/refresh", {"refresh_token": other.refresh_token}).is_success
