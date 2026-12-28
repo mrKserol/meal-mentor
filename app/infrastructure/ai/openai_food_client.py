@@ -87,6 +87,9 @@ def _normalize_model_json(parsed: Any) -> tuple[dict[str, Any], float | None]:
     return {}, None
 
 
+OBSERVATION_PROMPT = '\nOptional JSON field "meal_observation": only "protein" or "fiber" if evident. Keep ingredient grams unchanged.'
+
+
 class OpenAIVisionService:
     """OpenAI vision + text meal analysis; unified JSON with ingredients + confidence."""
 
@@ -103,8 +106,8 @@ class OpenAIVisionService:
         self.ai = AICompletionClient(openai_key=api_key, use_timeweb=not (api_key or model))
         self.model = model or OPENAI_TEXT_MODEL
         self.photo_model = model or OPENAI_PHOTO_MODEL
-        self.photo_prompt = photo_prompt or with_catalog_vocabulary(PHOTO_PROMPT)
-        self.text_prompt = text_prompt or with_catalog_vocabulary(TEXT_PROMPT)
+        self.photo_prompt = photo_prompt or with_catalog_vocabulary(PHOTO_PROMPT) + OBSERVATION_PROMPT
+        self.text_prompt = text_prompt or with_catalog_vocabulary(TEXT_PROMPT) + OBSERVATION_PROMPT
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.screen_allergens = screen_allergens
@@ -210,14 +213,18 @@ class OpenAIVisionService:
                     raw = json.loads(content[start : end + 1])
                 except json.JSONDecodeError:
                     # An optional tail may be truncated at the existing output cap.
-                    prefix, sep, _ = content[start:].partition('"possible_allergen_sources"')
-                    if not self.screen_allergens or not sep or not prefix.rstrip().endswith(","):
+                    prefix, sep, _ = content[start:].partition('"meal_observation"')
+                    if not sep and self.screen_allergens:
+                        prefix, sep, _ = content[start:].partition('"possible_allergen_sources"')
+                    if not sep or not prefix.rstrip().endswith(","):
                         raise
                     raw = json.loads(prefix.rstrip()[:-1] + "}")
                     if not isinstance(raw, dict) or not isinstance(raw.get("ingredients"), dict):
                         raise
                 sources = None
+                observation = None
                 if isinstance(raw, dict):
+                    observation = raw.pop("meal_observation", None)
                     extra = raw.pop("possible_allergen_sources", None)
                     if self.screen_allergens:
                         sources = candidates(extra)
@@ -237,6 +244,7 @@ class OpenAIVisionService:
                         prediction_language = pl.strip().lower()
                 return {
                     "status": "success",
+                    **({"meal_observation": observation} if observation in ("protein", "fiber") else {}),
                     **({"possible_allergen_sources": sources} if sources is not None else {}),
                     "ingredients": ingredients,
                     "confidence": confidence,

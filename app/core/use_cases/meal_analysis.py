@@ -266,6 +266,7 @@ def enrich_meal_display_fields(
         prediction=prediction,
         prediction_translated=prediction_translated,
         prediction_language=prediction_language,
+        meal_observation=result.meal_observation,
         possible_allergen_sources=result.possible_allergen_sources,
         error=result.error,
     )
@@ -306,6 +307,7 @@ def _meal_result_from_vision_dict(out: dict[str, Any]) -> MealAnalysisResult:
     )
     return result.model_copy(
         update={
+            "meal_observation":out.get("meal_observation"),
             "possible_allergen_sources": out.get("possible_allergen_sources"),
             "confidence": conf,
             "prediction": prediction,

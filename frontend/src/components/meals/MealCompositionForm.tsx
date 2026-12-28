@@ -16,7 +16,7 @@ import {
   type MealCompositionState,
 } from "../../utils/mealFlow";
 import { EditableMealTitle } from "./EditableMealTitle";
-import { AllergenNotice } from "./AllergenNotice";
+import { MealGuidance, type GuidancePreview } from "./MealGuidance";
 import { MealPhotoPreview } from "./MealPhotoPreview";
 
 function parseIngredientName(input: string): { name: string; grams: number } | null {
@@ -53,6 +53,7 @@ type MealCompositionFormProps = {
   primaryDisabled?: boolean;
   accessToken?: string;
   mealId?: number;
+  localTime?: string;
   userLanguage?: string;
 };
 
@@ -67,6 +68,7 @@ export function MealCompositionForm({
   primaryDisabled,
   accessToken,
   mealId,
+  localTime,
   userLanguage = "ru",
 }: MealCompositionFormProps) {
   const [confirmIncompleteFor, setConfirmIncompleteFor] = useState<MealCompositionState["ingredients"] | null>(null);
@@ -85,6 +87,7 @@ export function MealCompositionForm({
   const [recalcError, setRecalcError] = useState<string | null>(null);
   const [recalculating, setRecalculating] = useState(false);
   const requestId = useRef(0);
+  const [preview, setPreview] = useState<GuidancePreview>();
   const currentMeal = useRef(mealData);
   currentMeal.current = mealData;
 
@@ -98,14 +101,16 @@ export function MealCompositionForm({
       setRecalcError(null);
       try {
         const savedMeal = mealId && accessToken ? { id: mealId, accessToken } : undefined;
-        const raw = await recalculateMealNutrition(nextIngredients, savedMeal, accessToken, currentMeal.current.possible_allergen_sources);
+        const raw = await recalculateMealNutrition(nextIngredients, savedMeal, accessToken, currentMeal.current.possible_allergen_sources, localTime);
         if (id !== requestId.current) return false;
         const parsed = parseAnalyzeResponse(raw);
         if (parsed.status !== "success") {
           throw new Error(parsed.error || "Не удалось пересчитать БЖУ.");
         }
+        setPreview({ ingredients: parsed.ingredients, localTime, raw });
         onMealDataChange({
           ...currentMeal.current,
+          meal_observation: undefined,
           possible_allergen_sources: parsed.possible_allergen_sources,
           allergen_review: parsed.allergen_review,
           ingredients: parsed.ingredients,
@@ -124,7 +129,7 @@ export function MealCompositionForm({
         if (id === requestId.current) setRecalculating(false);
       }
     },
-    [accessToken, mealId, onMealDataChange],
+    [accessToken, mealId, localTime, onMealDataChange],
   );
 
   const recalcCurrentMealNutrition = useCallback(async () => {
@@ -332,7 +337,7 @@ export function MealCompositionForm({
 
   return (
     <div className="space-y-4">
-      <AllergenNotice meal={mealData} mealId={mealId} />
+      <MealGuidance meal={mealData} mealId={mealId} localTime={localTime} preview={preview} />
       <MealPhotoPreview imageBase64={mealData.image_base64} imageUrl={mealData.image_url} />
 
       <EditableMealTitle

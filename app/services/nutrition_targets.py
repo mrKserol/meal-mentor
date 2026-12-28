@@ -192,8 +192,10 @@ def get_nutrition_target_for_range(
     user_id: int,
     range_start: datetime,
     range_end: datetime,
+    require_unique: bool = False,
 ) -> NutritionTarget | None:
-    return (
+    # Preserve the existing diary lookup. Advice can opt out of an ambiguous day.
+    rows = (
         db.query(NutritionTarget)
         .filter(
             NutritionTarget.user_id == user_id,
@@ -201,8 +203,10 @@ def get_nutrition_target_for_range(
             or_(NutritionTarget.is_active.is_(True), NutritionTarget.updated_at >= range_start),
         )
         .order_by(NutritionTarget.created_at.desc())
-        .first()
+        .limit(2 if require_unique else 1)
+        .all()
     )
+    return rows[0] if len(rows) == 1 else None
 
 
 def _target_matches(

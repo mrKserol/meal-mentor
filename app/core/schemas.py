@@ -26,6 +26,7 @@ class DetectedIngredient(BaseModel):
 class MealAnalysisResult(BaseModel):
     """Universal result of photo/text meal analysis + optional CSV totals."""
 
+    meal_observation: str | None = None
     possible_allergen_sources: list[dict[str, str]] | None = None
     status: str
     ingredients: dict[str, Any] = Field(default_factory=dict)
@@ -47,6 +48,8 @@ class MealAnalysisResult(BaseModel):
             "result": self.ingredients,
             "error": self.error,
         }
+        if self.meal_observation in ("protein","fiber"):
+            out["meal_observation"]=self.meal_observation
         if self.possible_allergen_sources is not None:
             out["possible_allergen_sources"] = self.possible_allergen_sources
         if self.prediction is not None:

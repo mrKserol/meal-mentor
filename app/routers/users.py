@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from starlette.responses import Response
 from sqlalchemy.orm import Session
 
-from app.services import allergens
+from app.services import allergens, meal_advice
 from app.services.ai_quota import metered
 from app.auth.dependencies import get_current_user
 from app.auth.security import hash_password
@@ -467,19 +467,24 @@ def get_my_meals_for_day(
 
 
 class WebMealPreviewRequest(BaseModel):
+    meal_local_datetime: str | None = None
+    shift_days: int | None = Field(default=None, strict=True)
+    meal_observation: Any = None
     possible_allergen_sources: list[Any] | None = Field(default=None, max_length=6)
     ingredients: dict[str, Any]
 
 
 @router.post("/me/meals/recalculate")
-def preview_my_new_meal(body: WebMealPreviewRequest, current_user: User = Depends(get_current_user),
-                        db: Session = Depends(get_db)):
+def preview_my_new_meal(
+    body: WebMealPreviewRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
     result = recalculate_nutrition_from_ingredients(body.ingredients, db=db, user_id=current_user.id)
-    return allergens.review(
+    payload = allergens.review(
         current_user,
         {**result.to_api_dict(), "possible_allergen_sources": body.possible_allergen_sources},
         edited=True,
     )
+    return meal_advice.attach(db, current_user, payload, body)
 
 
 @router.post("/me/meals/{meal_id}/recalculate")
@@ -490,11 +495,12 @@ def preview_my_meal(
     db: Session = Depends(get_db),
 ):
     result = preview_meal_composition(db, current_user.id, meal_id, body.ingredients)
-    return allergens.review(
+    payload = allergens.review(
         current_user,
         {**result.to_api_dict(), "possible_allergen_sources": body.possible_allergen_sources},
         edited=True,
     )
+    return meal_advice.attach(db,current_user,payload,body,meal_id)
 
 
 @router.patch("/me/meals/{meal_id}", response_model=WebMealUpdateResponse)

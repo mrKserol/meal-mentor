@@ -157,3 +157,14 @@ test("partial totals do not imply zero when every ingredient is unknown", () => 
   assert.deepEqual(knownIngredientCalories({ unknown }), { calories: null, missing: 1 });
   assert.deepEqual(knownIngredientCalories({ unknown, water }), { calories: 0, missing: 1 });
 });
+
+test("advice stays separate from nutrition and is rejected for another local day", async () => {
+  const { parseMealAdvice } = await import('data:text/javascript;base64,' + Buffer.from(code).toString("base64"));
+  const advice = { local_date:"2024-03-10", code:"remaining", text:"Останется около 400 ккал." };
+  assert.deepEqual(parseMealAdvice(advice,"2024-03-10T23:59"),advice);
+  assert.equal(parseMealAdvice(advice,"2024-03-11T00:00"),null);
+  assert.equal(parseMealAdvice({...advice,text:42}),null);
+  assert.equal(parseMealAdvice(undefined),null);
+  assert.equal(parseAnalyzeResponse({status:"success",meal_observation:"protein"}).meal_observation,"protein");
+  assert.equal(parseAnalyzeResponse({status:"success",meal_observation:"unknown"}).meal_observation,undefined);
+});

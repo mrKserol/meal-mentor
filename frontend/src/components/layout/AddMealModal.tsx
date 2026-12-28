@@ -14,7 +14,7 @@ import {
   saveMyMealToDiary,
 } from "../../api/mealsApi";
 import { useAuth } from "../../hooks/useAuth";
-import { AllergenNotice } from "../meals/AllergenNotice";
+import { MealGuidance } from "../meals/MealGuidance";
 import { MealCompositionForm } from "../meals/MealCompositionForm";
 import { MealPhotoPreview } from "../meals/MealPhotoPreview";
 import {
@@ -62,19 +62,6 @@ interface AddMealModalProps {
   mealLocalDate?: string | null;
 }
 
-function formatLocalYmd(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function buildDefaultScheduled(dateYmd: string, now = new Date()): ScheduledLocal {
-  const h = String(now.getHours()).padStart(2, "0");
-  const m = String(now.getMinutes()).padStart(2, "0");
-  return { date: dateYmd, time: `${h}:${m}` };
-}
-
 function captureTimeInDiaryZone(now: Date, timezone: string | null | undefined): ScheduledLocal {
   const options = {
     year: "numeric", month: "2-digit", day: "2-digit",
@@ -96,12 +83,7 @@ function toMealLocalDatetime(scheduled: ScheduledLocal): string {
 
 function validateScheduled(scheduled: ScheduledLocal, tomorrowYmd: string): string | null {
   if (!scheduled.date || !scheduled.time) return "Укажите дату и время приёма пищи.";
-  const [y, mo, da] = scheduled.date.split("-").map(Number);
-  const [hh, mm] = scheduled.time.split(":").map(Number);
-  const chosen = new Date(y, mo - 1, da, hh, mm);
-  const [ty, tmo, tda] = tomorrowYmd.split("-").map(Number);
-  const max = new Date(ty, tmo - 1, tda, 23, 59, 59, 999);
-  if (chosen > max) {
+  if (scheduled.date > tomorrowYmd) {
     return "Дата и время не могут быть позже завтрашнего дня.";
   }
   return null;
@@ -172,11 +154,13 @@ function mealIngredientsLine(mealData: MealData): string {
 }
 
 function MealPredictionConfirmStep({
+  localTime,
   mealData,
   onConfirm,
   onCorrection,
 }: {
   mealData: MealData;
+  localTime?: string;
   onConfirm: () => void;
   onCorrection: () => void;
 }) {
@@ -184,7 +168,7 @@ function MealPredictionConfirmStep({
 
   return (
     <div className="space-y-4">
-      <AllergenNotice meal={mealData} />
+      <MealGuidance meal={mealData} localTime={localTime} />
       <MealPhotoPreview imageBase64={mealData.image_base64} />
       <div className="space-y-3 text-center text-sm leading-relaxed text-slate-800">
         <p>
@@ -300,8 +284,8 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     setCorrectionHistory([]);
     setInlineError(null);
     setActiveDraft(null);
-    setScheduled(mealLocalDate ? buildDefaultScheduled(mealLocalDate) : null);
-  }, [mealLocalDate]);
+    setScheduled(mealLocalDate ? { date: mealLocalDate, time: captureTimeInDiaryZone(new Date(), user?.timezone).time } : null);
+  }, [mealLocalDate, user?.timezone]);
 
   const persistComposition = (data: MealData, time = scheduled) => {
     if (userId != null && !saveLocalMealDraft(userId, activeDraft ? `photo:${activeDraft.id}` : "text", data, time)) {
@@ -315,10 +299,11 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
   };
 
   const tomorrowYmd = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return formatLocalYmd(d);
-  }, []);
+    const today = captureTimeInDiaryZone(new Date(), user?.timezone).date;
+    const d = new Date(today + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }, [open, user?.timezone]);
 
   useEffect(() => {
     if (open) {
@@ -419,6 +404,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       }
 
       const result: DraftMealData = {
+        meal_observation: parsed.meal_observation,
         possible_allergen_sources: parsed.possible_allergen_sources,
         allergen_review: parsed.allergen_review,
         ingredients: parsed.ingredients,
@@ -497,6 +483,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         setCorrectionHistory((history) => [...history, trimmed]);
       }
       const mealData: MealData = {
+        meal_observation: parsed.meal_observation,
         possible_allergen_sources: parsed.possible_allergen_sources,
         allergen_review: parsed.allergen_review,
         ingredients,
@@ -752,6 +739,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                   setTextDescription("");
                   setCorrectionHistory([]);
                   setInlineError(null);
+                  setScheduled(current => current ?? captureTimeInDiaryZone(new Date(), user?.timezone));
                   setUi({ kind: "text", mode: "standalone" });
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
@@ -865,6 +853,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
             <div className="space-y-4">
               {scheduleBlock}
               <MealPredictionConfirmStep
+                localTime={scheduled ? toMealLocalDatetime(scheduled) : undefined}
                 mealData={ui.mealData}
                 onConfirm={() => beginConfirmation(ui.mealData)}
                 onCorrection={() => {
@@ -967,17 +956,8 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               {scheduleBlock}
               {inlineError ? <p role="alert" className="text-sm text-red-800">{inlineError}</p> : null}
             <MealCompositionForm
-              mealData={{
-                possible_allergen_sources: ui.mealData.possible_allergen_sources,
-                allergen_review: ui.mealData.allergen_review,
-                ingredients: ui.mealData.ingredients,
-                nutrition: ui.mealData.nutrition,
-                nutrition_complete: ui.mealData.nutrition_complete,
-                prediction: ui.mealData.prediction,
-                prediction_translated: ui.mealData.prediction_translated,
-                prediction_language: ui.mealData.prediction_language,
-                image_base64: ui.mealData.image_base64,
-              }}
+              mealData={ui.mealData}
+              localTime={scheduled ? toMealLocalDatetime(scheduled) : undefined}
               accessToken={getAccessToken() ?? undefined}
               onMealDataChange={(comp: MealCompositionState) => {
                 const next = { ...ui.mealData, ...comp };

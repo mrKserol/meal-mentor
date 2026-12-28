@@ -83,7 +83,19 @@ export type AllergenReview = {
   uncertain: boolean;
   warnings: Array<{ category: string; label: string; level: "likely" | "possible"; source: string }>;
 };
+export type MealAdvice = { code: string; local_date: string; text: string };
+
+export function parseMealAdvice(raw: unknown, scheduled?: string): MealAdvice | null {
+  const advice = raw as MealAdvice | null;
+  if (!advice || typeof advice.text !== "string" || !advice.text.trim() || advice.text.length > 300 ||
+      typeof advice.code !== "string" || typeof advice.local_date !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(advice.local_date) ||
+      (scheduled !== undefined && advice.local_date !== scheduled.slice(0, 10))) return null;
+  return advice;
+}
+
 type Screening = {
+  meal_observation?: "protein" | "fiber";
   possible_allergen_sources?: Array<{ category: string; basis: string }>;
   allergen_review?: AllergenReview;
 };
@@ -230,6 +242,7 @@ export function parseAnalyzeResponse(raw: Record<string, unknown>): MealAnalyzeP
   }
   return {
     ...screening(raw),
+    meal_observation: raw.meal_observation === "protein" || raw.meal_observation === "fiber" ? raw.meal_observation : undefined,
     status,
     ingredients,
     confidence,
