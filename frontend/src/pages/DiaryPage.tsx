@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Info, X } from "lucide-react";
+import { Dialog } from "../components/ui/Dialog";
 
 import { getMyNutritionTarget } from "../api/authApi";
 import { addMyWeightMeasurement, getMyDiary, getMyWeightMeasurements } from "../api/diaryApi";
@@ -19,6 +19,8 @@ export function DiaryPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, validateSession, logout, getAccessToken } = useAuth();
+  const [tab, setTab] = useState("Записи");
+  const weightRequest = useRef(0);
   const [snapshot, setSnapshot] = useState<DiarySnapshot | null>(null);
   const [nutritionTarget, setNutritionTarget] = useState<NutritionTarget | null>(null);
   const [diaryPhase, setDiaryPhase] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -74,6 +76,7 @@ export function DiaryPage() {
   }, [loadDiary]);
 
   const loadWeightMeasurements = useCallback(async () => {
+    const request = ++weightRequest.current;
     setWeightPhase("loading");
     setWeightError(null);
     try {
@@ -83,9 +86,11 @@ export function DiaryPage() {
         return;
       }
       const res = await getMyWeightMeasurements(token, weightPeriod);
+      if (request !== weightRequest.current) return;
       setWeightMeasurements(res.items);
       setWeightPhase("ready");
     } catch (e) {
+      if (request !== weightRequest.current) return;
       if (axios.isAxiosError(e) && e.response?.status === 401) {
         navigate("/login", { replace: true });
         return;
@@ -127,7 +132,7 @@ export function DiaryPage() {
   const requestedMealIdRaw = searchParams.get("mealId");
   const requestedMealId = requestedMealIdRaw ? Number(requestedMealIdRaw) : null;
 
-  const weightKg = snapshot?.weight.weight_kg ?? user?.weight_kg ?? null;
+  const weightKg = snapshot?.weight?.weight_kg ?? user?.weight_kg ?? null;
 
   const closeWeightModal = useCallback(() => {
     if (weightSaving) return;
@@ -179,8 +184,8 @@ export function DiaryPage() {
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
-        <p className="text-base text-slate-500">Загрузка дневника...</p>
+      <div className="flex min-h-screen items-center justify-center bg-mm-bg px-6">
+        <p className="text-base text-mm-muted">Загрузка дневника...</p>
       </div>
     );
   }
@@ -189,12 +194,12 @@ export function DiaryPage() {
     return (
       <AppShell activeNav="diary" avatarFallback={avatarFallback} onLogout={handleLogout} onMealSaved={handleMealSaved}>
         <div className="mx-auto flex max-w-lg flex-col items-center gap-4 p-8 text-center">
-          <p className="text-lg font-semibold text-slate-900">Не удалось загрузить данные</p>
-          <p className="text-slate-600">{diaryError}</p>
+          <p className="text-lg font-semibold text-mm-ink">Не удалось загрузить данные</p>
+          <p className="text-mm-muted">{diaryError}</p>
           <button
             type="button"
             onClick={() => void loadDiary()}
-            className="rounded-lg bg-green-600 px-6 py-3 font-semibold text-white hover:bg-green-700"
+            className="mm-button mm-primary"
           >
             Попробовать снова
           </button>
@@ -211,29 +216,17 @@ export function DiaryPage() {
       onMealSaved={handleMealSaved}
     >
       {({ openAddMealForDate }) => (
-        <div className="mx-auto w-full max-w-full overflow-x-hidden p-4 pb-8 lg:max-w-7xl lg:p-8">
-          <div className="min-w-0 space-y-6">
-            {diaryPhase === "loading" && !snapshot ? (
-              <p className="text-center text-slate-500">Загружаем данные дневника…</p>
-            ) : null}
-
-          <section className="rounded-xl border border-green-100 bg-green-50 p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white">
-                <Info className="h-5 w-5 text-green-600" aria-hidden />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-green-950">Совет ИИ</p>
-                <p className="mt-1 text-sm text-slate-600">Пейте больше воды сегодня!</p>
-                <p className="mt-2 text-xs leading-relaxed text-green-900">не медицинская рекомендация · при хронических заболеваниях и аллергиях проконсультируйтесь со специалистом</p>
-              </div>
-            </div>
-          </section>
-
-          <DiaryStatsCard snapshot={snapshot} />
-
-          {webDiaryToken ? (
+        <div className="journal">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Дневник</h1>
+          <div className="journal-switch" role="group" aria-label="Раздел дневника">
+            {["Записи", "Статистика", "Вес"].map(label =>
+              <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)}>{label}</button>)}
+          </div>
+          {diaryPhase === "loading" && !snapshot && <p role="status">Загружаем дневник…</p>}
+          <div hidden={tab !== "Записи"}>
+          {webDiaryToken && snapshot ? (
             <MealHistoryDaySection
+              today={snapshot.week.days[snapshot.week.days.length - 1]?.date}
               accessToken={webDiaryToken}
               nutritionTarget={nutritionTarget}
               refreshToken={mealHistoryRefresh}
@@ -243,7 +236,12 @@ export function DiaryPage() {
             />
           ) : null}
 
+          </div>
+          <div hidden={tab !== "Статистика"}><DiaryStatsCard snapshot={snapshot} /></div>
+          <div hidden={tab !== "Вес"}>
           <WeightHistoryCard
+            targetKg={user.target_weight_kg}
+            onRetry={loadWeightMeasurements}
             weightKg={weightKg}
             items={weightMeasurements}
             phase={weightPhase}
@@ -257,70 +255,20 @@ export function DiaryPage() {
             }}
           />
 
-          {weightModalOpen ? (
-            <div
-              className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="weight-modal-title"
-              onMouseDown={(e) => {
-                if (e.target === e.currentTarget) closeWeightModal();
-              }}
-            >
-              <div className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <h2 id="weight-modal-title" className="text-xl font-semibold text-slate-900">
-                    Добавить взвешивание
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={closeWeightModal}
-                    className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
-                    aria-label="Закрыть"
-                  >
-                    <X className="h-5 w-5" aria-hidden />
-                  </button>
-                </div>
-
-                <div className="space-y-4">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-sm font-medium text-slate-600">Вес, кг</span>
-                    <input
-                      type="number"
-                      min={1}
-                      step="0.1"
-                      inputMode="decimal"
-                      value={newWeightKg}
-                      onChange={(e) => setNewWeightKg(e.target.value)}
-                      className="h-12 w-full rounded-lg border border-slate-200 bg-slate-50 px-4 text-base outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-100"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="text-sm font-medium text-slate-600">Заметка</span>
-                    <textarea
-                      value={newWeightNotes}
-                      onChange={(e) => setNewWeightNotes(e.target.value)}
-                      rows={3}
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-100"
-                    />
-                  </label>
-
-                  {weightSaveError ? <p className="text-sm text-red-600">{weightSaveError}</p> : null}
-
-                  <button
-                    type="button"
-                    onClick={() => void handleSaveWeight()}
-                    disabled={weightSaving}
-                    className="flex w-full items-center justify-center rounded-lg bg-green-600 px-4 py-3 font-semibold text-white transition hover:bg-green-700 disabled:opacity-60"
-                  >
-                    {weightSaving ? "Сохраняем..." : "Сохранить"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : null}
           </div>
+          <p className="text-sm text-mm-muted">Данные дневника не заменяют медицинскую консультацию. При хронических заболеваниях и аллергиях проконсультируйтесь со специалистом.</p>
+          <Dialog open={weightModalOpen} busy={weightSaving} onClose={closeWeightModal} dismissOnBackdrop title="Добавить взвешивание">
+            <form className="mt-4 space-y-4" onSubmit={event => { event.preventDefault(); if (!weightSaving) void handleSaveWeight(); }}>
+              <label className="mm-field">Вес, кг
+                <input type="number" step="0.1" min={1} required inputMode="decimal" value={newWeightKg} onChange={e => setNewWeightKg(e.target.value)} />
+              </label>
+              <label className="mm-field">Заметка
+                <textarea className="rounded-xl border border-mm-muted bg-mm-paper p-3 text-base" rows={3} value={newWeightNotes} onChange={e => setNewWeightNotes(e.target.value)} />
+              </label>
+              {weightSaveError && <p role="alert" className="meal-error">{weightSaveError}</p>}
+              <button className="mm-button mm-primary w-full" disabled={weightSaving}>{weightSaving ? "Сохраняем…" : "Сохранить"}</button>
+            </form>
+          </Dialog>
         </div>
       )}
     </AppShell>

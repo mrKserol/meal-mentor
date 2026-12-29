@@ -1,4 +1,4 @@
-import type { DiaryPeriodDay, DiarySnapshot, DiaryWeekDay } from "../../types/diary";
+import type { DiaryPeriodDay, DiaryWeekDay } from "../../types/diary";
 
 export type ChartDay = DiaryWeekDay | DiaryPeriodDay;
 
@@ -83,6 +83,9 @@ export const ANALYSIS_GROUPS: {
       { key: "saturated_fat_g", label: "Насыщенные жиры", unit: "г" },
       { key: "monounsaturated_fatty_acids_g", label: "Мононенасыщенные", unit: "г" },
       { key: "polyunsaturated_fatty_acids_g", label: "Полиненасыщенные", unit: "г" },
+      { key: "total_fat_g", label: "Общий жир по составу", unit: "г" },
+      { key: "saturated_fatty_acids_g", label: "Насыщенные жирные кислоты", unit: "г" },
+      { key: "fatty_acids_total_trans_mg", label: "Трансжирные кислоты", unit: "мг" },
       { key: "cholesterol_mg", label: "Холестерин", unit: "мг" },
     ],
   },
@@ -101,6 +104,8 @@ export const ANALYSIS_GROUPS: {
   {
     title: "Дополнительно",
     items: [
+      { key: "serving_size_g", label: "Масса порций", unit: "г" },
+      { key: "ash_g", label: "Зола", unit: "г" },
       { key: "water_g", label: "Вода", unit: "г" },
       { key: "alcohol_g", label: "Алкоголь", unit: "г" },
       { key: "caffeine_mg", label: "Кофеин", unit: "мг" },
@@ -119,31 +124,6 @@ export function chartDayLabel(d: ChartDay): string {
 
 export function formatFixedRu(n: number, frac = 1): string {
   return new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: frac }).format(n);
-}
-
-type PeriodStats = DiarySnapshot["week"] | DiarySnapshot["month"] | null;
-
-export function nutrientProfileValueMeals(activeStats: PeriodStats, key: string): number {
-  if (!activeStats) return 0;
-  return activeStats.detailed_avg_meals?.[key] ?? 0;
-}
-
-export function nutrientProfileValueAdditives(activeStats: PeriodStats, key: string): number {
-  if (!activeStats) return 0;
-  return activeStats.detailed_avg_additives?.[key] ?? 0;
-}
-
-/** @deprecated use nutrientProfileValueMeals / nutrientProfileValueAdditives */
-export function nutrientProfileValue(activeStats: PeriodStats, key: string): number {
-  if (!activeStats) return 0;
-  if (key === "fat_g") return activeStats.avg_fat_g ?? 0;
-  if (key === "sugar_g") return activeStats.avg_sugar_g ?? 0;
-  if (key === "saturated_fat_g") return activeStats.avg_saturated_fat_g ?? 0;
-  return activeStats.detailed_avg?.[key] ?? 0;
-}
-
-export function nutrientProfileRowVisible(mealsVal: number, addVal: number): boolean {
-  return Math.abs(mealsVal) > 1e-6 || Math.abs(addVal) > 1e-6;
 }
 
 export function nutrientProfilePeriodTitle(period: "week" | "month"): string {
@@ -175,4 +155,8 @@ export function nutrientProfileFracDigits(key: string): number {
   if (key.endsWith("_mcg") || key.endsWith("_iu")) return 0;
   if (key.endsWith("_g")) return 2;
   return 1;
+}
+
+export function quantity(value: number | null | undefined, unit: string, digits = 1) {
+  return value == null || !Number.isFinite(value) ? "–" : formatFixedRu(value, digits) + " " + unit;
 }

@@ -1,45 +1,20 @@
 import { PrivatePhoto } from "../PrivatePhoto";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Apple,
-  Beef,
-  ChevronLeft,
-  ChevronRight,
-  Coffee,
-  Droplet,
-  EggFried,
-  Flame,
-  Leaf,
-  Salad,
-  Target,
-  Wheat,
-  X,
+  Apple, ChevronLeft, ChevronRight, Coffee, Salad,
 } from "lucide-react";
 
 import { getMyNutritionTarget } from "../../api/authApi";
 import type { MyNutritionTargetEnvelope } from "../../types/auth";
 import { deleteMyMeal, getMyMealsForDay, shiftMyMealDate } from "../../api/diaryApi";
 import { EditMealModal } from "../layout/EditMealModal";
-import { MealMacroInline, MealMacroLines } from "../meals/MealMacroLines";
+import { Dialog, ConfirmDialog } from "../ui/Dialog";
+import { quantity } from "./diaryStatsUtils";
 import type { NutritionTarget } from "../../types/auth";
 import { AdditiveIntakesDayModal } from "../additives/AdditiveIntakesDayModal";
 import type { DayNutritionTotals, WebMealDayItemLine, WebMealDayRow, WebMealsDayResponse } from "../../types/mealsDay";
 import { zeroDayNutritionTotals } from "../../types/mealsDay";
-import { formatIntRu, formatMacroGramsRu } from "../../utils/recentMeals";
-
 const DELETE_PANEL_PX = 96;
-
-type GoalIconKind = "calories" | "protein" | "fat" | "carbs" | "fiber" | "water";
-
-type DayGoalItem = {
-  id: string;
-  label: string;
-  current: string;
-  target?: string;
-  percent?: number;
-  tone: "green" | "orange" | "slate" | "blue";
-  icon: GoalIconKind;
-};
 
 function formatLocalYmd(d: Date): string {
   const y = d.getFullYear();
@@ -74,42 +49,11 @@ function pctCurrentTarget(current: number, target: number): number {
   return Math.round((100 * current) / target);
 }
 
-function goalToneFromPercent(percent: number): DayGoalItem["tone"] {
-  if (percent > 100) return "orange";
-  if (percent >= 60) return "green";
-  return "slate";
-}
-
-function getGoalIcon(icon: GoalIconKind) {
-  if (icon === "calories") return Flame;
-  if (icon === "protein") return Beef;
-  if (icon === "fat") return EggFried;
-  if (icon === "fiber") return Leaf;
-  if (icon === "water") return Droplet;
-  return Wheat;
-}
-
-function goalStrokeClass(tone: DayGoalItem["tone"]): string {
-  if (tone === "green") return "stroke-green-600";
-  if (tone === "orange") return "stroke-orange-500";
-  if (tone === "blue") return "stroke-sky-500";
-  return "stroke-slate-700";
-}
-
-function goalIconClass(tone: DayGoalItem["tone"]): string {
-  if (tone === "green") return "text-green-600";
-  if (tone === "orange") return "text-orange-500";
-  if (tone === "blue") return "text-sky-600";
-  return "text-slate-700";
-}
-
-function buildDayGoals(
+export function buildDayGoals(
   nutritionTarget: NutritionTarget | null,
   meals: WebMealDayRow[],
   additiveTotals: DayNutritionTotals,
-): DayGoalItem[] {
-  if (!nutritionTarget) return [];
-
+) {
   const mealTotals = meals.reduce(
     (acc, meal) => ({
       calories: acc.calories + meal.calories,
@@ -131,114 +75,41 @@ function buildDayGoals(
     water_g: mealTotals.water_g + additiveTotals.water_g,
   };
 
-  const c = pctCurrentTarget(totals.calories, nutritionTarget.target_calories);
-  const p = pctCurrentTarget(totals.protein_g, nutritionTarget.target_protein_g);
-  const f = pctCurrentTarget(totals.fat_g, nutritionTarget.target_fat_g);
-  const cb = pctCurrentTarget(totals.carbs_g, nutritionTarget.target_carbs_g);
-  const fib = pctCurrentTarget(totals.fiber_g, nutritionTarget.target_fiber_g);
-
-  return [
-    {
-      id: "calories",
-      label: "Калории",
-      current: formatIntRu(totals.calories),
-      target: `${formatIntRu(nutritionTarget.target_calories)} kcal`,
-      percent: c,
-      tone: goalToneFromPercent(c),
-      icon: "calories",
-    },
-    {
-      id: "protein",
-      label: "Белки",
-      current: formatIntRu(totals.protein_g),
-      target: `${formatIntRu(nutritionTarget.target_protein_g)} г`,
-      percent: p,
-      tone: goalToneFromPercent(p),
-      icon: "protein",
-    },
-    {
-      id: "fat",
-      label: "Жиры",
-      current: formatIntRu(totals.fat_g),
-      target: `${formatIntRu(nutritionTarget.target_fat_g)} г`,
-      percent: f,
-      tone: goalToneFromPercent(f),
-      icon: "fat",
-    },
-    {
-      id: "carbs",
-      label: "Углеводы",
-      current: formatIntRu(totals.carbs_g),
-      target: `${formatIntRu(nutritionTarget.target_carbs_g)} г`,
-      percent: cb,
-      tone: goalToneFromPercent(cb),
-      icon: "carbs",
-    },
-    {
-      id: "fiber",
-      label: "Клетчатка",
-      current: formatIntRu(totals.fiber_g),
-      target: `${formatMacroGramsRu(nutritionTarget.target_fiber_g)} г`,
-      percent: fib,
-      tone: goalToneFromPercent(fib),
-      icon: "fiber",
-    },
-    {
-      id: "water",
-      label: "Вода",
-      current: `${formatIntRu(totals.water_g)} мл`,
-      tone: "blue",
-      icon: "water",
-    },
-  ];
+  const fields = [
+    ["calories", "Калории", nutritionTarget?.target_calories, "ккал"],
+    ["protein_g", "Белки", nutritionTarget?.target_protein_g, "г"],
+    ["fat_g", "Жиры", nutritionTarget?.target_fat_g, "г"],
+    ["carbs_g", "Углеводы", nutritionTarget?.target_carbs_g, "г"],
+    ["fiber_g", "Клетчатка", nutritionTarget?.target_fiber_g, "г"],
+    ["water_g", "Вода", null, "мл"],
+  ] as const;
+  return fields.map(([key,label,goal,unit]) => {
+    const known = totals[key] !== 0 || meals.some(meal => mealValue(meal, key) != null);
+    const value = known ? totals[key] : null;
+    const target = goal != null && goal > 0 ? goal : null;
+    return { key, label, value, target, unit,
+      percent: value != null && target != null ? pctCurrentTarget(value, target) : null };
+  });
 }
 
-function DayGoalProgress({ item }: { item: DayGoalItem }) {
-  const Icon = getGoalIcon(item.icon);
-  const strokeClass = goalStrokeClass(item.tone);
-  const iconClass = goalIconClass(item.tone);
-  const ringPercent = item.percent == null ? 100 : Math.min(Math.max(item.percent, 0), 100);
+type Metric = keyof DayNutritionTotals;
 
-  return (
-    <div className="flex min-w-0 items-center gap-2">
-      <div className="relative h-9 w-9 shrink-0">
-        <svg className="h-full w-full -rotate-90" viewBox="0 0 36 36" aria-hidden>
-          <circle className="stroke-slate-100" cx="18" cy="18" fill="none" r="16" strokeWidth="3" />
-          <circle
-            className={strokeClass}
-            cx="18"
-            cy="18"
-            fill="none"
-            r="16"
-            strokeDasharray={`${ringPercent}, 100`}
-            strokeLinecap="round"
-            strokeWidth="3"
-          />
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <Icon className={`h-4 w-4 ${iconClass}`} aria-hidden />
-        </div>
-      </div>
-      <div className="min-w-0">
-        <p className="truncate text-xs font-semibold text-slate-900">{item.label}</p>
-        <p className="whitespace-nowrap text-[11px] text-slate-500">
-          {item.target ? `${item.current} / ${item.target}` : item.current}
-        </p>
-      </div>
-      {item.percent != null ? (
-        <span className="ml-auto shrink-0 text-xs font-bold text-slate-700">{item.percent}%</span>
-      ) : null}
-    </div>
-  );
+export function mealValue(meal: WebMealDayRow, key: Metric) {
+  const value = meal[key];
+  if (value !== 0 || meal.nutrition_complete !== false) return value ?? null;
+  const known = meal.items.some(item => {
+    if (key === "calories" || key === "protein_g" || key === "fat_g" || key === "carbs_g" || key === "fiber_g")
+      return item[key] != null;
+    const nutrient = key.replace(/_(mg|g)$/, "");
+    return item.nutrients?.[nutrient]?.value != null;
+  });
+  return known ? value : null;
 }
 
-function MealIconCard({ mealType }: { mealType: string | null }) {
-  const Icon = getMealIcon(mealType);
-  return (
-    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-      <Icon className="h-7 w-7" aria-hidden />
-    </div>
-  );
+function macros(item: WebMealDayItemLine | WebMealDayRow) {
+  const get = (key: "protein_g" | "fat_g" | "carbs_g") =>
+    quantity("items" in item ? mealValue(item, key) : item[key], "г");
+  return "Б " + get("protein_g") + " · Ж " + get("fat_g") + " · У " + get("carbs_g");
 }
 
 function predictionHeading(m: WebMealDayRow): string {
@@ -246,7 +117,7 @@ function predictionHeading(m: WebMealDayRow): string {
   if (p) return p;
   const u = (m.user_text || "").trim();
   if (u) return u.length <= 120 ? u : `${u.slice(0, 119)}…`;
-  return "—";
+  return "Приём пищи";
 }
 
 function SwipeMealRow({
@@ -314,25 +185,30 @@ function SwipeMealRow({
   };
 
   return (
-    <div className="relative overflow-hidden border-b border-slate-100 last:border-b-0">
+    <div className="relative overflow-hidden rounded-2xl">
       <div
-        className="absolute inset-y-0 right-0 z-0 flex w-[96px] items-stretch justify-stretch bg-red-600"
+        className="absolute inset-y-0 right-0 z-0 w-[96px] mm-danger"
+        hidden={offset === 0}
         aria-hidden={offset === 0}
       >
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || offset === 0}
           onClick={(ev) => {
             ev.stopPropagation();
             void onDelete();
           }}
-          className="w-full text-center text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+          className="h-full w-full text-center text-sm font-bold text-white transition hover:brightness-95 disabled:opacity-50"
         >
           Удалить
         </button>
       </div>
       <div
-        role="presentation"
+        role="button" tabIndex={0}
+        onKeyDown={event => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpen(); }
+          if (event.key === "Escape") setOffset(0);
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -342,20 +218,12 @@ function SwipeMealRow({
           transform: `translateX(${offset}px)`,
           touchAction: "pan-y",
         }}
-        className="relative z-10 cursor-pointer bg-white"
+        className="relative z-10 cursor-pointer bg-mm-paper focus-visible:outline-offset-[-4px]"
       >
         {children}
       </div>
     </div>
   );
-}
-
-function mealTotalsMacros(m: WebMealDayRow): { p: number; f: number; c: number } {
-  return {
-    p: m.protein_g ?? 0,
-    f: m.fat_g ?? 0,
-    c: m.carbs_g ?? 0,
-  };
 }
 
 function sodiumMgToSaltG(sodiumMg: number): number {
@@ -367,18 +235,9 @@ function formatMealDateLine(dateLocal: string | undefined, timeLocal: string): s
   const [y, m, d] = dateLocal.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
   const weekday = new Intl.DateTimeFormat("ru-RU", { weekday: "long" }).format(dt);
-  const dayMonth = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(dt);
+  const dayMonth = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(dt);
   const weekdayCap = weekday.charAt(0).toUpperCase() + weekday.slice(1);
   return `${weekdayCap}, ${dayMonth} в ${timeLocal}`;
-}
-
-function itemLineMacros(it: WebMealDayItemLine): { p: number; f: number; c: number; fiber: number } {
-  return {
-    p: it.protein_g ?? 0,
-    f: it.fat_g ?? 0,
-    c: it.carbs_g ?? 0,
-    fiber: it.fiber_g ?? 0,
-  };
 }
 
 function MealDayDetailModal({
@@ -401,301 +260,80 @@ function MealDayDetailModal({
   deleting?: boolean;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState(false);
-  const [shiftConfirm, setShiftConfirm] = useState<1 | -1 | null>(null);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const large = meal.meal_photo_large_url || meal.meal_photo_thumb_url;
-  const pred = predictionHeading(meal);
-  const totM = mealTotalsMacros(meal);
-  const totalFiber = meal.fiber_g ?? 0;
-  const totalSugar = meal.sugar_g ?? 0;
-  const totalSalt = sodiumMgToSaltG(meal.sodium_mg ?? 0);
-  const totalSatFat = meal.saturated_fat_g ?? 0;
-  const totalWater = meal.water_g ?? 0;
-  useEffect(() => {
-    setDetailsOpen(false);
-  }, [meal.id]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="meal-detail-title"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
-        <div className="sticky top-0 z-10 flex justify-end border-b border-slate-100 bg-white/95 px-2 py-1 backdrop-blur">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
-            aria-label="Закрыть"
-          >
-            <X className="h-6 w-6" />
-          </button>
-        </div>
-        {large ? (
-          <div className="bg-slate-900">
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(true)}
-              className="block w-full cursor-zoom-in"
-              aria-label="Увеличить фото"
-            >
-              <PrivatePhoto src={large} alt="" className="mx-auto max-h-[min(55vh,480px)] w-full object-contain" />
-            </button>
-          </div>
-        ) : (
-          <div className="flex h-48 items-center justify-center bg-slate-100 text-slate-400">Нет фото</div>
-        )}
-        <div className="space-y-3 p-5">
-          <h2 id="meal-detail-title" className="text-xl font-semibold leading-snug text-slate-900">
-            {pred}
-          </h2>
-          <p className="text-sm font-medium text-slate-500">{formatMealDateLine(meal.date_local, meal.time_local)}</p>
-          <p className="text-sm leading-relaxed text-slate-800">
-            <span className="font-medium text-slate-900">Состав:</span> {meal.composition}
-          </p>
-          {meal.nutrition_complete === false ? (
-            <div className="text-sm text-amber-900">
-              <p className="font-semibold">{meal.items.some((item) => item.calories != null)
-                ? `Учтено: ${formatIntRu(meal.calories)} ккал` : "Калории не рассчитаны"}</p>
-              <p>Итог блюда неполный</p>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-slate-900">{formatIntRu(meal.calories)} kcal</p>
-              <MealMacroInline proteinG={totM.p} fatG={totM.f} carbsG={totM.c} className="text-sm font-normal" />
-            </div>
-          )}
-
-          <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => setDetailsOpen((open) => !open)}
-                aria-expanded={detailsOpen}
-                className="flex w-full items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                {detailsOpen ? "− Подробнее" : "+ Подробнее"}
-              </button>
-              {detailsOpen ? (
-                <div className="space-y-3">
-                  <p className="text-sm text-slate-600">
-                    Клетчатка: {formatMacroGramsRu(totalFiber)} г · Сахар: {formatMacroGramsRu(totalSugar)} г · Соль:{" "}
-                    {formatMacroGramsRu(totalSalt)} г · Насыщенные жиры: {formatMacroGramsRu(totalSatFat)} г · Вода:{" "}
-                    {formatMacroGramsRu(totalWater)} г
-                  </p>
-                  {meal.items.length > 0 ? (
-                  <ul className="divide-y divide-slate-100 rounded-lg border border-slate-100 text-sm">
-                    {meal.items.map((it) => {
-                      const im = itemLineMacros(it);
-                      return (
-                        <li key={it.id} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2">
-                          <div className="min-w-0 flex-1">
-                            <span className="text-slate-800">
-                              {it.display_name || it.name_translated || it.item_name || "—"}
-                              {it.estimated_weight_g != null ? ` · ${it.estimated_weight_g} г` : ""}
-                            </span>
-                            {it.nutrition_match?.status === "unresolved" || it.nutrition_match?.status === "needs_clarification" ? (
-                              <p className="text-xs text-amber-900">
-                                {it.nutrition_match.status === "unresolved" ? "Нет данных" : "Уточните продукт"}
-                              </p>
-                            ) : (
-                              <MealMacroInline
-                                proteinG={im.p}
-                                fatG={im.f}
-                                carbsG={im.c}
-                                fiberG={im.fiber}
-                                className="mt-1 block text-xs text-slate-500"
-                              />
-                            )}
-                            {it.nutrition_match?.status === "estimated" && (readonly ? (
-                              <p className="text-xs text-amber-900" title={it.nutrition_match.reason}>По каталогу</p>
-                            ) : <button type="button" className="block text-xs text-amber-900 underline"
-                                title={it.nutrition_match.estimate_basis_ru || it.nutrition_match.reason}
-                                onClick={onEdit}>Уточнить</button>)}
-                          </div>
-                          <div className="shrink-0 text-right text-slate-500">
-                            {it.calories != null ? (
-                              <span className="block whitespace-nowrap">{formatIntRu(it.calories)} kcal</span>
-                            ) : null}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-
-          {!readonly ? (
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={onEdit}
-                className="w-full rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
-              >
-                Редактировать
-              </button>
-
-              {onShiftDate ? (
-                shiftConfirm !== null ? (
-                  <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5">
-                    <span className="flex-1 text-sm font-medium text-slate-700">
-                      {shiftConfirm === -1
-                        ? "Переместить приём пищи на день назад?"
-                        : "Переместить приём пищи на день вперёд?"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const delta = shiftConfirm;
-                        setShiftConfirm(null);
-                        onShiftDate(delta);
-                      }}
-                      disabled={shiftingDate}
-                      className="rounded-lg bg-green-600 px-3 py-1 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
-                    >
-                      Да
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShiftConfirm(null)}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                    >
-                      Нет
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShiftConfirm(-1)}
-                      disabled={shiftingDate}
-                      className="flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-green-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      aria-label="Переместить на день назад"
-                    >
-                      <ChevronLeft className="h-5 w-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShiftConfirm(1)}
-                      disabled={shiftingDate}
-                      className="flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-green-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      aria-label="Переместить на день вперёд"
-                    >
-                      <ChevronRight className="h-5 w-5" />
-                    </button>
-                  </div>
-                )
-              ) : null}
-
-              {onDelete ? (
-                deleteConfirm ? (
-                  <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5">
-                    <span className="flex-1 text-sm font-medium text-red-700">Удалить приём пищи?</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteConfirm(false);
-                        onDelete();
-                      }}
-                      disabled={deleting}
-                      className="rounded-lg bg-red-600 px-3 py-1 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
-                    >
-                      Да
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteConfirm(false)}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                    >
-                      Нет
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setDeleteConfirm(true)}
-                    disabled={deleting}
-                    className="w-full rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
-                  >
-                    Удалить
-                  </button>
-                )
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      {lightboxOpen && large ? (
-        <div
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Просмотр фото"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setLightboxOpen(false);
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(false)}
-            className="absolute right-3 top-3 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/25"
-            aria-label="Закрыть"
-          >
-            <X className="h-6 w-6" />
-          </button>
-          <PrivatePhoto
-            src={large}
-            alt=""
-            className="max-h-screen max-w-full cursor-zoom-out object-contain p-2"
-            onClick={() => setLightboxOpen(false)}
-          />
-        </div>
-      ) : null}
+  const [shift, setShift] = useState<1 | -1 | null>(null);
+  const [zoom, setZoom] = useState(false);
+  const photo = meal.meal_photo_large_url || meal.meal_photo_thumb_url;
+  const sodium = mealValue(meal, "sodium_mg");
+  return <Dialog open title={predictionHeading(meal)} onClose={onClose} dismissOnBackdrop busy={deleting || shiftingDate}>
+    <div className="mt-3 space-y-3">
+      <p className="text-sm text-mm-muted">{formatMealDateLine(meal.date_local, meal.time_local)}</p>
+      {photo && <button className="block w-full" aria-label="Увеличить фото" onClick={() => setZoom(true)}>
+        <PrivatePhoto src={photo} alt="Фото блюда" className="max-h-60 w-full rounded-xl object-cover" />
+      </button>}
+      <p>{meal.composition}</p>
+      <MealNumbers meal={meal} />
+      <button className="mm-button mm-soft w-full" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)}>
+        {detailsOpen ? "Свернуть" : "Подробнее"}
+      </button>
+      {detailsOpen && <>
+        <p className="text-sm text-mm-muted">Клетчатка {quantity(mealValue(meal,"fiber_g"),"г")} · Сахар {quantity(mealValue(meal,"sugar_g"),"г")} · Соль {quantity(sodium == null ? null : sodiumMgToSaltG(sodium),"г",2)} · Насыщенные жиры {quantity(mealValue(meal,"saturated_fat_g"),"г")} · Вода {quantity(mealValue(meal,"water_g"),"г")}</p>
+        <ul>{meal.items.map(item => <li key={item.id} className="border-b border-mm-line py-3">
+          <b>{item.display_name || item.name_translated || item.item_name || "–"}</b> · {item.estimated_weight_g == null ? "Уточните вес" : quantity(item.estimated_weight_g,"г")}
+          <p className="text-sm">{quantity(item.calories,"ккал",0)} · {macros(item)} · Клетчатка {quantity(item.fiber_g,"г")}</p>
+          {item.nutrition_match?.status === "unresolved" && <p className="text-mm-warning">Нет данных</p>}
+          {item.nutrition_match?.status === "needs_clarification" && <p className="text-mm-warning">Уточните продукт</p>}
+          {item.nutrition_match?.status === "estimated" && <div className="text-sm text-mm-warning">
+            {item.nutrition_match.estimate_basis_ru || item.nutrition_match.reason || "По каталогу"}
+            {!readonly && <button className="mm-button mm-quiet" onClick={onEdit}>Уточнить</button>}
+          </div>}
+        </li>)}</ul>
+      </>}
+      {!readonly && <div className="flex flex-wrap gap-2">
+        <button className="mm-button mm-primary grow" onClick={onEdit}>Редактировать</button>
+        {onDelete && <button className="mm-button mm-danger grow" onClick={onDelete}>Удалить</button>}
+        {onShiftDate && <div className="flex w-full flex-wrap gap-2">
+          <button className="mm-button mm-soft grow" onClick={() => setShift(-1)}>На день назад</button>
+          <button className="mm-button mm-soft grow" onClick={() => setShift(1)}>На день вперёд</button>
+        </div>}
+      </div>}
     </div>
-  );
+    <ConfirmDialog open={shift != null} title="Перенести запись?" message={shift === -1 ? "На предыдущий день" : "На следующий день"}
+      onClose={() => setShift(null)} confirmLabel="Перенести" busy={shiftingDate}
+      onConfirm={() => { if (shift) onShiftDate?.(shift); setShift(null); }} />
+    {photo && <Dialog open={zoom} title="Фото блюда" onClose={() => setZoom(false)} dismissOnBackdrop className="!w-[min(94vw,64rem)]">
+      <PrivatePhoto src={photo} alt="Фото блюда" className="max-h-[75dvh] w-full object-contain" onClick={() => setZoom(false)} />
+    </Dialog>}
+  </Dialog>;
+}
+
+function MealNumbers({ meal }: { meal: WebMealDayRow }) {
+  return <div>
+    {meal.nutrition_complete === false && <p className="text-sm font-semibold text-mm-warning">Итог блюда неполный</p>}
+    <strong className="text-mm-accent">{quantity(mealValue(meal,"calories"),"ккал",0)}</strong>
+    <p className="text-sm text-mm-muted">{macros(meal)}</p>
+  </div>;
 }
 
 function MealDayRowContent({ meal }: { meal: WebMealDayRow }) {
-  const thumb = meal.meal_photo_thumb_url;
-  const pred = predictionHeading(meal);
-  const tm = mealTotalsMacros(meal);
-
-  return (
-    <div className="flex w-full items-start gap-3 p-4 text-left transition hover:bg-slate-50 md:p-5">
-      {meal.nutrition_complete !== false && <div className="flex w-[4.5rem] shrink-0 flex-col items-end pt-0.5 sm:w-16">
-        <span className="text-base font-bold leading-none text-slate-900">{formatIntRu(meal.calories)}</span>
-        <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">kcal</span>
-        <MealMacroLines proteinG={tm.p} fatG={tm.f} carbsG={tm.c} className="mt-1" />
-      </div>}
-      {thumb ? (
-        <PrivatePhoto src={thumb} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
-      ) : (
-        <MealIconCard mealType={meal.meal_type} />
-      )}
-      <div className="min-w-0 flex-1">
-        <h3 className="text-base font-semibold leading-snug text-slate-900">{pred}</h3>
-        <p className="mt-1 text-sm text-slate-600">Приём пищи в {meal.time_local}</p>
-        {meal.nutrition_complete === false && <p className="text-sm text-amber-900">
-          {meal.items.some((item) => item.calories != null) ? `Учтено: ${formatIntRu(meal.calories)} ккал. ` : ""}
-          Итог блюда неполный
-        </p>}
-        <p className="mt-2 hidden text-sm leading-relaxed text-slate-700 md:block">
-          <span className="font-medium text-slate-800">Состав:</span> {meal.composition}
-        </p>
-      </div>
+  const thumb = meal.meal_photo_thumb_url || meal.meal_photo_large_url;
+  const Icon = getMealIcon(meal.meal_type);
+  return <div className="flex items-start gap-3 p-4">
+    <div className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-mm-soft text-mm-accent sm:size-20">
+      <Icon aria-hidden />
+      {thumb && <PrivatePhoto src={thumb} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />}
     </div>
-  );
+    <div className="min-w-0 grow">
+      <p className="text-sm text-mm-muted">{meal.meal_type_label} · {meal.time_local}</p>
+      <h3 className="font-bold">{predictionHeading(meal)}</h3>
+      <p className="my-1 hidden text-sm text-mm-muted md:block">{meal.composition}</p>
+      <MealNumbers meal={meal} />
+    </div>
+    <ChevronRight className="hidden shrink-0 self-center text-mm-muted sm:block" size={18} />
+  </div>;
 }
 
 interface MealHistoryDaySectionProps {
+  today?: string;
   accessToken: string;
   nutritionTarget: NutritionTarget | null;
   onMealsChanged?: () => void;
@@ -709,6 +347,7 @@ interface MealHistoryDaySectionProps {
 }
 
 export function MealHistoryDaySection({
+  today,
   accessToken,
   nutritionTarget,
   onMealsChanged,
@@ -719,7 +358,8 @@ export function MealHistoryDaySection({
   getMealsForDay = getMyMealsForDay,
   getNutritionTargetForDay = getMyNutritionTarget,
 }: MealHistoryDaySectionProps) {
-  const [day, setDay] = useState(() => formatLocalYmd(new Date()));
+  // The rolling week ends on the account’s local day, which may differ from the browser date.
+  const [day, setDay] = useState(() => today ?? formatLocalYmd(new Date()));
   const [items, setItems] = useState<WebMealDayRow[]>([]);
   const [dayNutritionTarget, setDayNutritionTarget] = useState<NutritionTarget | null>(nutritionTarget);
   const [phase, setPhase] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -732,7 +372,11 @@ export function MealHistoryDaySection({
   const [additiveModalOpen, setAdditiveModalOpen] = useState(false);
   const openedInitialMealIdRef = useRef<number | null>(null);
 
+  const [remove, setRemove] = useState<WebMealDayRow | null>(null);
+  const [actionError, setActionError] = useState("");
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latest.current;
     setPhase("loading");
     setError(null);
     try {
@@ -740,11 +384,13 @@ export function MealHistoryDaySection({
         getMealsForDay(accessToken, day),
         getNutritionTargetForDay(accessToken, day),
       ]);
+      if (request !== latest.current) return;
       setItems(mealsRes.items);
       setAdditiveTotals(mealsRes.additive_totals ?? zeroDayNutritionTotals());
       setDayNutritionTarget(targetRes.nutrition_target);
       setPhase("ready");
     } catch (e) {
+      if (request !== latest.current) return;
       setError(e instanceof Error ? e.message : "Не удалось загрузить приёмы");
       setPhase("error");
     }
@@ -752,11 +398,7 @@ export function MealHistoryDaySection({
 
   useEffect(() => {
     void load();
-  }, [load]);
-
-  useEffect(() => {
-    if (refreshToken > 0) void load();
-  }, [refreshToken, load]);
+  }, [load, refreshToken]);
 
   useEffect(() => {
     if (initialOpenMealId == null) {
@@ -773,7 +415,7 @@ export function MealHistoryDaySection({
     openedInitialMealIdRef.current = initialOpenMealId;
   }, [initialOpenMealId, items, phase]);
 
-  const todayYmd = useMemo(() => formatLocalYmd(new Date()), []);
+  const todayYmd = useMemo(() => today ?? formatLocalYmd(new Date()), [today]);
   const tomorrowYmd = useMemo(() => addDaysYmd(todayYmd, 1), [todayYmd]);
   const dateLabel = useMemo(() => ymdToRuLong(day), [day]);
   const dayGoals = useMemo(
@@ -790,9 +432,12 @@ export function MealHistoryDaySection({
     setDeletingId(id);
     try {
       await deleteMyMeal(accessToken, id);
+      setRemove(null);
       setDetail((d) => (d?.id === id ? null : d));
       await load();
       onMealsChanged?.();
+    } catch {
+      setActionError("Не удалось удалить запись. Попробуйте ещё раз.");
     } finally {
       setDeletingId(null);
     }
@@ -806,142 +451,63 @@ export function MealHistoryDaySection({
       setDetail(null);
       await load();
       onMealsChanged?.();
+    } catch {
+      setActionError("Не удалось перенести запись.");
     } finally {
       setShiftingMealId(null);
     }
   };
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 p-5 md:p-6">
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-          <div className="min-w-0">
-            <h2 className="text-xl font-semibold text-slate-900">История приёмов пищи</h2>
-            <p className="mt-1 text-sm capitalize text-slate-500">{dateLabel}</p>
-            <div className="mt-4 flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setDay((d) => addDaysYmd(d, -1))}
-                className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50"
-                aria-label="Предыдущий день"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <input
-                type="date"
-                value={day}
-                max={tomorrowYmd}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (!v) return;
-                  setDay(v > tomorrowYmd ? tomorrowYmd : v);
-                }}
-                className="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-800"
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  setDay((d) => {
-                    const next = addDaysYmd(d, 1);
-                    return next > tomorrowYmd ? d : next;
-                  })
-                }
-                disabled={day >= tomorrowYmd}
-                className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="Следующий день"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
+    <section>
+      <div className="journal-grid">
+        <div className="space-y-4">
+          <div className="mm-panel !p-3">
+            <div className="flex items-center justify-between gap-1">
+              <button className="mm-button mm-icon mm-soft" aria-label="Предыдущий день" onClick={() => setDay(addDaysYmd(day,-1))}><ChevronLeft /></button>
+              <input aria-label="Дата дневника" className="min-h-11 w-full min-w-0 rounded-xl bg-mm-bg px-1 text-center" type="date" value={day} max={tomorrowYmd}
+                onChange={event => { if (event.target.value) setDay(event.target.value > tomorrowYmd ? tomorrowYmd : event.target.value); }} />
+              <button className="mm-button mm-icon mm-soft" aria-label="Следующий день" disabled={day >= tomorrowYmd} onClick={() => setDay(addDaysYmd(day,1))}><ChevronRight /></button>
             </div>
-            {!readonly ? (
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                {onAddMealForDay ? (
-                  <button
-                    type="button"
-                    onClick={() => onAddMealForDay(day)}
-                    title="Добавить приём за выбранный день"
-                    className="w-full rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700 sm:flex-1"
-                  >
-                    + Прием пищи
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => setAdditiveModalOpen(true)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 sm:flex-1"
-                >
-                  Дополнительно
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="w-full rounded-xl border border-slate-100 bg-slate-50/70 p-4 xl:max-w-2xl">
-            <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white">
-                <Target className="h-4 w-4 text-green-600" aria-hidden />
-              </div>
-              <h3 className="text-sm font-semibold text-slate-900">Дневные нормы</h3>
+            <div className="mt-2 flex flex-wrap items-center justify-between text-sm text-mm-muted">
+              <span>{dateLabel}</span>
+              {day !== todayYmd && <button className="journal-link" onClick={() => setDay(todayYmd)}>Сегодня</button>}
             </div>
-
-            {dayGoals.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                Цели не рассчитаны. Заполните профиль (вес, цель, активность), чтобы появились нормы КБЖУ.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {dayGoals.map((item) => (
-                  <DayGoalProgress key={item.id} item={item} />
-                ))}
-              </div>
-            )}
           </div>
+          {phase === "ready" && <div className="journal-goals space-y-2">
+            <h2 className="sr-only md:not-sr-only">Сводка дня</h2>
+            {!dayNutritionTarget && <p>На эту дату цели не рассчитаны.</p>}
+            {items.some(m => m.nutrition_complete === false) && <p className="rounded-xl bg-mm-warning-bg p-3 text-sm text-mm-warning">Итог дня неполный. Учтены только известные значения.</p>}
+            {dayGoals.map(({key,label,value,target,unit,percent}) => <div key={key}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
+                {label}
+                <span><strong className={key === "calories" ? "text-2xl" : "text-base"}>{quantity(value,unit,key === "calories" ? 0 : 1)}</strong>
+                  {target != null && " / " + quantity(target,unit,key === "calories" ? 0 : 1)}
+                  {percent != null && " · " + percent + "%"}</span>
+              </div>
+              {percent != null && <progress aria-label={label} max={100} value={Math.min(100,percent)} />}
+            </div>)}
+          </div>}
+          {!readonly && <div className="flex flex-wrap gap-2">
+            {onAddMealForDay && <button className="mm-button mm-primary grow" onClick={() => onAddMealForDay(day)}>+ Приём пищи</button>}
+            <button className="mm-button mm-soft grow" onClick={() => setAdditiveModalOpen(true)}>Дополнительно</button>
+          </div>}
+        </div>
+        <div className="space-y-3">
+          <h2>История приёмов пищи</h2>
+          {phase === "loading" && <p role="status">Загружаем записи…</p>}
+          {phase === "error" && <div role="alert" className="mm-panel">{error}<button className="journal-link" onClick={load}>Повторить</button></div>}
+          {phase === "ready" && !items.length && <p className="mm-panel">За этот день записей нет.</p>}
+          {phase === "ready" && items.map(meal => readonly ?
+            <div key={meal.id} className="rounded-2xl bg-mm-paper" tabIndex={0} role="button" onClick={() => setDetail(meal)}
+              onKeyDown={e => { if (e.key === "Enter" || e.key === " ") {e.preventDefault(); setDetail(meal);} }}>
+              <MealDayRowContent meal={meal} />
+            </div> :
+            <SwipeMealRow key={meal.id} disabled={deletingId === meal.id} onDelete={() => setRemove(meal)} onOpen={() => setDetail(meal)}>
+              <MealDayRowContent meal={meal} />
+            </SwipeMealRow>)}
         </div>
       </div>
-
-      {phase === "loading" && items.length === 0 ? (
-        <p className="p-8 text-center text-slate-500">Загрузка…</p>
-      ) : null}
-      {phase === "error" && error ? (
-        <p className="p-6 text-center text-sm text-red-600">{error}</p>
-      ) : null}
-      {phase === "ready" && items.length === 0 ? (
-        <div className="p-8 text-center text-slate-500">
-          <p>За этот день записей нет.</p>
-        </div>
-      ) : null}
-
-      <div>
-        {items.map((meal) =>
-          readonly ? (
-            <div
-              key={meal.id}
-              className="cursor-pointer border-b border-slate-100 last:border-b-0"
-              onClick={() => setDetail(meal)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setDetail(meal);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-            >
-              <MealDayRowContent meal={meal} />
-            </div>
-          ) : (
-            <SwipeMealRow
-              key={meal.id}
-              disabled={deletingId === meal.id}
-              onDelete={() => void handleDelete(meal.id)}
-              onOpen={() => setDetail(meal)}
-            >
-              <MealDayRowContent meal={meal} />
-            </SwipeMealRow>
-          ),
-        )}
-      </div>
-
       {detail ? (
         <MealDayDetailModal
           meal={detail}
@@ -952,7 +518,7 @@ export function MealHistoryDaySection({
             setDetail(null);
           }}
           onShiftDate={!readonly ? (delta) => void handleShiftDate(detail.id, delta) : undefined}
-          onDelete={!readonly ? () => void handleDelete(detail.id) : undefined}
+          onDelete={!readonly ? () => setRemove(detail) : undefined}
           shiftingDate={shiftingMealId === detail.id}
           deleting={deletingId === detail.id}
         />
@@ -971,6 +537,10 @@ export function MealHistoryDaySection({
         />
       ) : null}
 
+      <ConfirmDialog open={!!remove} destructive busy={deletingId != null} title="Удалить приём пищи?"
+        message={remove && predictionHeading(remove)} confirmLabel="Удалить" onClose={() => setRemove(null)}
+        onConfirm={() => { if (remove) void handleDelete(remove.id); }} />
+      <Dialog open={!!actionError} title="Ошибка" onClose={() => setActionError("")}><p role="alert">{actionError}</p></Dialog>
       <AdditiveIntakesDayModal
         open={additiveModalOpen}
         dateYmd={day}

@@ -4,10 +4,10 @@ import type { WeightMeasurementPeriod, WeightMeasurementPoint } from "../../type
 import { formatFixedRu } from "./diaryStatsUtils";
 
 const WEIGHT_PERIOD_OPTIONS: { value: WeightMeasurementPeriod; label: string }[] = [
-  { value: "1m", label: "1 м" },
-  { value: "3m", label: "3 м" },
-  { value: "6m", label: "6 м" },
-  { value: "1y", label: "1 г" },
+  { value: "1m", label: "1 мес" },
+  { value: "3m", label: "3 мес" },
+  { value: "6m", label: "6 мес" },
+  { value: "1y", label: "1 год" },
   { value: "all", label: "Всё время" },
 ];
 
@@ -20,13 +20,13 @@ function formatWeightDateLabel(iso: string): string {
 function WeightTrendChart({ items }: { items: WeightMeasurementPoint[] }) {
   if (items.length === 0) {
     return (
-      <div className="flex h-36 items-center justify-center rounded-lg bg-slate-50 text-sm text-slate-400">
+      <div className="py-6 text-center text-mm-muted">
         Пока нет взвешиваний
       </div>
     );
   }
 
-  const chartWidth = Math.max(320, items.length * 56);
+  const chartWidth = 320;
   const chartHeight = 150;
   const padX = 28;
   const padTop = 18;
@@ -45,29 +45,32 @@ function WeightTrendChart({ items }: { items: WeightMeasurementPoint[] }) {
   const polyline = points.map((p) => `${p.x},${p.y}`).join(" ");
 
   return (
-    <div className="w-full min-w-0">
+    <div>
+      {items.length > 5 && <p className="text-sm text-mm-muted">
+        Минимум {formatFixedRu(minW)} кг · Максимум {formatFixedRu(maxW)} кг
+      </p>}
       <svg
         width="100%"
         height={chartHeight}
-        className="block min-h-[150px] w-full max-w-none"
+        className="block h-auto w-full"
         viewBox={`0 0 ${chartWidth} ${chartHeight}`}
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label="График изменения веса"
       >
-        <line x1={padX} x2={chartWidth - padX} y1={padTop + plotH} y2={padTop + plotH} stroke="#e2e8f0" />
-        <line x1={padX} x2={chartWidth - padX} y1={padTop} y2={padTop} stroke="#f1f5f9" />
+        <line x1={padX} x2={chartWidth - padX} y1={padTop + plotH} y2={padTop + plotH} stroke="var(--mm-line)" />
+        <line x1={padX} x2={chartWidth - padX} y1={padTop} y2={padTop} stroke="var(--mm-line)" />
         {items.length > 1 ? (
-          <polyline points={polyline} fill="none" stroke="#15803d" strokeLinecap="round" strokeWidth="3" />
+          <polyline points={polyline} fill="none" stroke="var(--mm-accent)" strokeLinecap="round" strokeWidth="3" />
         ) : null}
         {points.map(({ x, y, item }, index) => (
           <g key={item.id}>
-            <circle cx={x} cy={y} fill="#15803d" r="4" />
-            <text x={x} y={Math.max(12, y - 9)} fill="#334155" fontSize="11" fontWeight="700" textAnchor="middle">
+            <circle cx={x} cy={y} fill="var(--mm-accent)" r={items.length > 30 ? 1 : 3} />
+            {items.length <= 5 && <text x={x} y={Math.max(12, y - 9)} fill="var(--mm-ink)" fontSize="11" fontWeight="700" textAnchor="middle">
               {formatFixedRu(item.weight_kg, 1)}
-            </text>
-            {index === 0 || index === points.length - 1 || items.length <= 6 ? (
-              <text x={x} y={chartHeight - 10} fill="#94a3b8" fontSize="10" textAnchor="middle">
+            </text>}
+            {index === 0 || index === points.length - 1 || items.length <= 5 ? (
+              <text x={x} y={chartHeight - 10} fill="var(--mm-muted)" fontSize="10" textAnchor="middle">
                 {formatWeightDateLabel(item.measured_at)}
               </text>
             ) : null}
@@ -79,6 +82,8 @@ function WeightTrendChart({ items }: { items: WeightMeasurementPoint[] }) {
 }
 
 export interface WeightHistoryCardProps {
+  targetKg?: number | null;
+  onRetry?: () => void;
   weightKg: number | null;
   items: WeightMeasurementPoint[];
   phase: "idle" | "loading" | "ready" | "error";
@@ -90,7 +95,7 @@ export interface WeightHistoryCardProps {
 }
 
 export function WeightHistoryCard({
-  weightKg,
+  weightKg, targetKg, onRetry,
   items,
   phase,
   error,
@@ -100,68 +105,35 @@ export function WeightHistoryCard({
   onAddWeight,
 }: WeightHistoryCardProps) {
   return (
-    <section className="flex flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-900">Текущий вес</h2>
-          <p className="mt-1 text-3xl font-bold text-green-700">
-            {weightKg != null ? (
-              <>
-                {formatFixedRu(weightKg, 1)} <span className="text-sm font-semibold text-slate-400">кг</span>
-              </>
-            ) : (
-              <span className="text-lg font-semibold text-slate-400">Не указан</span>
-            )}
-          </p>
-        </div>
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-green-50">
-          <Scale className="h-5 w-5 text-green-600" aria-hidden />
-        </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-2 text-sm">
-        {WEIGHT_PERIOD_OPTIONS.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            onClick={() => onPeriodChange(item.value)}
-            className={
-              period === item.value
-                ? "rounded-full bg-green-100 px-3 py-1 font-medium text-green-700"
-                : "rounded-full px-3 py-1 font-medium text-slate-400 transition hover:bg-slate-100"
-            }
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="py-4">
-        {phase === "error" && error ? (
-          <div className="flex h-36 items-center justify-center rounded-lg bg-red-50 px-4 text-center text-sm text-red-600">
-            {error}
+    <section className="journal-grid">
+      <div className="mm-panel space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div><h2>Текущий вес</h2>
+            <strong className="text-3xl text-mm-accent">{weightKg == null ? "Не указан" : formatFixedRu(weightKg) + " кг"}</strong>
+            {targetKg != null && <p className="text-mm-muted">Цель {formatFixedRu(targetKg)} кг</p>}
           </div>
-        ) : phase === "loading" && items.length === 0 ? (
-          <div className="flex h-36 items-center justify-center rounded-lg bg-slate-50 text-sm text-slate-400">
-            Загружаем взвешивания…
-          </div>
-        ) : (
-          <WeightTrendChart items={items} />
-        )}
-      </div>
-
-      {!readonly && onAddWeight ? (
-        <div>
-          <button
-            type="button"
-            onClick={onAddWeight}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 sm:w-auto"
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            Добавить взвешивание
-          </button>
+          <Scale aria-hidden className="text-mm-accent" />
         </div>
-      ) : null}
+        <div className="journal-switch" role="group" aria-label="Период взвешиваний">
+          {WEIGHT_PERIOD_OPTIONS.map(item =>
+            <button key={item.value} aria-pressed={period === item.value} onClick={() => onPeriodChange(item.value)}>{item.label}</button>)}
+        </div>
+        {phase === "error" ? <div role="alert">{error}{onRetry && <button className="mm-button mm-soft" onClick={onRetry}>Повторить</button>}</div>
+          : phase !== "ready" ? <p role="status">Загружаем взвешивания…</p> : <WeightTrendChart items={items} />}
+        {!readonly && onAddWeight && <button className="mm-button mm-primary w-full" onClick={onAddWeight}><Plus size={18} />Добавить взвешивание</button>}
+      </div>
+      {phase === "ready" && items.length > 0 && <div className="mm-panel">
+        <h2>История веса</h2>
+        <ul>{[...items].reverse().map(point => <li key={point.id} className="border-b border-mm-line py-3">
+          <div className="flex flex-wrap justify-between gap-2">
+            <time dateTime={point.measured_at}>{new Date(point.measured_at).toLocaleString("ru-RU", { dateStyle: "medium", timeStyle: "short" })}</time>
+            <strong>{formatFixedRu(point.weight_kg)} кг</strong>
+          </div>
+          {point.waist_cm != null && <p>Талия {point.waist_cm} см</p>}
+          {point.body_fat_percent != null && <p>Доля жира {point.body_fat_percent}%</p>}
+          {point.notes && <p className="text-sm text-mm-muted">{point.notes}</p>}
+        </li>)}</ul>
+      </div>}
     </section>
   );
 }

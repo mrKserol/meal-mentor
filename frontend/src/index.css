@@ -1,3 +1,4 @@
+@import "./components/diary/journal.css";
 @import "./components/ui/styles.css";
 @import "./components/dashboard/day.css";
 @import "./components/meals/meals.css";

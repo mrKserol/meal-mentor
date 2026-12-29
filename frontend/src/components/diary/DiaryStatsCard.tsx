@@ -1,227 +1,71 @@
-import { useEffect, useRef, useState } from "react";
-import { BarChart3, X } from "lucide-react";
-
+import { useState } from "react";
 import type { DiarySnapshot } from "../../types/diary";
-import {
-  ANALYSIS_GROUPS,
-  chartDayLabel,
-  formatFixedRu,
-  nutrientProfileFracDigits,
-  nutrientProfilePeriodTitle,
-  nutrientProfileRowVisible,
-  nutrientProfileValueAdditives,
-  nutrientProfileValueMeals,
-  type ChartDay,
-} from "./diaryStatsUtils";
+import { Dialog } from "../ui/Dialog";
+import { ANALYSIS_GROUPS, chartDayLabel, quantity, nutrientProfileFracDigits, nutrientProfilePeriodTitle } from "./diaryStatsUtils";
 
-export interface DiaryStatsCardProps {
-  snapshot: DiarySnapshot | null;
-}
+const metrics = [
+  ["avg_protein_g", "Белки"], ["avg_fat_g", "Жиры"], ["avg_carbs_g", "Углеводы"],
+  ["avg_fiber_g", "Клетчатка"], ["avg_sugar_g", "Сахара всего"],
+  ["avg_salt_g", "Соль"], ["avg_saturated_fat_g", "Насыщенные жиры"],
+] as const;
+
+export interface DiaryStatsCardProps { snapshot: DiarySnapshot | null }
 
 export function DiaryStatsCard({ snapshot }: DiaryStatsCardProps) {
-  const statsChartScrollRef = useRef<HTMLDivElement | null>(null);
-  const [statsPeriod, setStatsPeriod] = useState<"week" | "month">("week");
-  const [analysisOpen, setAnalysisOpen] = useState(false);
-
-  const activeStats = (statsPeriod === "week" ? snapshot?.week : snapshot?.month) ?? null;
-  const chartDays: ChartDay[] = (activeStats?.days ?? []) as ChartDay[];
-  const isMonth = statsPeriod === "month";
-
-  useEffect(() => {
-    if (!isMonth) return;
-    const scrollToLatestDays = () => {
-      const el = statsChartScrollRef.current;
-      if (!el) return;
-      el.scrollLeft = el.scrollWidth - el.clientWidth;
-    };
-    const frame = window.requestAnimationFrame(scrollToLatestDays);
-    return () => window.cancelAnimationFrame(frame);
-  }, [chartDays.length, isMonth]);
-
-  if (!snapshot) return null;
-
-  return (
-    <>
-      <section className="min-w-0">
-        <div className="relative min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-50">
-                <BarChart3 className="h-5 w-5 text-green-600" aria-hidden />
-              </div>
-              <h2 className="text-xl font-semibold text-slate-900">
-                {statsPeriod === "week" ? "Статистика за неделю" : "Статистика за месяц"}
-              </h2>
-            </div>
-            <div className="flex gap-2 text-sm">
-              <button
-                type="button"
-                onClick={() => setStatsPeriod("week")}
-                className={
-                  statsPeriod === "week"
-                    ? "rounded-full bg-green-100 px-3 py-1 font-medium text-green-700"
-                    : "rounded-full px-3 py-1 font-medium text-slate-400 transition hover:bg-slate-100"
-                }
-              >
-                Неделя
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatsPeriod("month")}
-                className={
-                  statsPeriod === "month"
-                    ? "rounded-full bg-green-100 px-3 py-1 font-medium text-green-700"
-                    : "rounded-full px-3 py-1 font-medium text-slate-400 transition hover:bg-slate-100"
-                }
-              >
-                Месяц
-              </button>
-            </div>
+  const [period, setPeriod] = useState<"week" | "month">("week");
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const stats = snapshot?.[period];
+  const days = stats?.days ?? [];
+  const groups = ANALYSIS_GROUPS.map(group => ({ ...group, items: group.items.filter(item =>
+    (group.title + " " + item.label).toLowerCase().includes(search.trim().toLowerCase())) }));
+  const withData = Boolean(stats?.days_with_data);
+  return <section className="space-y-4">
+    <div className="journal-switch" role="group" aria-label="Период статистики">
+      <button aria-pressed={period === "week"} onClick={() => setPeriod("week")}>Неделя</button>
+      <button aria-pressed={period === "month"} onClick={() => setPeriod("month")}>Месяц</button>
+    </div>
+    {stats && <div className="journal-grid">
+      <div className="mm-panel space-y-3">
+        <h2>Среднее за день</h2>
+        {days.length > 0 && <p className="text-sm text-mm-muted">{days[0].date.split("-").reverse().join(".")} – {days[days.length - 1].date.split("-").reverse().join(".")}</p>}
+        {withData ? <strong className="text-3xl text-mm-accent">{quantity(stats.avg_calories, "ккал", 0)}</strong>
+          : <p>Нет дней с положительной калорийностью.</p>}
+        <p className="text-sm text-mm-muted">Для среднего учтены дни с калорийностью выше нуля · {stats.days_with_data} из {days.length}</p>
+        {days.length > 0 && <>
+          <div className="journal-bars" aria-hidden>
+            {days.map((day, i) => <div key={day.date}>
+              <i style={{ height: Math.min(100, Math.max(0, day.bar_percent || 0)) + "%" }} />
+              <span>{days.length <= 7 || i % 6 === 2 ? chartDayLabel(day) : ""}</span>
+            </div>)}
           </div>
-
-          <div ref={statsChartScrollRef} className="-mx-2 min-w-0 overflow-x-auto overscroll-x-contain px-2">
-            <div
-              className={[
-                "flex h-48 items-end",
-                isMonth ? "w-[620px] max-w-none justify-between gap-1 md:w-full" : "w-full justify-between gap-2",
-              ].join(" ")}
-            >
-              {chartDays.map((item) => (
-                <div
-                  key={item.date}
-                  className={[
-                    "flex h-full min-h-0 flex-col items-stretch justify-end px-0.5",
-                    isMonth ? "min-w-[18px] flex-1" : "flex-1",
-                  ].join(" ")}
-                >
-                  <div className="relative flex min-h-[120px] w-full flex-1 items-end rounded-t-lg bg-slate-100">
-                    <div
-                      className="w-full min-h-[2px] rounded-t-lg bg-green-400 transition-all"
-                      style={{ height: item.bar_percent > 0 ? `${item.bar_percent}%` : "2px" }}
-                    />
-                  </div>
-                  <span className="mt-2 block text-center text-xs text-slate-400">{chartDayLabel(item)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-slate-100 pt-5 text-center md:grid-cols-4 xl:grid-cols-8">
-            <div>
-              <p className="text-xl font-bold text-green-700">{formatFixedRu(activeStats?.avg_calories ?? 0, 0)}</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Средние ккал</p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-orange-600">{formatFixedRu(activeStats?.avg_protein_g ?? 0, 0)} г</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Белки</p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-slate-900">{formatFixedRu(activeStats?.avg_fat_g ?? 0, 0)} г</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Жиры</p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-slate-900">{formatFixedRu(activeStats?.avg_carbs_g ?? 0, 0)} г</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Углеводы</p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-emerald-700">{formatFixedRu(activeStats?.avg_fiber_g ?? 0, 1)} г</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Клетчатка</p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-rose-700">{formatFixedRu(activeStats?.avg_sugar_g ?? 0, 1)} г</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Сахара всего</p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-cyan-700">{formatFixedRu(activeStats?.avg_salt_g ?? 0, 2)} г</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Соль</p>
-            </div>
-            <div>
-              <p className="text-xl font-bold text-amber-700">
-                {formatFixedRu(activeStats?.avg_saturated_fat_g ?? 0, 1)} г
-              </p>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Насыщенные жиры</p>
-            </div>
-          </div>
-          <div className="mt-5 flex w-full justify-center px-1">
-            <button
-              type="button"
-              onClick={() => setAnalysisOpen(true)}
-              className="w-full max-w-full rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
-            >
-              Нутриентный профиль
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {analysisOpen ? (
-        <div
-          className="fixed inset-0 z-[110] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="analysis-modal-title"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setAnalysisOpen(false);
-          }}
-        >
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 id="analysis-modal-title" className="text-xl font-semibold text-slate-900">
-                {nutrientProfilePeriodTitle(statsPeriod)}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setAnalysisOpen(false)}
-                className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
-                aria-label="Закрыть"
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            <div className="mb-4 grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-1 border-b border-slate-200 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <span />
-              <span className="text-right">Питание</span>
-              <span className="text-right">Добавки</span>
-            </div>
-            <div className="space-y-5">
-              {ANALYSIS_GROUPS.map((group) => {
-                const visibleItems = group.items
-                  .map((item) => {
-                    const mealsVal = nutrientProfileValueMeals(activeStats, item.key);
-                    const addVal = nutrientProfileValueAdditives(activeStats, item.key);
-                    return { item, mealsVal, addVal };
-                  })
-                  .filter(({ mealsVal, addVal }) => nutrientProfileRowVisible(mealsVal, addVal));
-                if (visibleItems.length === 0) return null;
-                return (
-                  <section key={group.title} className="rounded-xl border border-slate-200 p-4">
-                    <h3 className="mb-3 text-base font-semibold text-slate-900">{group.title}</h3>
-                    <div className="space-y-2">
-                      {visibleItems.map(({ item, mealsVal, addVal }) => {
-                        const frac = nutrientProfileFracDigits(item.key);
-                        return (
-                          <div
-                            key={item.key}
-                            className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-4 gap-y-0.5 text-sm text-slate-700"
-                          >
-                            <span className="font-medium text-slate-800">{item.label}</span>
-                            <span className="tabular-nums text-right text-slate-700">
-                              {formatFixedRu(mealsVal, frac)} {item.unit}
-                            </span>
-                            <span className="tabular-nums text-right text-violet-700">
-                              {formatFixedRu(addVal, frac)} {item.unit}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </>
-  );
+          <details><summary className="journal-link">Калории по дням</summary>
+            {days.map(day => <p key={day.date} className="journal-line">{day.date.split("-").reverse().join(".")}<b>{quantity(day.calories, "ккал", 0)}</b></p>)}
+          </details>
+        </>}
+      </div>
+      <div className="mm-panel">
+        <h2>Средние значения</h2>
+        {metrics.map(([key,label]) => <p key={key} className="journal-line">{label}
+          <b>{quantity(withData ? stats[key] : null, "г", key === "avg_salt_g" ? 2 : 1)}</b></p>)}
+        <button className="mm-button mm-soft mt-4 w-full" onClick={() => setOpen(true)}>Нутриентный профиль</button>
+      </div>
+    </div>}
+    {open && <Dialog open={open} onClose={() => {setOpen(false); setSearch("");}} dismissOnBackdrop title="Нутриентный профиль">
+      <p className="my-3 text-sm text-mm-muted">{nutrientProfilePeriodTitle(period)}. Прочерк означает отсутствие данных. В сводке за период ноль также возможен, если содержание нутриента в продуктах неизвестно.</p>
+      <label className="mm-field">Найти нутриент<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
+      <div className="journal-nutri sticky top-0 bg-mm-paper font-semibold"><span>Нутриент</span><span>Питание</span><span>Добавки</span></div>
+      {groups.every(group => !group.items.length) && <p role="status">Ничего не найдено</p>}
+      {groups.map(group => group.items.length > 0 && <section key={group.title}>
+        <h3 className="mt-4 font-bold text-mm-accent">{group.title}</h3>
+        {group.items.map(({key,label,unit}) => {
+          const digits = nutrientProfileFracDigits(key);
+          return <div key={key} className="journal-nutri"><span>{label}</span>
+            <span>{quantity(stats?.detailed_avg_meals?.[key], unit, digits)}</span>
+            <span>{quantity(stats?.detailed_avg_additives?.[key], unit, digits)}</span>
+          </div>;
+        })}
+      </section>)}
+    </Dialog>}
+  </section>;
 }

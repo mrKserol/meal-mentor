@@ -164,3 +164,57 @@ test("the composition marks unknown weight and never counts stale calories as a 
   assert.match(render(MealTotals, { meal: partial }), /Учтено: 0 ккал/);
   assert.match(render(MealTotals, { meal: partial }), /Итог блюда неполный/);
 });
+
+const journal = await server.ssrLoadModule("/src/components/diary/MealHistoryDaySection.tsx");
+const stats = await server.ssrLoadModule("/src/components/diary/DiaryStatsCard.tsx");
+const { quantity, ANALYSIS_GROUPS } = await server.ssrLoadModule("/src/components/diary/diaryStatsUtils.ts");
+const { WeightHistoryCard } = await server.ssrLoadModule("/src/components/diary/WeightHistoryCard.tsx");
+const { zeroDayNutritionTotals } = await server.ssrLoadModule("/src/types/mealsDay.ts");
+
+test("diary preserves historical targets, partial totals and measured zero", () => {
+  const unknown = { calories: 0, items: [{ calories: null }], nutrition_complete: false };
+  const water = { calories: 0, items: [{ calories: 0 }], nutrition_complete: true };
+  const goals = (rows, target = null) => journal.buildDayGoals(target, rows, zeroDayNutritionTotals())[0];
+  assert.equal(goals([unknown]).value, null);
+  assert.equal(goals([water]).value, 0);
+  assert.equal(goals([]).value, null);
+  assert.equal(goals([water]).target, null);
+  const known = { ...water, calories: 862.625 };
+  assert.equal(goals([known, unknown], { target_calories: 1725 }).percent, 50);
+  assert.equal(goals([known]).value, 862.625);
+  assert.equal(journal.mealValue(unknown, "water_g"), null);
+});
+
+test("period statistics use the supplied average, units and number of eligible days", () => {
+  const week = { days: Array.from({length: 7}, (_, i) => ({date: "2026-02-0" + (i+1), calories: 0, bar_percent: 0})),
+    days_with_data: 2, avg_calories: 913.625, avg_salt_g: 0.07 };
+  const output = render(stats.DiaryStatsCard, { snapshot: { week } });
+  assert.match(output, /914 ккал/);
+  assert.match(output, /2 из 7/);
+  assert.match(output, /0,07 г/);
+  assert.equal(quantity(null, "мг"), "–");
+  assert.equal(quantity(0, "мг"), "0 мг");
+  assert.equal(ANALYSIS_GROUPS.length, 7);
+  assert.equal(ANALYSIS_GROUPS.flatMap(g => g.items).length, 71);
+});
+
+test("weight history keeps every point and note while chart labels are sparse", () => {
+  const items = Array.from({length: 14}, (_, id) => ({ id, weight_kg: 72.5, notes: "Запись " + id, measured_at: "2026-02-01T10:00:00Z" }));
+  const html = render(WeightHistoryCard, { items, phase: "ready", period: "all", weightKg: 72.5, readonly: true });
+  assert.equal(html.match(/<time /g)?.length, 14);
+  assert.match(html, /Запись 13/);
+  assert.doesNotMatch(html, /NaN|Добавить взвешивание/);
+});
+
+test("reopening a saved dish keeps ordered catalog and personal items with complete nutrient maps", () => {
+  const nutrients = Object.fromEntries(Array.from({ length: 74 }, (_, i) => ["field" + i, {value: i ? i / 37 : null, unit: "g"}]));
+  const items = ["catalog:rice","personal:abc"].map((food_id, id) => ({ id: id+1, item_name: "рис",
+    ingredient_state: id ? "dry" : "cooked", estimated_weight_g: 120, nutrients,
+    nutrition_match: {food_id, status: "exact", source: id ? "personal_manual" : "nutrition_v4.csv"} }));
+  const data = flow.webMealRowToComposition({ items, id: 8, prediction: "Рис", calories: 100.125 });
+  const result = Object.values(flow.setIngredientGrams(data.ingredients, "рис", 163));
+  assert.deepEqual(result.map(r => r.meal_item_id), [1,2]);
+  assert.deepEqual(result.map(r => r.state), ["cooked","dry"]);
+  assert.deepEqual(result.map(r => r.nutrition_match), items.map(r => r.nutrition_match));
+  assert.deepEqual(result.map(r => r.nutrients), [nutrients, nutrients]);
+});
