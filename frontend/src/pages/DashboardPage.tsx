@@ -1,19 +1,23 @@
 import axios from "axios";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { getMe, getMyNutritionTarget } from "../api/authApi";
-import { getMyDiary } from "../api/diaryApi";
-import { HeroBanner } from "../components/dashboard/HeroBanner";
+import { getMyDiary, getMyMealsForDay } from "../api/diaryApi";
+import { Plus, Droplet } from "lucide-react";
+import { Button, Panel } from "../components/ui";
+import { RouteStatus } from "../components/layout/PublicPage";
+import { WaterCard } from "../components/dashboard/WaterCard";
+import { dayStatus, waterAmounts } from "../components/dashboard/summary";
+import type { WebMealDayRow } from "../types/mealsDay";
 import { NutritionDiaryCard } from "../components/dashboard/NutritionDiaryCard";
 import { RecentMealsCard } from "../components/dashboard/RecentMealsCard";
 import { ProfileCard } from "../components/dashboard/ProfileCard";
-import { SubscriptionCard } from "../components/dashboard/SubscriptionCard";
 import { AppShell } from "../components/layout/AppShell";
 import { useAuth } from "../hooks/useAuth";
 import type { NutritionTarget, User } from "../types/auth";
-import type { DiarySnapshot, DiaryTodayTotals } from "../types/diary";
-import { formatMealCalories } from "../utils/mealFlow";
+import type { DiarySnapshot } from "../types/diary";
+import { formatMealNutrient } from "../utils/mealFlow";
 import { mapTodayMealsToHistory } from "../utils/recentMeals";
 
 const MEAL_MENTOR_ACCESS_TOKEN_KEY = "meal_mentor_access_token";
@@ -25,7 +29,8 @@ export function DashboardPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [profile, setProfile] = useState<User | null>(null);
   const [nutritionTarget, setNutritionTarget] = useState<NutritionTarget | null>(null);
-  const [todayTotals, setTodayTotals] = useState<DiaryTodayTotals | null>(null);
+  const [rows, setRows] = useState(new Map<number, WebMealDayRow>());
+  const [waterOpen, setWaterOpen] = useState(false);
   const [diarySnapshot, setDiarySnapshot] = useState<DiarySnapshot | null>(null);
 
   const loadDashboard = useCallback(async () => {
@@ -45,7 +50,13 @@ export function DashboardPage() {
       const [me, diary] = await Promise.all([getMe(token), getMyDiary(token)]);
       setProfile(me);
       setDiarySnapshot(diary);
-      setTodayTotals(diary.today);
+      // The snapshot includes supplement totals but only the day endpoint flags incomplete meals.
+      const days = diary.week.days;
+      const date = days[days.length - 1]?.date;
+      const details = date && diary.today_meals.length
+        ? await getMyMealsForDay(token, date).catch(() => null)
+        : null;
+      setRows(new Map(details?.items.map(item => [item.id, item])));
       let nt: NutritionTarget | null = me.nutrition_target ?? null;
       if (nt === null || nt === undefined) {
         const envelope = await getMyNutritionTarget(token);
@@ -82,13 +93,6 @@ export function DashboardPage() {
     return profile?.first_name?.trim() || profile?.username?.trim() || "друг";
   }, [profile]);
 
-  const heroSubtitle = useMemo(() => {
-    if (!nutritionTarget) {
-      return "Заполните профиль, чтобы рассчитать дневную цель.";
-    }
-    return `Сегодня держим ориентир: ${formatMealCalories(nutritionTarget.target_calories)} ккал.`;
-  }, [nutritionTarget]);
-
   const todayMealsList = useMemo(() => mapTodayMealsToHistory(diarySnapshot), [diarySnapshot]);
 
   const avatarFallback =
@@ -97,64 +101,72 @@ export function DashboardPage() {
     profile?.email?.trim()?.[0] ??
     "U";
 
-  if (phase === "loading") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
-        <p className="text-base text-slate-500">Загружаем dashboard...</p>
-      </div>
-    );
+  if (phase === "loading") return <RouteStatus title="Загружаем дневник…" />;
+  if (phase === "error" || !diarySnapshot || !profile) {
+    return <RouteStatus title="Не удалось загрузить данные" error={errorMsg || "Проверьте соединение."}
+      action={<Button onClick={loadDashboard}>Повторить</Button>} />;
   }
 
-  if (phase === "error") {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 px-6 text-center">
-        <p className="text-xl font-semibold text-slate-900">Не удалось загрузить данные</p>
-        <p className="max-w-md text-base text-slate-600">{errorMsg}</p>
-        <button
-          type="button"
-          onClick={() => void loadDashboard()}
-          className="rounded-lg bg-green-600 px-6 py-3 font-semibold text-white hover:bg-green-700"
-        >
-          Попробовать снова
-        </button>
-      </div>
-    );
-  }
+  const status = dayStatus(diarySnapshot, rows);
+  const target = nutritionTarget?.target_protein_g;
+  const protein = diarySnapshot.today.protein_g;
+  const day = diarySnapshot.week.days.slice(-1)[0]?.date;
+  const date = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" })
+    .format(day ? new Date(day + "T12:00:00") : new Date());
+  const hint = !nutritionTarget ? "Заполните профиль, чтобы рассчитать цели."
+    : !todayMealsList.length ? "Начните с фото блюда или опишите его словами."
+    : status !== "complete" ? "Проверьте состав записей в дневнике."
+    : target && target > protein ? "До цели по белку ещё " + formatMealNutrient(target - protein) + " г."
+    : "В записях " + formatMealNutrient(protein) + " г белка.";
+  const plans = "/subscription?tab=plans";
+  const tier = profile.subscription_status || profile.subscription_plan_code || "Тарифы";
+  const openWater = () => setWaterOpen(true);
 
   return (
-    <AppShell
-      activeNav="home"
-      avatarFallback={avatarFallback}
-      onLogout={handleLogout}
-      onMealSaved={() => void loadDashboard()}
-    >
-      <div className="mx-auto max-w-6xl space-y-8 p-4 lg:p-8">
-        <HeroBanner greetingName={greetingName} subtitleLine={heroSubtitle} />
-
-        {!profile?.profile_completed ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-base text-amber-950">
-            <p>Профиль питания не заполнен полностью.</p>
-            <button
-              type="button"
-              onClick={() => navigate("/onboarding/profile")}
-              className="mt-2 font-semibold text-green-700 underline hover:text-green-800"
-            >
-              Заполнить профиль
-            </button>
-          </div>
-        ) : null}
-
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="space-y-8 lg:col-span-2">
-            <NutritionDiaryCard nutritionTarget={nutritionTarget} todayTotals={todayTotals} />
-            <RecentMealsCard items={todayMealsList} />
-          </div>
-          <div className="flex flex-col gap-8">
-            <ProfileCard user={profile} />
-            <SubscriptionCard subscriptionStatus={profile?.subscription_status} planCode={profile?.subscription_plan_code} />
+    <AppShell activeNav="home" avatarFallback={avatarFallback} onLogout={handleLogout} onMealSaved={loadDashboard}>
+      {({ openAddMeal }) => (
+        <div className="mm-page day-page">
+          <header className="day-title">
+            <div className="min-w-0">
+              <h1>Привет, {greetingName}!</h1>
+              <p className="text-sm text-mm-muted first-letter:uppercase">{date}</p>
+            </div>
+            <Link to={plans} state={{ canGoBack: true }} className="mm-button mm-soft">{tier}</Link>
+          </header>
+          {!profile.profile_completed && <p className="mb-4 text-sm">
+            Профиль питания не заполнен полностью. <Link className="text-primary underline" to="/onboarding/profile">Заполнить профиль</Link>
+          </p>}
+          <div className="day-layout">
+            <div className="day-stack">
+              <NutritionDiaryCard snapshot={diarySnapshot} target={nutritionTarget} status={status} rows={rows} />
+              <div className="day-actions">
+                <Button onClick={openAddMeal} aria-haspopup="dialog"><Plus size={19} aria-hidden />Добавить еду</Button>
+                <Button className="bg-mm-water text-mm-blue" onClick={openWater} aria-haspopup="dialog">
+                  <Droplet size={18} aria-hidden />Вода
+                </Button>
+              </div>
+              <RecentMealsCard items={todayMealsList} rows={rows} />
+            </div>
+            <div className="day-stack">
+              <Panel className="day-mentor">
+                <img alt="" src="/meal-mentor-mascot.png" width={120} height={120} />
+                <div><h2 className="text-primary">{todayMealsList.length ? "По дневнику" : "Первый приём пищи"}</h2>
+                  <p className="mt-1 text-sm">{hint}</p></div>
+              </Panel>
+              <WaterCard amounts={waterAmounts(diarySnapshot)} open={waterOpen} onOpen={openWater}
+                onClose={() => setWaterOpen(false)} onSaved={loadDashboard} />
+              <ProfileCard user={profile} />
+              <Panel className="day-extra">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <h2>Тариф и опции</h2><b className="text-sm text-primary">{tier}</b>
+                </div>
+                <Link to={plans} state={{ canGoBack: true }} className="mm-button mm-soft w-full">Сравнить тарифы</Link>
+                <Link to="/subscription?tab=options" state={{ canGoBack: true }} className="mm-button mm-quiet w-full">Посмотреть опции</Link>
+              </Panel>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </AppShell>
   );
 }

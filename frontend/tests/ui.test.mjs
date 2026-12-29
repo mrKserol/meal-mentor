@@ -64,3 +64,40 @@ test("consent and help share the complete disclaimer in source order", async () 
   const paragraphs = [...html.matchAll(/<p>.*?<\/p>/g)].map(match => match[0]);
   assert.deepEqual(paragraphs, DISCLAIMER_PARAGRAPHS.map(text => render("p", { children: text })));
 });
+
+const dashboard = await server.ssrLoadModule("/src/components/dashboard/summary.ts");
+
+test("dashboard distinguishes missing nutrients from confirmed zero, including mixed partial meals", () => {
+  const snapshot = { today: { calories: 0, fat_g: 0 }, today_meals: [{ id: 8 }] };
+  const rows = new Map([[8, { nutrition_complete: false, items: [{ calories: null, fat_g: 0 }] }]]);
+  assert.equal(dashboard.dayStatus(snapshot, rows), "partial");
+  assert.equal(dashboard.shownTotal(snapshot, rows, "calories"), null);
+  assert.equal(dashboard.shownTotal(snapshot, rows, "fat_g"), 0);
+  rows.get(8).items.push({ calories: 0, fat_g: null });
+  assert.equal(dashboard.shownTotal(snapshot, rows, "calories"), 0);
+  snapshot.today.calories = 23.625;
+  assert.equal(dashboard.shownTotal(snapshot, rows, "calories"), 23.625);
+});
+
+test("dashboard matches records by id and treats absent day details separately from legacy records", () => {
+  const snapshot = { today: { calories: 0 }, today_meals: [{ id: 8 }] };
+  const rows = new Map([[7, { nutrition_complete: true }]]);
+  assert.equal(dashboard.dayStatus(snapshot, rows), "unknown");
+  rows.set(8, { nutrition_complete: null });
+  assert.equal(dashboard.dayStatus(snapshot, rows), "complete");
+  snapshot.today_meals = [];
+  assert.equal(dashboard.dayStatus(snapshot, new Map()), "complete");
+  assert.equal(dashboard.shownTotal(snapshot, rows, "calories"), 0);
+});
+
+test("ring preserves fractional calories, caps progress and hides ambiguous balances", () => {
+  assert.deepEqual(dashboard.calorieBalance(1500.25, 1500, "complete"), { left: -0.25, percent: 100 });
+  assert.equal(dashboard.calorieBalance(0, 1500, "complete").left, 1500);
+  for (const goal of [0, undefined, -1]) assert.equal(dashboard.calorieBalance(0, goal, "complete"), null);
+  for (const status of ["unknown", "partial"]) assert.equal(dashboard.calorieBalance(20, 1200, status), null);
+});
+
+test("dashboard preserves the separate food and drink water components", () => {
+  assert.deepEqual(dashboard.waterAmounts({ today: { water_g: 121.7, additive_water_g: 150 } }),
+    { food: 122, drinks: 150, total: 272 });
+});

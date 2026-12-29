@@ -1,129 +1,68 @@
-import { BookOpen } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-
+import type { WebMealDayRow } from "../../types/mealsDay";
+import { Link } from "react-router-dom";
 import type { NutritionTarget } from "../../types/auth";
-import type { DiaryTodayTotals } from "../../types/diary";
+import type { DiarySnapshot } from "../../types/diary";
+import { formatMealCalories as kcal, formatMealNutrient as grams } from "../../utils/mealFlow";
+import { calorieBalance, shownTotal, waterAmounts, type Completeness } from "./summary";
 
-import { formatMealCalories } from "../../utils/mealFlow";
-
-import { CircularMacroProgress } from "./CircularMacroProgress";
-
-interface NutritionDiaryCardProps {
-  nutritionTarget: NutritionTarget | null;
-  /** Фактические КБЖУ за сегодня из дневника (`GET /users/me/diary`). */
-  todayTotals: DiaryTodayTotals | null;
-}
-
-const ZERO_TODAY: DiaryTodayTotals = {
-  calories: 0,
-  protein_g: 0,
-  fat_g: 0,
-  carbs_g: 0,
-  fiber_g: 0,
-  water_g: 0,
-  additive_water_g: 0,
+type Props = {
+  snapshot: DiarySnapshot;
+  target: NutritionTarget | null;
+  status: Completeness;
+  rows: Map<number, WebMealDayRow>;
 };
 
-export function NutritionDiaryCard({ nutritionTarget, todayTotals }: NutritionDiaryCardProps) {
-  const navigate = useNavigate();
-  const today = new Intl.DateTimeFormat("ru-RU", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(new Date());
-
-  if (!nutritionTarget) {
-    return (
-      <div className="rounded-xl border border-outline-variant bg-white p-6 shadow-sm">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-container/25 text-primary">
-              <BookOpen className="h-6 w-6" aria-hidden />
-            </div>
-            <h3 className="font-h2 text-h2 text-on-surface">КБЖУ за сегодня</h3>
-          </div>
-          <span className="capitalize font-label-sm text-label-sm text-on-surface-variant">{today}</span>
-        </div>
-        <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-8 text-center">
-          <p className="font-h3 text-h3 text-on-surface">Дневная цель не рассчитана</p>
-          <p className="mt-2 text-body-md text-on-surface-variant">
-            Заполните профиль, чтобы рассчитать калории и БЖУ.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate("/onboarding/profile")}
-            className="mt-5 inline-flex rounded-lg bg-primary px-5 py-2.5 font-bold text-on-primary hover:opacity-90"
-          >
-            Заполнить профиль
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const calTarget = nutritionTarget.target_calories;
-  const fiberTarget = nutritionTarget.target_fiber_g ?? 0;
-  const t = todayTotals ?? ZERO_TODAY;
-  const mealWaterMl = Math.round(t.water_g ?? 0);
-  const additiveWaterMl = Math.round(t.additive_water_g ?? 0);
-  const totalWaterMl = mealWaterMl + additiveWaterMl;
-
+export function NutritionDiaryCard({ snapshot, target, status, rows }: Props) {
+  const goal = target?.target_calories;
+  const calories = shownTotal(snapshot, rows, "calories");
+  const balance = calorieBalance(calories, goal, status);
+  const ringValue = kcal(balance ? Math.abs(balance.left) : calories);
+  const macros = [
+    ["Белки", shownTotal(snapshot, rows, "protein_g"), target?.target_protein_g],
+    ["Жиры", shownTotal(snapshot, rows, "fat_g"), target?.target_fat_g],
+    ["Углеводы", shownTotal(snapshot, rows, "carbs_g"), target?.target_carbs_g],
+  ] as const;
   return (
-    <div className="rounded-xl border border-outline-variant bg-white p-6 shadow-sm">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-container/25 text-primary">
-            <BookOpen className="h-6 w-6" aria-hidden />
+    <section className="day-summary" aria-label="Дневная сводка">
+      <div className="day-energy">
+        <div className="day-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="55" fill="none" stroke="#ffffff30" strokeWidth="8" />
+            {balance && balance.percent > 0 && <circle cx="60" cy="60" r="55" fill="none"
+              stroke={balance.left < 0 ? "#ffcf87" : "var(--mm-lime)"} strokeWidth="8"
+              strokeLinecap="round" pathLength="100" strokeDasharray={balance.percent + " 100"} />}
+          </svg>
+          <div>
+            <small>{balance ? balance.left < 0 ? "Сверх цели" : "Осталось" : "Учтено"}</small>
+            <strong className={ringValue.length > 5 ? "compact" : undefined}>{ringValue}</strong>
+            <small>ккал</small>
           </div>
-          <h3 className="font-h2 text-h2 text-on-surface">КБЖУ за сегодня</h3>
         </div>
-        <span className="capitalize font-label-sm text-label-sm text-on-surface-variant">{today}</span>
-      </div>
-
-      <div className="mb-6 grid grid-cols-1 gap-3 rounded-xl bg-surface-container-low px-5 py-4 sm:grid-cols-3">
-        <div>
-          <p className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">КАЛОРИИ</p>
-          <p className="mt-1 text-lg font-semibold text-on-surface">
-            {formatMealCalories(t.calories)} ккал / {formatMealCalories(calTarget)} ккал
-          </p>
-        </div>
-        <div>
-          <p className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">КЛЕТЧАТКА</p>
-          <p className="mt-1 text-lg font-semibold text-on-surface">
-            {t.fiber_g ?? 0} г / {fiberTarget} г
-          </p>
-        </div>
-        <div>
-          <p className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">ВОДА</p>
-          <p className="mt-1 text-lg font-semibold text-on-surface">
-            {totalWaterMl} мл
-          </p>
+        <div className="min-w-0">
+          {balance && <><small>Съедено</small><h2>{kcal(calories)} <span className="text-base">ккал</span></h2></>}
+          {goal && goal > 0 ? <p>Цель {kcal(goal)} ккал</p> :
+            <><p>Дневная цель не рассчитана</p>
+              <Link className="inline-flex min-h-11 items-center text-mm-lime underline" to="/onboarding/profile">Заполнить профиль</Link></>}
+          <p>Клетчатка {grams(shownTotal(snapshot, rows, "fiber_g"))}{target?.target_fiber_g != null && " / " + grams(target.target_fiber_g)} г</p>
+          <p>Вода {waterAmounts(snapshot).total} мл</p>
         </div>
       </div>
-
-      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-4">
-        <CircularMacroProgress
-          label="Белки"
-          current={t.protein_g}
-          target={nutritionTarget.target_protein_g}
-          unit="g"
-          ringClass="text-primary"
-        />
-        <CircularMacroProgress
-          label="Жиры"
-          current={t.fat_g}
-          target={nutritionTarget.target_fat_g}
-          unit="g"
-          ringClass="text-secondary"
-        />
-        <CircularMacroProgress
-          label="Углеводы"
-          current={t.carbs_g}
-          target={nutritionTarget.target_carbs_g}
-          unit="g"
-          ringClass="text-tertiary"
-        />
+      {status !== "complete" && <p className="mt-4 text-sm font-medium" role="status">
+        {status === "partial" ? "Итог неполный. У части ингредиентов нет данных." : "Полноту расчёта проверить не удалось."}
+        {" "}<Link to="/diary" className="underline">Открыть дневник</Link>
+      </p>}
+      <div className="day-macros">
+        {macros.map(([label, amount, aim]) => {
+          const value = amount;
+          const pct = value != null && aim && aim > 0 ? value / aim * 100 : null;
+          return <div key={label}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-1">{label}
+              {pct != null && <small>{Math.round(pct)}%</small>}</div>
+            <div className="day-track" aria-hidden><i style={{ width: Math.min(100, pct ?? 0) + "%" }} /></div>
+            <span className="macro-value"><b>{grams(value)}</b><small>{aim != null && " / " + grams(aim)} г</small></span>
+          </div>;
+        })}
       </div>
-    </div>
+    </section>
   );
 }

@@ -1,20 +1,17 @@
 import { RouteStatus } from "../components/layout/PublicPage";
-import { Panel } from "../components/ui";
+import { Panel, Button, Disclosure } from "../components/ui";
 import axios from "axios";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
-  AlertTriangle,
   Bean,
   Cherry,
-  CircleCheck,
   ChevronDown,
   Citrus,
   Egg,
   Fish,
-  Info,
   Milk,
   Nut,
   Save,
@@ -32,7 +29,7 @@ import { MyCurators } from "../components/MyCurators";
 import { useAuth } from "../hooks/useAuth";
 import type { ProfileUpdatePayload, User } from "../types/auth";
 import { formatMealCalories } from "../utils/mealFlow";
-import { deriveGoalFromWeights, getGoalLabel, subscriptionIsFree } from "../utils/profileLabels";
+import { deriveGoalFromWeights, getActivityLevelLabel, getGoalLabel, subscriptionIsFree } from "../utils/profileLabels";
 
 type ProfileFormState = {
   sex: string;
@@ -43,6 +40,14 @@ type ProfileFormState = {
   target_weight_kg: string;
   allergen_check_enabled: boolean;
   allergens: string[];
+};
+
+const activityDetails: Record<string, string> = {
+  "1.2": "Без спортивных нагрузок",
+  "1.375": "Тренировки 1–3 раза в неделю",
+  "1.55": "Интенсивные тренировки 3–5 раз в неделю",
+  "1.725": "Ежедневные нагрузки",
+  "1.9": "Физический труд или профессиональный спорт",
 };
 
 const ALLERGEN_OPTIONS: { key: string; label: string; Icon: LucideIcon }[] = [
@@ -185,12 +190,13 @@ export function ProfileOnboardingPage() {
     return <RouteStatus title="Загрузка профиля…" />;
   }
 
+  const curator = user.options?.find(item => item.code === "curator");
   const inputClass =
-    "h-12 w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-slate-50 px-4 text-base outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-100";
+    "h-12 w-full min-w-0 max-w-full rounded-xl border border-[var(--mm-outline)] bg-mm-paper px-3 text-base";
 
   return (
     <AppShell activeNav="profile" avatarFallback={avatarFallback} onLogout={handleLogout}>
-      <div className="mx-auto w-full max-w-full overflow-x-hidden p-4 pb-8 lg:max-w-7xl lg:p-8">
+      <div className="mm-page">
         {user.profile_completed === false ? (
           <Panel className="mb-5">
             <h1 className="text-2xl font-bold tracking-tight">Настройте свой профиль</h1>
@@ -201,65 +207,56 @@ export function ProfileOnboardingPage() {
             <a className="mm-button mm-soft mt-4" href="#personal-data">К личным данным</a>
           </Panel>
         ) : (
-          <header className="mb-8">
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Профиль пользователя</h1>
+          <header className="mb-5">
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Мой профиль</h1>
             <p className="mt-2 text-slate-500">
-              Управляйте данными о здоровье и диетическими предпочтениями.
+              {user.first_name || user.username || user.email} · {user.subscription_status}
             </p>
           </header>
         )}
-        <details className="group mb-5 rounded-2xl border border-slate-200 bg-white">
-          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-2xl p-4 marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600 [&::-webkit-details-marker]:hidden">
-            <span className="font-bold">Тариф и опции</span>
-            <span className="flex min-w-0 items-center gap-2 text-sm text-slate-600">
-              {user.subscription_status}
-              <ChevronDown className="h-4 w-4 shrink-0 group-open:rotate-180" aria-hidden />
-            </span>
-          </summary>
-          <div className="space-y-3 border-t border-slate-100 p-4">
-            <Link to="/subscription?tab=plans" state={{ canGoBack: true }} className="inline-flex min-h-11 items-center rounded-xl bg-green-700 px-4 text-sm font-semibold text-white">
-              {subscriptionIsFree(user.subscription_plan_code ?? user.subscription_status) ? "Выбрать тариф" : "Сменить тариф"}
-            </Link>
-            {user.options?.map(item => (
-              <div key={item.code} className="flex flex-wrap items-center justify-between gap-x-4 border-t border-slate-100 pt-2">
-                <div>
-                  <p className="font-medium">{item.code === "curator" && !item.enabled ? "Стать куратором" : item.display_name}</p>
-                  <p className="text-sm text-slate-600">{optionStatus(item)}</p>
-                </div>
-                <Link
-                  to={item.enabled ? optionDestination(item.code) : subscriptionOptionUrl(item.code)}
-                  state={{ canGoBack: true }}
-                  aria-label={`${item.enabled ? "Открыть" : item.eligible ? "Подключить" : "Условия"} – ${item.display_name}`}
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 hover:underline"
-                >
-                  {item.enabled ? "Открыть" : item.eligible && item.source !== "manual" && !item.included && !item.grant_id ? "Подключить" : "Условия"}
+        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.65fr)_minmax(268px,1fr)]">
+          <section className="min-w-0 space-y-4">
+            <details className="group rounded-[18px] bg-mm-paper">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-2xl p-4 marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600 [&::-webkit-details-marker]:hidden">
+                <span className="font-bold">Тариф и опции</span>
+                <span className="flex min-w-0 items-center gap-2 text-sm text-mm-muted">
+                  {user.subscription_status}
+                  <ChevronDown className="h-4 w-4 shrink-0 group-open:rotate-180" aria-hidden />
+                </span>
+              </summary>
+              <div className="space-y-3 border-t border-slate-100 p-4">
+                <Link to="/subscription?tab=plans" state={{ canGoBack: true }} className="mm-button mm-primary">
+                  {subscriptionIsFree(user.subscription_plan_code ?? user.subscription_status) ? "Выбрать тариф" : "Сменить тариф"}
                 </Link>
+                {user.options?.map(item => {
+                  const canChoose = item.eligible && item.source !== "manual" && !item.included && !item.grant_id;
+                  const action = item.enabled ? "Открыть" : canChoose ? "Подключить" : "Условия";
+                  return (
+                    <div key={item.code} className="flex flex-wrap items-center justify-between gap-x-4 border-t border-slate-100 pt-2">
+                      <div>
+                        <p className="font-medium">{item.display_name}</p>
+                        <p className="text-sm text-mm-muted">{optionStatus(item)}</p>
+                      </div>
+                      <Link
+                        to={item.enabled ? optionDestination(item.code) : subscriptionOptionUrl(item.code)}
+                        state={{ canGoBack: true }}
+                        aria-label={`${action} – ${item.display_name}`}
+                        className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
+                      >
+                        {action}
+                      </Link>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
-          </div>
-        </details>
-        <MyCurators key={user.id} />
-
-        {error ? (
-          <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        ) : null}
-        {success ? (
-          <div role="status" className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-            {success}
-          </div>
-        ) : null}
-
-        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
-          <section className="min-w-0 space-y-6 lg:col-span-8">
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            </details>
+            <div className="mm-panel">
               <div className="mb-6 flex items-center gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green-50">
-                  <UserRound className="h-6 w-6 text-green-600" aria-hidden />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-mm-soft">
+                  <UserRound className="h-6 w-6 text-primary" aria-hidden />
                 </div>
                 <div>
-                  <h2 id="personal-data" tabIndex={-1} className="scroll-mt-24 text-2xl font-semibold text-slate-900">Личная информация</h2>
+                  <h2 id="personal-data" tabIndex={-1} className="scroll-mt-24 text-mm-ink">Личная информация</h2>
                   <p className="text-sm text-slate-500">Эти данные нужны для расчёта калорий и БЖУ.</p>
                 </div>
               </div>
@@ -348,111 +345,92 @@ export function ProfileOnboardingPage() {
                     className={inputClass}
                   >
                     <option value="">Не указано</option>
-                    <option value="1.2">Сидячий образ жизни, отсутствие спорта</option>
-                    <option value="1.375">Легкая активность — тренировки 1–3 раза в неделю</option>
-                    <option value="1.55">Средняя активность — интенсивные тренировки 3–5 раз в неделю</option>
-                    <option value="1.725">Высокая активность — ежедневные нагрузки</option>
-                    <option value="1.9">
-                      Экстремальная активность — физический труд / профессиональный спорт
-                    </option>
+                    {Object.keys(activityDetails).map(level => (
+                      <option key={level} value={level}>{getActivityLevelLabel(level)}</option>
+                    ))}
                   </select>
+                  <span className="text-sm text-mm-muted">{activityDetails[form.activity_level]}</span>
                 </label>
               </div>
             </div>
 
-            <AdditivesProfileBlock />
+            <Panel>
+              <Disclosure className="profile-allergens" summary={<span className="flex flex-wrap justify-between gap-2">
+                <span>Аллергены</span>
+                <span className="flex items-center gap-1 text-sm">{form.allergen_check_enabled ? "Выбрано · " + form.allergens.length : "Выключено"} <ChevronDown size={16} aria-hidden /></span>
+              </span>}>
+                <p className="mb-3 text-sm text-mm-muted">Бесплатно на любом тарифе. Проверяются только выбранные категории.</p>
+                <label className="flex min-h-11 items-center gap-3 font-semibold text-slate-900">
+                  <input type="checkbox" className="h-5 w-5 accent-green-700"
+                    checked={form.allergen_check_enabled}
+                    onChange={event => setForm({ ...form, allergen_check_enabled: event.target.checked })} />
+                  Проверять возможные аллергены
+                </label>
+                <p className="mb-4 mt-2 text-sm text-slate-600">
+                  Выбор может раскрывать сведения о здоровье. Он хранится в профиле. MealMentor сравнивает его
+                  с составом на сервере и не отправляет список в ИИ. При отключении выбор сохраняется.
+                  Фото не исключает скрытые ингредиенты и перекрёстный контакт. Проверяйте этикетку и уточняйте состав.
+                </p>
+                {form.allergen_check_enabled && !form.allergens.length &&
+                  <p className="mb-3 text-sm text-mm-warning">Чтобы проверка началась, выберите хотя бы одну категорию.</p>}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {ALLERGEN_OPTIONS.map(({ key, label, Icon }) => {
+                    const selected = form.allergens.includes(key);
+                    return (
+                      <label key={key} className={"flex min-h-11 cursor-pointer items-center gap-2 rounded-xl p-2 text-sm " +
+                        (selected ? "bg-mm-soft text-primary" : "bg-mm-bg")}>
+                        <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--mm-accent)]"
+                          checked={selected} onChange={() => toggleAllergen(key)} />
+                        <Icon className="shrink-0" size={18} aria-hidden />{label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </Disclosure>
+            </Panel>
+            {error ? (
+              <div role="alert" className="text-sm text-mm-danger">
+                {error}
+              </div>
+            ) : null}
+            {success ? (
+              <div role="status" className="text-sm text-primary">
+                {success}
+              </div>
+            ) : null}
 
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="mb-6 flex items-center gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-orange-50">
-                  <AlertTriangle className="h-6 w-6 text-orange-600" aria-hidden />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-semibold text-slate-900">Аллергены</h2>
-                  <p className="text-sm text-slate-500">
-                    Бесплатно на любом тарифе. Проверяются только выбранные категории.
-                  </p>
-                </div>
-              </div>
-              <label className="flex items-center gap-3 font-semibold text-slate-900">
-                <input type="checkbox" className="h-5 w-5 accent-green-700"
-                  checked={form.allergen_check_enabled}
-                  onChange={event => setForm({ ...form, allergen_check_enabled: event.target.checked })} />
-                Проверять возможные аллергены
-              </label>
-              <p className="mb-4 mt-2 text-sm text-slate-600">
-                Выбор может раскрывать сведения о здоровье. Он хранится в профиле. MealMentor сравнивает его
-                с составом на сервере и не отправляет список в ИИ. При отключении выбор сохраняется.
-                Фото не исключает скрытые ингредиенты и перекрёстный контакт. Проверяйте этикетку и уточняйте состав.
-              </p>
-              {form.allergen_check_enabled && !form.allergens.length &&
-                <p className="mb-3 text-sm text-amber-900">Чтобы проверка началась, выберите хотя бы одну категорию.</p>}
-              <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-                {ALLERGEN_OPTIONS.map(({ key, label, Icon }) => {
-                  const selected = form.allergens.includes(key);
-                  return (
-                    <label
-                      key={key}
-                      htmlFor={`allergen-${key}`}
-                      className={`group relative flex cursor-pointer flex-col items-center overflow-hidden rounded-xl border p-4 transition-colors ${
-                        selected
-                          ? "border-green-600 bg-green-50/80 shadow-sm"
-                          : "border-slate-200 hover:bg-slate-50"
-                      }`}
-                    >
-                      <input
-                        id={`allergen-${key}`}
-                        type="checkbox"
-                        checked={selected}
-                        onChange={() => toggleAllergen(key)}
-                        className="sr-only"
-                      />
-                      <div
-                        className={`mb-2 flex h-12 w-12 items-center justify-center rounded-lg ${
-                          selected ? "bg-white shadow-sm" : "bg-slate-50"
-                        }`}
-                      >
-                        <Icon className="h-7 w-7 text-slate-600" aria-hidden />
-                      </div>
-                      <span className="text-center text-sm font-medium text-slate-800">{label}</span>
-                      {selected ? (
-                        <CircleCheck className="absolute right-1 top-1 h-5 w-5 text-green-600" aria-hidden />
-                      ) : null}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
+            <Button className="w-full" busy={isSaving} onClick={handleSave}>
+              {!isSaving && <Save size={18} aria-hidden />}{isSaving ? "Сохраняем…" : "Сохранить"}
+            </Button>
           </section>
-
-          <aside className="min-w-0 space-y-6 lg:col-span-4">
-            <div className="min-w-0 rounded-xl bg-green-700 p-4 text-white shadow-lg shadow-green-900/20 sm:p-6">
+          <aside className="min-w-0 space-y-4">
+            <div className="rounded-[18px] bg-mm-hero p-5 text-white">
               <div className="mb-4 flex items-center gap-3">
                 <Target className="h-6 w-6 shrink-0" aria-hidden />
-                <h3 className="text-xl font-semibold">Дневная цель (КБЖУ)+клетчатка</h3>
+                <h2 className="text-xl font-semibold">Дневная цель</h2>
               </div>
 
               {nutritionTarget ? (
                 <div className="space-y-3 text-sm">
                   <div className="flex min-w-0 justify-between gap-3 border-b border-white/15 py-2">
                     <span className="text-white/90">Калории</span>
-                    <span className="font-bold">{formatMealCalories(nutritionTarget.target_calories)} kcal</span>
+                    <span className="font-bold">{formatMealCalories(nutritionTarget.target_calories)} ккал</span>
                   </div>
                   <div className="flex min-w-0 justify-between gap-3 border-b border-white/15 py-2">
                     <span className="text-white/90">Белки</span>
-                    <span className="font-bold">{nutritionTarget.target_protein_g} g</span>
+                    <span className="font-bold">{nutritionTarget.target_protein_g} г</span>
                   </div>
                   <div className="flex min-w-0 justify-between gap-3 border-b border-white/15 py-2">
                     <span className="text-white/90">Жиры</span>
-                    <span className="font-bold">{nutritionTarget.target_fat_g} g</span>
+                    <span className="font-bold">{nutritionTarget.target_fat_g} г</span>
                   </div>
                   <div className="flex min-w-0 justify-between gap-3 border-b border-white/15 py-2">
                     <span className="text-white/90">Углеводы</span>
-                    <span className="font-bold">{nutritionTarget.target_carbs_g} g</span>
+                    <span className="font-bold">{nutritionTarget.target_carbs_g} г</span>
                   </div>
                   <div className="flex min-w-0 justify-between gap-3 py-2">
                     <span className="text-white/90">Клетчатка</span>
-                    <span className="font-bold">{nutritionTarget.target_fiber_g} g</span>
+                    <span className="font-bold">{nutritionTarget.target_fiber_g} г</span>
                   </div>
                 </div>
               ) : (
@@ -465,31 +443,24 @@ export function ProfileOnboardingPage() {
               )}
             </div>
 
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50">
-                  <Info className="h-5 w-5 text-green-600" aria-hidden />
-                </div>
-                <div>
-                  <h4 className="mb-1 text-lg font-semibold text-slate-900">Совет ментора</h4>
-                  <p className="text-sm leading-relaxed text-slate-600">
-                    {nutritionTarget
-                      ? "На основе ваших данных рассчитана дневная цель по формуле Миффлина-Сан Жеора."
-                      : "Заполните профиль, чтобы рассчитать дневную норму калорий и БЖУ."}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              disabled={isSaving}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 py-3 font-semibold text-white shadow-sm transition hover:bg-green-700 disabled:opacity-60"
-            >
-              <Save className="h-5 w-5 shrink-0" aria-hidden />
-              {isSaving ? "Сохраняем..." : "Сохранить"}
-            </button>
+            <Panel className="bg-mm-soft">
+              <h2 className="mb-2 text-primary">Совет ментора</h2>
+              <p className="text-sm leading-relaxed text-slate-600">
+                {nutritionTarget
+                  ? "На основе ваших данных рассчитана дневная цель по формуле Миффлина-Сан Жеора."
+                  : "Заполните профиль, чтобы рассчитать дневную норму калорий и БЖУ."}
+              </p>
+            </Panel>
+            <MyCurators key={user.id} />
+            <AdditivesProfileBlock />
+            {curator && <Panel className="space-y-3">
+              <h2>Для специалистов</h2>
+              <p className="text-sm text-mm-muted">Просмотр дневников с согласия их владельцев. Консультации в опцию не входят.</p>
+              <Link className="mm-button mm-soft w-full" state={{ canGoBack: true }}
+                to={curator.enabled ? optionDestination("curator") : subscriptionOptionUrl("curator")}>
+                {curator.enabled ? "Кабинет куратора" : "Стать куратором"}
+              </Link>
+            </Panel>}
           </aside>
         </div>
       </div>

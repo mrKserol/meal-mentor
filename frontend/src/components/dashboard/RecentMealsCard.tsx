@@ -1,95 +1,44 @@
-import { PrivatePhoto } from "../PrivatePhoto";
 import { Link } from "react-router-dom";
-import { Apple, ChevronRight, Coffee, Salad } from "lucide-react";
-
-import { MealMacroInline } from "../meals/MealMacroLines";
+import { ChevronRight, Utensils } from "lucide-react";
+import { PrivatePhoto } from "../PrivatePhoto";
+import { Panel } from "../ui";
+import type { WebMealDayRow } from "../../types/mealsDay";
 import type { MealHistoryItem } from "../../utils/recentMeals";
-import { formatIntRu } from "../../utils/recentMeals";
+import { formatMealCalories, formatMealNutrient } from "../../utils/mealFlow";
+import { hasValue } from "./summary";
 
-function getMealIcon(icon: MealHistoryItem["icon"]) {
-  if (icon === "breakfast") return Coffee;
-  if (icon === "lunch") return Salad;
-  return Apple;
-}
+type Props = { items: MealHistoryItem[]; rows: Map<number, WebMealDayRow> };
 
-function MealIconCard({ icon }: { icon: MealHistoryItem["icon"] }) {
-  const Icon = getMealIcon(icon);
-  return (
-    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-      <Icon className="h-7 w-7" aria-hidden />
+export function RecentMealsCard({ items, rows }: Props) {
+  return <Panel className="day-meals">
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
+      <h2>Приёмы пищи</h2>
+      <Link to="/diary" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">
+        Все записи <ChevronRight size={16} aria-hidden />
+      </Link>
     </div>
-  );
-}
-
-interface RecentMealsCardProps {
-  items: MealHistoryItem[];
-}
-
-export function RecentMealsCard({ items }: RecentMealsCardProps) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-slate-100 p-6">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-900">Приёмы пищи за сегодня</h2>
+    {!items.length && <p className="py-6 text-center text-mm-muted">Сегодня пока нет записей.</p>}
+    {items.map(meal => {
+      const row = rows.get(Number(meal.id));
+      const nutrient = (key: "protein_g" | "fat_g" | "carbs_g" | "fiber_g") =>
+        formatMealNutrient(hasValue(row, key) ? meal[key] : null);
+      return <Link key={meal.id} to={"/diary?mealId=" + encodeURIComponent(meal.id)}
+        className="day-meal group">
+        {meal.thumbUrl ?
+          <PrivatePhoto src={meal.thumbUrl} alt="" className="day-thumb object-cover" loading="lazy" /> :
+          <span className="day-thumb grid place-items-center bg-mm-soft text-mm-accent"><Utensils size={20} aria-hidden /></span>}
+        <div className="min-w-0 grow">
+          <h3 className="font-semibold leading-snug group-hover:underline">{meal.predictionLine}</h3>
+          <p>{meal.time} · Клетчатка {nutrient("fiber_g")} г</p>
+          <p>Б {nutrient("protein_g")} г · Ж {nutrient("fat_g")} г · У {nutrient("carbs_g")} г</p>
+          {row?.nutrition_complete === false && <strong className="text-sm text-mm-warning">Итог блюда неполный</strong>}
         </div>
-        <Link
-          to="/diary"
-          className="flex items-center gap-1 text-sm font-bold text-green-700 transition hover:text-green-800"
-        >
-          Подробнее
-          <ChevronRight className="h-4 w-4" aria-hidden />
-        </Link>
-      </div>
-
-      <div className="divide-y divide-slate-100">
-        {items.length === 0 ? (
-          <div className="p-8 text-center text-slate-500">
-            <p>Пока нет записей.</p>
-            <Link
-              to="/diary"
-              className="mt-3 inline-block font-semibold text-green-700 underline hover:text-green-800"
-            >
-              Открыть дневник
-            </Link>
-          </div>
-        ) : (
-          items.map((meal) => (
-            <Link
-              key={meal.id}
-              to={`/diary?mealId=${encodeURIComponent(meal.id)}`}
-              className="flex items-start gap-3 p-4 transition hover:bg-slate-50 md:p-5"
-            >
-              <div className="flex w-[4.5rem] shrink-0 flex-col items-end pt-0.5 sm:w-16">
-                <span className="text-base font-bold leading-none text-slate-900">{formatIntRu(meal.calories)}</span>
-                <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">kcal</span>
-              </div>
-              {meal.thumbUrl ? (
-                <PrivatePhoto
-                  src={meal.thumbUrl}
-                  alt={meal.predictionLine}
-                  className="h-16 w-16 shrink-0 rounded-xl object-cover"
-                  loading="lazy"
-                />
-              ) : (
-                <MealIconCard icon={meal.icon} />
-              )}
-              <div className="min-w-0 flex-1">
-                <h3 className="text-base font-semibold leading-snug text-slate-900">{meal.predictionLine}</h3>
-                <p className="mt-1 text-sm text-slate-600">Приём пищи в {meal.time}</p>
-                <p className="mt-2 text-left text-xs leading-snug text-slate-600 sm:text-right">
-                  <MealMacroInline
-                    proteinG={meal.protein_g}
-                    fatG={meal.fat_g}
-                    carbsG={meal.carbs_g}
-                    fiberG={meal.fiber_g}
-                    className="inline-block max-w-full text-left sm:text-right"
-                  />
-                </p>
-              </div>
-            </Link>
-          ))
-        )}
-      </div>
-    </div>
-  );
+        <div className="max-w-[30%] shrink-0 text-right">
+          <b>{formatMealCalories(hasValue(row, "calories") ? meal.calories : null)}</b>
+          <p>ккал</p>
+        </div>
+        <ChevronRight size={16} className="hidden shrink-0 text-mm-muted sm:block" aria-hidden />
+      </Link>;
+    })}
+  </Panel>;
 }

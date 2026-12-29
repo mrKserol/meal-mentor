@@ -1,4 +1,5 @@
 @import "./components/ui/styles.css";
+@import "./components/dashboard/day.css";
 
 @tailwind base;
 @tailwind components;

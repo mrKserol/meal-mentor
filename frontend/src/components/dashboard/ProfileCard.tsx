@@ -1,4 +1,5 @@
-import { User } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Panel } from "../ui";
 
 import type { User as UserType } from "../../types/auth";
 
@@ -13,7 +14,7 @@ function formatWeightKg(value?: number | null): string {
     return "Не указано";
   }
   const n = Number(value);
-  return `${Number.isInteger(n) ? n : n.toFixed(1)} kg`;
+  return `${Number.isInteger(n) ? n : n.toFixed(1)} кг`;
 }
 
 export function ProfileCard({ user }: ProfileCardProps) {
@@ -21,35 +22,18 @@ export function ProfileCard({ user }: ProfileCardProps) {
     user?.first_name?.trim() || user?.username?.trim() || user?.email?.trim()?.split("@")[0] || "Профиль";
 
   return (
-    <div className="rounded-xl border border-outline-variant bg-white p-6 shadow-sm">
-      <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-container-low">
-          <User className="h-6 w-6 text-on-surface-variant" aria-hidden />
-        </div>
-        <h3 className="font-h3 text-h3 text-on-surface">Мой профиль</h3>
+    <Panel className="day-extra">
+      <div className="flex flex-wrap items-center justify-between">
+        <h2>Мой профиль</h2>
+        <Link className="inline-flex min-h-11 items-center text-sm font-bold text-primary" to="/onboarding/profile">Открыть</Link>
       </div>
-      <p className="mb-4 truncate text-body-md font-medium text-on-surface">{displayName}</p>
-
-      <div className="space-y-4 text-body-md">
-        <div className="flex items-center justify-between border-b border-surface-container-low pb-3">
-          <span className="text-on-surface-variant">Текущий вес</span>
-          <span className="font-bold text-on-surface">{formatWeightKg(user?.weight_kg ?? null)}</span>
-        </div>
-        <div className="flex items-center justify-between border-b border-surface-container-low pb-3">
-          <span className="text-on-surface-variant">Целевой вес</span>
-          <span className="font-bold text-on-surface">{formatWeightKg(user?.target_weight_kg ?? null)}</span>
-        </div>
-        <div className="flex items-center justify-between border-b border-surface-container-low pb-3">
-          <span className="text-on-surface-variant">Цель</span>
-          <span className="font-bold text-primary">{getGoalLabel(user?.goal)}</span>
-        </div>
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-          <span className="shrink-0 text-on-surface-variant">Активность</span>
-          <span className="text-right font-bold text-on-surface sm:max-w-[60%]">
-            {getActivityLevelLabel(user?.activity_level)}
-          </span>
-        </div>
-      </div>
-    </div>
+      {[
+        ["Имя", displayName],
+        ["Текущий вес", formatWeightKg(user?.weight_kg)],
+        ["Целевой вес", formatWeightKg(user?.target_weight_kg)],
+        ["Цель", getGoalLabel(user?.goal)],
+        ["Активность", getActivityLevelLabel(user?.activity_level)],
+      ].map(([label, value]) => <div key={label} className="day-fact">{label}<b>{value}</b></div>)}
+    </Panel>
   );
 }
