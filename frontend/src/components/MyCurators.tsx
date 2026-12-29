@@ -50,7 +50,7 @@ export function MyCurators() {
     <section className="mb-6 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold">Мои кураторы</h2>
-        {!open && <button className={action} disabled={busy} onClick={() => setOpen(true)}>Добавить</button>}
+        {!open && <button className={action} disabled={busy} onClick={() => setOpen(true)}>Добавить куратора по коду</button>}
       </div>
       {items.length > 0 && <h3 className="font-semibold">Ваши кураторы</h3>}
       {items.map(item => (

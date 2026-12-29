@@ -38,6 +38,7 @@ def serialize_user_me(db: Session, user: User) -> dict:
         "curator_code": user.curator_code if curator else None,
         "status": user.status,
         "subscription_status": plan.name if plan else "Free",
+        "subscription_plan_code": plan.code if plan else "free",
         "created_at": user.created_at,
         "updated_at": user.updated_at,
         "profile_completed": is_profile_completed(user),

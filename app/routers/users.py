@@ -15,7 +15,9 @@ from app.auth.dependencies import get_current_user
 from app.auth.security import hash_password
 from app.auth.service import flush_password_credentials
 from app.auth.user_me_payload import serialize_user_me
-from app.db.models import Allergen, User, UserMeasurement
+from app.db.models import Addon, Allergen, Plan, User, UserMeasurement
+from app.db.repository import get_active_subscription
+from app.services.feature_access import _resolve_plan, eligible
 from app.db.repository import create_meal, delete_meal_for_user, list_meals_for_user_local_date, list_user_measurements, shift_meal_date_for_user
 from app.db.session import get_db
 from app.core.config import FOOD_ALIASES_PATH
@@ -78,6 +80,45 @@ from app.services.weight_measurements import record_weight_measurement
 ALLOWED_LANGUAGE_CODES = frozenset({"ru", "en", "es", "de", "fr"})
 
 router = APIRouter(prefix="/users", tags=["users-web"])
+
+@router.get("/me/subscription-catalog")
+def subscription_catalog(
+    current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    current = _resolve_plan(db, current_user.id)
+    subscription = get_active_subscription(db, current_user.id)
+    addons = db.query(Addon).order_by(Addon.code).all()
+    plans = db.query(Plan).filter(
+        Plan.is_active.is_(True), Plan.code.in_(("free", "standard", "premium"))
+    ).all()
+    return {
+        "current_plan_code": current.code if current else "free",
+        "ends_at": subscription.ends_at.replace(tzinfo=timezone.utc) if subscription and subscription.ends_at else None,
+        "plans": [
+            {
+                "code": plan.code, "name": plan.name, "price": plan.price_amount,
+                "currency": plan.currency, "period_days": plan.period_days,
+                "meal_limit": next(
+                    (feature.value_int for feature in plan.features
+                     if feature.feature_key == "daily_meal_recognition_limit"), None
+                ),
+                "options": {
+                    addon.code: (
+                        "included" if any(
+                            feature.feature_key == addon.code + "_enabled" and feature.value_bool
+                            for feature in plan.features
+                        ) else "separate" if addon.is_active and eligible(addon, plan.code) else "unavailable"
+                    ) for addon in addons
+                },
+            } for plan in plans
+        ],
+        "options": [
+            {"code": addon.code, "price_kopecks": addon.price_kopecks,
+             "period_days": addon.period_days, "period_months": addon.period_months}
+            for addon in addons
+        ],
+    }
+
 
 _MAX_LABEL_IMAGE_BYTES = 15 * 1024 * 1024
 

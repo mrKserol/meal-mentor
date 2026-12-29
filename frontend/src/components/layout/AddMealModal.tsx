@@ -1,5 +1,6 @@
 import axios from "axios";
 import type { ChangeEvent } from "react";
+import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, FileUp, Loader2, PenLine, Pill, X } from "lucide-react";
 
@@ -532,6 +533,13 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     }
   };
 
+  const quotaLink = (message?: string | null) => message && /лимит (?:распознаваний (?:еды по фото и тексту|фото)|ИИ-запросов) исчерпан/i.test(message) ? (
+    <Link to="/subscription?tab=plans" state={{ canGoBack: true }}
+      className="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">
+      Сравнить тарифы
+    </Link>
+  ) : null;
+
   const restoreDraft = async (draft: PhotoMealDraft) => {
     const base64 = await fileToBase64(draft.image);
     setActiveDraft(draft);
@@ -843,6 +851,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               {inlineError ? (
                 <p className="rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{inlineError}</p>
               ) : null}
+              {quotaLink(inlineError)}
               <label className="block text-sm font-medium text-slate-700">Комментарий (необязательно)</label>
               <textarea
                 value={photoComment}
@@ -905,9 +914,11 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
             <div className="space-y-3">
               {scheduleBlock}
               {ui.hint ? <p className="text-sm text-slate-600">{ui.hint}</p> : null}
+              {quotaLink(ui.hint)}
               {inlineError ? (
                 <p className="rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{inlineError}</p>
               ) : null}
+              {quotaLink(inlineError)}
               {ui.previousMealData ? (
                 <MealCorrectionStep
                   imageBase64={ui.previousMealData.image_base64}

@@ -2,7 +2,7 @@ import { authClient } from "../api/authApi";
 import axios from "axios";
 import { Send } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import {
   acceptAiChatDisclaimer,
@@ -14,6 +14,7 @@ import {
   type AiChatMessage,
 } from "../api/aiChatApi";
 import MessageMarkdown from "../components/ai-chat/MessageMarkdown";
+import { subscriptionOptionUrl } from "../utils/addons";
 import { AppShell } from "../components/layout/AppShell";
 import { useAuth } from "../hooks/useAuth";
 
@@ -64,6 +65,7 @@ export function AiChatPage() {
     setIsLoading(true);
     setError(null);
     setAccessMessage(null);
+    setLimits(null);
     try {
       const ok = await validateSession();
       if (!ok) {
@@ -232,6 +234,13 @@ export function AiChatPage() {
     }
   }, [getAccessToken, hasMoreMessages, isLoadingOlder, oldestMessageId]);
 
+  const upgradeLink = (limits?.enabled === false || (limits == null && user?.options?.some(option => option.code === "ai_chat" && !option.enabled))) ? (
+    <Link to={subscriptionOptionUrl("ai_chat")} state={{ canGoBack: true }}
+      className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">
+      {user?.options?.find(option => option.code === "ai_chat")?.eligible ? "Подключить чат" : "Условия доступа к чату"}
+    </Link>
+  ) : null;
+
   const limitsText = useMemo(() => {
     if (!limits?.enabled) return null;
     if (limits.remaining_today === null) {
@@ -294,6 +303,7 @@ export function AiChatPage() {
             <div className="max-w-xl rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
               <h2 className="text-xl font-bold text-slate-950">ИИ-чат недоступен</h2>
               <p className="mt-3 text-sm leading-6 text-slate-600">{accessMessage}</p>
+              {upgradeLink}
             </div>
           </div>
         ) : (
@@ -337,7 +347,7 @@ export function AiChatPage() {
               </div>
 
               {accessMessage ? (
-                <p className="border-t border-amber-100 bg-amber-50 px-4 py-2 text-sm text-amber-800">{accessMessage}</p>
+                <div className="border-t border-amber-100 bg-amber-50 px-4 py-2 text-sm text-amber-800"><p>{accessMessage}</p>{upgradeLink}</div>
               ) : null}
               {error ? <p className="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p> : null}
 

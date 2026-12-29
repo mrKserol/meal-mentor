@@ -171,6 +171,19 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
                 Мой профиль
               </button>
 
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpenMenu(null);
+                  navigate("/subscription", { state: { canGoBack: true } });
+                }}
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <FileText className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                Тарифы и опции
+              </button>
+
               {isAdmin ? (
                 <button
                   type="button"

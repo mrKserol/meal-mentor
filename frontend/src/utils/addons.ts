@@ -22,3 +22,13 @@ export async function confirmCancellation(sub: AdminSubscription, confirm: (text
   const who = sub.user_email || sub.user_name || "Пользователь";
   if (confirm(`Отменить подписку пользователя ${who} (ID ${sub.user_id}) на тариф «${sub.plan_name || sub.plan}»?\nПерейдёт на Free, данные останутся. Срок отдельных опций сохранится.`)) await send();
 }
+
+export function subscriptionOptionUrl(code: string) {
+  return `/subscription?tab=options&option=${encodeURIComponent(code)}`;
+}
+
+export function optionDestination(code: string) {
+  if (code === "ai_chat") return "/ai-chat";
+  if (code === "curator") return "/curator";
+  return "/onboarding/profile#additives";
+}

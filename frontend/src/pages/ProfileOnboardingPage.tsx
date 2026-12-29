@@ -1,13 +1,14 @@
 import axios from "axios";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
   Bean,
   Cherry,
   CircleCheck,
+  ChevronDown,
   Citrus,
   Egg,
   Fish,
@@ -24,12 +25,12 @@ import {
 
 import { AdditivesProfileBlock } from "../components/additives/AdditivesProfileBlock";
 import { AppShell } from "../components/layout/AppShell";
-import { optionStatus } from "../utils/addons";
+import { optionDestination, optionStatus, subscriptionOptionUrl } from "../utils/addons";
 import { MyCurators } from "../components/MyCurators";
 import { useAuth } from "../hooks/useAuth";
 import type { ProfileUpdatePayload, User } from "../types/auth";
 import { formatMealCalories } from "../utils/mealFlow";
-import { deriveGoalFromWeights, getGoalLabel } from "../utils/profileLabels";
+import { deriveGoalFromWeights, getGoalLabel, subscriptionIsFree } from "../utils/profileLabels";
 
 type ProfileFormState = {
   sex: string;
@@ -105,6 +106,7 @@ function buildPayload(form: ProfileFormState): ProfileUpdatePayload {
 
 export function ProfileOnboardingPage() {
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const { user, updateProfile, validateSession, logout } = useAuth();
   const [form, setForm] = useState<ProfileFormState>(emptyForm);
   const [isSaving, setIsSaving] = useState(false);
@@ -173,6 +175,10 @@ export function ProfileOnboardingPage() {
 
   const nutritionTarget = user?.nutrition_target ?? null;
 
+  useEffect(() => {
+    if (user && hash === "#additives") document.getElementById("additives")?.scrollIntoView();
+  }, [hash, user]);
+
   if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
@@ -193,10 +199,36 @@ export function ProfileOnboardingPage() {
             Управляйте данными о здоровье и диетическими предпочтениями.
           </p>
         </header>
-        <section className="mb-5 rounded-2xl border bg-white p-5">
-          <h2 className="font-bold">Тариф и опции · {user.subscription_status}</h2>
-          {user.options?.map(item=><p className="mt-2 text-sm" key={item.code}>{item.display_name} · {optionStatus(item)}</p>)}
-        </section>
+        <details className="group mb-5 rounded-2xl border border-slate-200 bg-white">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-2xl p-4 marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600 [&::-webkit-details-marker]:hidden">
+            <span className="font-bold">Тариф и опции</span>
+            <span className="flex min-w-0 items-center gap-2 text-sm text-slate-600">
+              {user.subscription_status}
+              <ChevronDown className="h-4 w-4 shrink-0 group-open:rotate-180" aria-hidden />
+            </span>
+          </summary>
+          <div className="space-y-3 border-t border-slate-100 p-4">
+            <Link to="/subscription?tab=plans" state={{ canGoBack: true }} className="inline-flex min-h-11 items-center rounded-xl bg-green-700 px-4 text-sm font-semibold text-white">
+              {subscriptionIsFree(user.subscription_plan_code ?? user.subscription_status) ? "Выбрать тариф" : "Сменить тариф"}
+            </Link>
+            {user.options?.map(item => (
+              <div key={item.code} className="flex flex-wrap items-center justify-between gap-x-4 border-t border-slate-100 pt-2">
+                <div>
+                  <p className="font-medium">{item.code === "curator" && !item.enabled ? "Стать куратором" : item.display_name}</p>
+                  <p className="text-sm text-slate-600">{optionStatus(item)}</p>
+                </div>
+                <Link
+                  to={item.enabled ? optionDestination(item.code) : subscriptionOptionUrl(item.code)}
+                  state={{ canGoBack: true }}
+                  aria-label={`${item.enabled ? "Открыть" : item.eligible ? "Подключить" : "Условия"} – ${item.display_name}`}
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 hover:underline"
+                >
+                  {item.enabled ? "Открыть" : item.eligible && item.source !== "manual" && !item.included && !item.grant_id ? "Подключить" : "Условия"}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </details>
         <MyCurators key={user.id} />
 
         {error ? (

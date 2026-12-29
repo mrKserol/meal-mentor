@@ -17,6 +17,8 @@ import { ProfileOnboardingPage } from "../pages/ProfileOnboardingPage";
 import { RegisterPage } from "../pages/RegisterPage";
 import { YandexCallbackPage } from "../pages/YandexCallbackPage";
 
+import { SubscriptionPage } from "../pages/SubscriptionPage";
+
 export function AppRouter() {
   return (
     <Routes>
@@ -29,6 +31,7 @@ export function AppRouter() {
       <Route path="/terms" element={<LegalPage kind="terms" />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/onboarding/profile" element={<ProfileOnboardingPage />} />
+        <Route path="/subscription" element={<SubscriptionPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/diary" element={<DiaryPage />} />
         <Route path="/ai-chat" element={<AiChatPage />} />

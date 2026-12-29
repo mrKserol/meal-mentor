@@ -79,6 +79,7 @@ export interface User {
   curator_code: string | null;
   status: "active" | "blocked";
   subscription_status: string;
+  subscription_plan_code?: string;
   created_at: string;
   updated_at: string | null;
   profile_completed: boolean;

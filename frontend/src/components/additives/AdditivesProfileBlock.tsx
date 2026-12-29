@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { subscriptionOptionUrl } from "../../utils/addons";
 import { useState } from "react";
 import { Pill } from "lucide-react";
 
@@ -18,7 +20,7 @@ export function AdditivesProfileBlock() {
 
   return (
     <>
-      <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div id="additives" className="min-w-0 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-6 flex items-center gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-violet-50">
             <Pill className="h-6 w-6 text-violet-600" aria-hidden />
@@ -29,14 +31,15 @@ export function AdditivesProfileBlock() {
           </div>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <button
-            type="button"
-            disabled={!user?.additives_enabled}
-            onClick={() => setCreateOpen(true)}
-            className="rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
-          >
-            {user?.additives_enabled ? "Создать" : "Требуется опция «Добавки»"}
-          </button>
+          {user?.additives_enabled ? (
+            <button type="button" onClick={() => setCreateOpen(true)}
+              className="rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white">Создать</button>
+          ) : (
+            <Link to={subscriptionOptionUrl("additives")} state={{ canGoBack: true }}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white">
+              {user?.options?.find(option => option.code === "additives")?.eligible ? "Подключить добавки" : "Условия доступа к добавкам"}
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setListOpen(true)}

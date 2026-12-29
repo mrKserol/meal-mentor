@@ -480,3 +480,34 @@ def test_owner_admin_keeps_commercial_controls_until_p1_8(store):
     assert access["plan"]["code"] == "standard"
     assert access["features"]["ai_chat_enabled"]
     assert access["features"][key] == 10
+
+
+def test_subscription_catalog_uses_configured_plans_and_option_rules(store):
+    from app.db.models import Addon
+
+    call, session = store
+    path = "/users/me/subscription-catalog"
+    assert TestClient(app).get(path).status_code == 401
+    with session() as db:
+        db.get(Plan, 2).price_amount = None
+        db.get(Addon, "curator").price_kopecks = 19900
+        db.add(PlanFeature(plan_id=3, feature_key="additives_enabled",
+                           feature_name="Добавки", value_type="boolean", value_bool=True))
+        db.commit()
+
+    catalog = call(3, path).json()
+    assert catalog["current_plan_code"] == "free"
+    assert catalog["ends_at"] is None
+    plans = {plan["code"]: plan for plan in catalog["plans"]}
+    assert plans["free"]["options"]["curator"] == "separate"
+    assert plans["free"]["options"]["additives"] == "unavailable"
+    assert plans["standard"]["options"]["additives"] == "separate"
+    assert plans["standard"]["price"] is None
+    assert plans["premium"]["options"]["additives"] == "included"
+    assert next(item for item in catalog["options"] if item["code"] == "curator")["price_kopecks"] == 19900
+
+    assert call(1, SUB, op(plan_id=2, days=5)).is_success
+    assert call(3, "/users/me").json()["subscription_plan_code"] == "standard"
+    assert call(3, path).json()["current_plan_code"] == "standard"
+    assert call(3, path).json()["ends_at"]
+    assert call(4, path).json()["current_plan_code"] == "free"

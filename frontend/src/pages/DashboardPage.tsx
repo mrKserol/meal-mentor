@@ -151,7 +151,7 @@ export function DashboardPage() {
           </div>
           <div className="flex flex-col gap-8">
             <ProfileCard user={profile} />
-            <SubscriptionCard subscriptionStatus={profile?.subscription_status} />
+            <SubscriptionCard subscriptionStatus={profile?.subscription_status} planCode={profile?.subscription_plan_code} />
           </div>
         </div>
       </div>

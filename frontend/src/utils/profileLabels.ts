@@ -112,5 +112,5 @@ export function getSubscriptionLabel(status?: string | null): string {
 
 export function subscriptionIsFree(status?: string | null): boolean {
   const s = (status ?? "").trim().toLowerCase();
-  return !s || s === "free";
+  return !s || s === "free" || s === "бесплатный";
 }

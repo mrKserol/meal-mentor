@@ -103,6 +103,7 @@ class UserMeResponse(BaseModel):
     curator_enabled: bool = False
     additives_enabled: bool = False
     options: list[dict] = Field(default_factory=list)
+    subscription_plan_code: str = "free"
     curator_code: str | None = None
     status: str
     subscription_status: str
