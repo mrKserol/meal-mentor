@@ -1,9 +1,11 @@
+@import "./components/ui/styles.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
 
 html {
@@ -16,15 +18,15 @@ body,
 #root {
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #f9f9f9;
-  color: #1a1c1c;
+  background-color: var(--mm-bg);
+  color: var(--mm-ink);
   touch-action: manipulation;
+  overflow-wrap: anywhere;
 }
 
 input,

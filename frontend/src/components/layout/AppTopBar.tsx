@@ -1,17 +1,21 @@
-import { Bell, Bug, ChevronDown, ClipboardList, FileText, HelpCircle, LogOut, MessageCircle, Shield, User, UserRound } from "lucide-react";
+import { Bell, Bug, Moon, Plus, Sun, ChevronDown, ClipboardList, FileText, HelpCircle, LogOut, MessageCircle, Shield, User, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { IconButton } from "../ui";
+import { useTheme } from "../ui/theme";
 import { useAuth } from "../../hooks/useAuth";
 import { LEGAL_SUPPORT_EMAIL } from "../legal/legalDocuments";
 
 interface AppTopBarProps {
   title?: string;
+  onNewMeal?: () => void;
   avatarFallback: string;
   onLogout: () => void | Promise<void>;
 }
 
-export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: AppTopBarProps) {
+export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout, onNewMeal }: AppTopBarProps) {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   const { user } = useAuth();
   const [openMenu, setOpenMenu] = useState<"profile" | "help" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -33,6 +37,10 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
       }
     };
 
+    const handleFocus = (event: FocusEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setOpenMenu(null);
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpenMenu(null);
@@ -41,59 +49,47 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("focusin", handleFocus);
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("focusin", handleFocus);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [openMenu]);
 
   return (
-    <header className="fixed left-0 right-0 top-0 z-50 flex w-full items-center justify-between border-b border-slate-200 bg-white/90 h-14 px-4 shadow-sm backdrop-blur-md sm:px-6">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <img
-          src="/icons/smallicon.png"
-          alt=""
-          className="h-8 w-8 shrink-0 object-contain"
-          width={32}
-          height={32}
-          aria-hidden
-        />
-        <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold leading-5 tracking-tight text-green-600 sm:text-xl sm:leading-6">{title}</h1>
-          <p className="text-xs leading-4 text-slate-600">может делать ошибки</p>
-        </div>
+    <header className="mm-top">
+      <div className="mm-brand">
+        <img src="/icons/smallicon.png" alt="" width={32} height={32} />
+        <div>{title}<small>может делать ошибки</small></div>
       </div>
-
-      <div ref={menuRef} className="relative flex shrink-0 items-center gap-1 sm:gap-2">
-        <button
-          type="button"
-          className="hidden rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 min-[360px]:inline-flex"
-          aria-label="Уведомления (скоро)"
-          disabled
-        >
-          <Bell className="h-5 w-5 opacity-60" aria-hidden />
-        </button>
-
-        <button
-          ref={helpButtonRef}
-          type="button"
-          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 ${helpMenuOpen ? "bg-green-50 text-green-700" : "text-slate-600 hover:bg-slate-100"}`}
-          aria-label="Помощь и информация"
-          title="Помощь и информация"
+      <div ref={menuRef} className="relative flex shrink-0 items-center sm:gap-1">
+        {onNewMeal && (
+          <IconButton className="mm-add lg:hidden" label="Добавить прием пищи" variant="primary"
+            aria-haspopup="dialog" onClick={onNewMeal}>
+            <Plus size={21} aria-hidden />
+          </IconButton>
+        )}
+        <IconButton className="hidden sm:inline-flex" label="Уведомления (скоро)" disabled>
+          <Bell size={20} aria-hidden />
+        </IconButton>
+        <IconButton label={theme === "light" ? "Тёмная тема" : "Светлая тема"} onClick={toggleTheme}>
+          {theme === "light" ? <Moon size={20} aria-hidden /> : <Sun size={20} aria-hidden />}
+        </IconButton>
+        <IconButton ref={helpButtonRef} label="Помощь и информация"
           aria-expanded={helpMenuOpen}
           aria-controls={helpMenuOpen ? "app-help-menu" : undefined}
-          onClick={() => setOpenMenu((prev) => prev === "help" ? null : "help")}
-        >
-          <HelpCircle className="h-5 w-5" aria-hidden />
-        </button>
+          onClick={() => setOpenMenu((prev) => prev === "help" ? null : "help")}>
+          <HelpCircle size={20} aria-hidden />
+        </IconButton>
 
         {helpMenuOpen ? (
           <section
             id="app-help-menu"
             aria-label="Помощь и информация"
-            className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-lg shadow-slate-900/10"
+            className="mm-menu"
           >
             <h2 className="px-4 pb-1 pt-2 text-xs font-semibold text-slate-500">Поддержка</h2>
             <a
@@ -136,31 +132,30 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
           </section>
         ) : null}
 
-        <div className="relative ml-1">
+        <div className="relative">
           <button
             ref={profileButtonRef}
             type="button"
             onClick={() => setOpenMenu((prev) => prev === "profile" ? null : "profile")}
-            className="flex items-center gap-1 rounded-full border border-green-200 bg-green-50 py-1 pl-1 pr-2 text-sm font-bold uppercase text-green-700 transition hover:bg-green-100"
+            className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full text-sm font-bold text-mm-accent hover:bg-mm-soft"
             title="Профиль"
             aria-label="Открыть меню профиля"
             aria-expanded={profileMenuOpen}
-            aria-haspopup="menu"
+            aria-controls={profileMenuOpen ? "app-profile-menu" : undefined}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-green-200 bg-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mm-soft">
               {letter === "?" ? <User className="h-4 w-4" aria-hidden /> : letter}
             </span>
-            <ChevronDown className="h-4 w-4" aria-hidden />
+            <ChevronDown className="hidden h-4 w-4 sm:block" aria-hidden />
           </button>
 
           {profileMenuOpen ? (
             <div
-              role="menu"
-              className="absolute right-0 mt-2 w-48 max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-lg shadow-slate-900/10"
+              id="app-profile-menu"
+              className="mm-menu"
             >
               <button
                 type="button"
-                role="menuitem"
                 onClick={() => {
                   setOpenMenu(null);
                   navigate("/onboarding/profile");
@@ -173,7 +168,6 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
 
               <button
                 type="button"
-                role="menuitem"
                 onClick={() => {
                   setOpenMenu(null);
                   navigate("/subscription", { state: { canGoBack: true } });
@@ -187,7 +181,6 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
               {isAdmin ? (
                 <button
                   type="button"
-                  role="menuitem"
                   onClick={() => {
                     setOpenMenu(null);
                     navigate("/admin");
@@ -202,7 +195,6 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
               {isCuratorModeAvailable ? (
                 <button
                   type="button"
-                  role="menuitem"
                   onClick={() => {
                     setOpenMenu(null);
                     navigate("/curator");
@@ -216,7 +208,6 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout }: A
 
               <button
                 type="button"
-                role="menuitem"
                 onClick={() => {
                   setOpenMenu(null);
                   void onLogout();

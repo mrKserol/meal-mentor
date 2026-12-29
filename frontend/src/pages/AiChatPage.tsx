@@ -252,7 +252,7 @@ export function AiChatPage() {
 
   return (
     <AppShell activeNav="ai-chat" avatarFallback={avatarFallback} onLogout={handleLogout} showMobileFab={false}>
-      <div className="mx-auto flex h-[calc(100dvh-3.5rem)] min-h-0 max-w-6xl flex-col gap-4 overflow-hidden overscroll-none p-4 pb-32 lg:p-8 lg:pb-8">
+      <div className="mx-auto flex h-[calc(100dvh-var(--mm-top)-var(--mm-bottom))] min-h-0 max-w-6xl flex-col gap-4 overflow-hidden overscroll-none p-4 lg:p-8">
         <header className="shrink-0">
           {messages.length > 0 && <button className="float-right text-sm text-red-700" disabled={isSending}
             onClick={async () => {

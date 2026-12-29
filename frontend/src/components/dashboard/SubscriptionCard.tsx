@@ -21,7 +21,7 @@ export function SubscriptionCard({ subscriptionStatus, planCode }: SubscriptionC
       <Link
         to={isFree ? "/subscription?tab=plans" : "/subscription"}
         state={{ canGoBack: true }}
-        className="flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-container px-4 py-3 text-center font-bold text-on-primary hover:brightness-105"
+        className="flex min-h-11 w-full items-center justify-center rounded-lg bg-mm-lime px-4 py-3 text-center font-bold text-[#103f34] hover:brightness-105"
       >
         {isFree ? "Выбрать тариф" : "Управлять подпиской"}
       </Link>
