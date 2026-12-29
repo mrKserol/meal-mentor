@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 
 const server = await createServer({
   configFile: false,
+  define: { "import.meta.env.VITE_API_URL": JSON.stringify("http://127.0.0.1:1") },
   esbuild: { jsx: "automatic" },
   server: { middlewareMode: true, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true },
@@ -100,4 +101,66 @@ test("ring preserves fractional calories, caps progress and hides ambiguous bala
 test("dashboard preserves the separate food and drink water components", () => {
   assert.deepEqual(dashboard.waterAmounts({ today: { water_g: 121.7, additive_water_g: 150 } }),
     { food: 122, drinks: 150, total: 272 });
+});
+
+const flow = await server.ssrLoadModule("/src/utils/mealFlow.ts");
+const { MealCompositionForm } = await server.ssrLoadModule("/src/components/meals/MealCompositionForm.tsx");
+const { MealTotals } = await server.ssrLoadModule("/src/components/meals/MealTotals.tsx");
+const { NutritionDiaryCard } = await server.ssrLoadModule("/src/components/dashboard/NutritionDiaryCard.tsx");
+const { RecentMealsCard } = await server.ssrLoadModule("/src/components/dashboard/RecentMealsCard.tsx");
+const { StaticRouter } = await import("react-router-dom/server.js");
+
+test("unavailable day details cannot confirm a zero or an exact calorie balance", () => {
+  const snapshot = { today: { calories: 0, fat_g: 0 }, today_meals: [{ id: 8 }] };
+  const rows = new Map();
+  const status = dashboard.dayStatus(snapshot, rows);
+  assert.equal(dashboard.shownTotal(snapshot, rows, "calories"), null);
+  const html = renderToStaticMarkup(h(StaticRouter, { location: "/dashboard" },
+    h(NutritionDiaryCard, { snapshot, rows, target: { target_calories: 1900 }, status }),
+    h(RecentMealsCard, { rows, items: [{ id: "8", calories: 0, fat_g: 0, predictionLine: "Вода" }] })));
+  assert.match(html, /Полноту расчёта проверить не удалось/);
+  assert.match(html, /<strong[^>]*>–<\/strong>/);
+  assert.match(html, /<b>–<\/b>/);
+  assert.doesNotMatch(html, /Осталось|Сверх цели/);
+  snapshot.today.calories = 12.375;
+  assert.equal(dashboard.shownTotal(snapshot, rows, "calories"), 12.375);
+  snapshot.today.calories = 0;
+  rows.set(8, { nutrition_complete: true, items: [{ calories: 0 }] });
+  assert.equal(dashboard.shownTotal(snapshot, rows, "calories"), 0);
+});
+
+test("editor preserves precision and catalog metadata through a weight change and in-place replacement", () => {
+  const per_100g = Object.fromEntries(Array.from({ length: 74 }, (_, i) =>
+    [i === 0 ? "calories" : "field" + i, i === 3 ? null : "100.375000012"]));
+  const entry = {
+    grams: 100, state: "baked", nutrition_receipt: "fixture-receipt", nutrition_context: "prepared_dish",
+    nutrition_match: { food_id: "fixture-1", status: "estimated", source: "nutrition_v4.csv", per_100g },
+    nutrients: { calories: { value: 100.375000012, unit: "kcal" } },
+  };
+  const raw = { status: "success", ingredients: { water: 50, rice: entry, salt: 1 },
+    nutrition_complete: true, nutrition: { calories: 100.375000012, proteins: 2, fats: 0, carbohydrates: 20 } };
+  const initial = structuredClone(raw);
+  const meal = flow.parseAnalyzeResponse(raw);
+  const html = render(MealCompositionForm, { mealData: meal, primaryLabel: "Записать" });
+  assert.match(html, /100 ккал/);
+  assert.match(html, /Уточнить, rice/);
+  assert.match(html, /Расчёт приблизительный/);
+  const changed = flow.setIngredientGrams(meal.ingredients, "rice", 143.725);
+  assert.deepEqual(changed.rice, { ...initial.ingredients.rice, grams: 143.725 });
+  assert.deepEqual(Object.keys(flow.replaceIngredientInPlace(changed, "rice", "bean", entry)), ["water", "bean", "salt"]);
+  assert.deepEqual(raw, initial);
+});
+
+test("the composition marks unknown weight and never counts stale calories as a known zero", () => {
+  const water = { grams: 200, nutrients: { calories: { value: 0 } } };
+  const meal = { ingredients: { water }, nutrition: { calories: 0, proteins: 0, fats: 0, carbohydrates: 0 } };
+  assert.match(render(MealTotals, { meal }), /0 ккал/);
+  const unknown = { ...water, grams: null };
+  const html = render(MealCompositionForm, { mealData: { ...meal, ingredients: { unknown } } });
+  assert.match(html, /Уточните вес/);
+  assert.match(html, /Калории не рассчитаны/);
+  assert.doesNotMatch(html, /0 ккал/);
+  const partial = { ...meal, nutrition_complete: false, ingredients: { water, unknown } };
+  assert.match(render(MealTotals, { meal: partial }), /Учтено: 0 ккал/);
+  assert.match(render(MealTotals, { meal: partial }), /Итог блюда неполный/);
 });

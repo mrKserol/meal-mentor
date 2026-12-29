@@ -52,8 +52,8 @@ export function MealGuidance({ meal, mealId, localTime, preview }: Props) {
         <AllergenNotice review={review} failed={Boolean(raw && !review)} />}
       {advice && (
         <aside aria-label="Совет к приёму пищи" aria-live="polite"
-          className="min-w-0 rounded-xl bg-slate-50 px-4 py-3 text-sm leading-5 text-slate-700">
-          <h3 className="mb-1 font-semibold text-slate-900">Совет к приёму пищи</h3>
+          className="min-w-0 rounded-xl bg-mm-soft px-4 py-3 text-sm leading-5 text-mm-ink">
+          <h3 className="mb-1 font-semibold text-mm-accent">Совет к приёму пищи</h3>
           <p>{advice.text}</p>
         </aside>
       )}

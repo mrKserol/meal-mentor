@@ -82,3 +82,13 @@ test("the pending text UUID belongs to the draft, even when another tab finishes
   assert.deepEqual(loadLocalMealDraft(1, "text").pendingText, correction);
   assert.notEqual(correction.operationId, a.operationId);
 });
+
+test("manual entry cannot overwrite a pending text analysis or its retry identifier", () => {
+  map.clear();
+  const pending = { operationId: crypto.randomUUID(), input: "рис", history: [] };
+  saveLocalMealDraft(1, "text", data, null, 1000, pending);
+  saveLocalMealDraft(1, "manual", { ...data, prediction: "water" }, null, 1001);
+  assert.equal(loadLocalMealDraft(1, "manual", 1002).data.prediction, "water");
+  removeLocalMealDraft(1, "manual");
+  assert.deepEqual(loadLocalMealDraft(1, "text", 1003).pendingText, pending);
+});

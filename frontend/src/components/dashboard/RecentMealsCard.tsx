@@ -21,7 +21,7 @@ export function RecentMealsCard({ items, rows }: Props) {
     {items.map(meal => {
       const row = rows.get(Number(meal.id));
       const nutrient = (key: "protein_g" | "fat_g" | "carbs_g" | "fiber_g") =>
-        formatMealNutrient(hasValue(row, key) ? meal[key] : null);
+        formatMealNutrient((row ? hasValue(row, key) : meal[key] !== 0) ? meal[key] : null);
       return <Link key={meal.id} to={"/diary?mealId=" + encodeURIComponent(meal.id)}
         className="day-meal group">
         {meal.thumbUrl ?
@@ -34,7 +34,7 @@ export function RecentMealsCard({ items, rows }: Props) {
           {row?.nutrition_complete === false && <strong className="text-sm text-mm-warning">Итог блюда неполный</strong>}
         </div>
         <div className="max-w-[30%] shrink-0 text-right">
-          <b>{formatMealCalories(hasValue(row, "calories") ? meal.calories : null)}</b>
+          <b>{formatMealCalories((row ? hasValue(row, "calories") : meal.calories !== 0) ? meal.calories : null)}</b>
           <p>ккал</p>
         </div>
         <ChevronRight size={16} className="hidden shrink-0 text-mm-muted sm:block" aria-hidden />

@@ -7,10 +7,12 @@ type DialogProps = {
   title: string;
   onClose: () => void;
   busy?: boolean;
+  className?: string;
+  dismissOnBackdrop?: boolean;
   children: ReactNode;
 };
 
-export function Dialog({ open, title, onClose, busy, children }: DialogProps) {
+export function Dialog({ open, title, onClose, busy, className = "", dismissOnBackdrop, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -27,7 +29,13 @@ export function Dialog({ open, title, onClose, busy, children }: DialogProps) {
 
   if (!open) return null;
   return (
-    <dialog ref={ref} className="mm-dialog" aria-labelledby={titleId} aria-busy={busy}
+    <dialog ref={ref} className={("mm-dialog " + className).trim()} aria-labelledby={titleId} aria-busy={busy}
+      onMouseDown={(event) => {
+        if (!dismissOnBackdrop || busy || event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onClose();

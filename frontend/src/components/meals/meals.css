@@ -1,0 +1,84 @@
+@layer components {
+  .mm-dialog.meal-sheet {
+    width: min(100% - var(--mm-left) - var(--mm-right), 38rem);
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 20px 72px rgb(3 23 17 / 23%);
+    font-variant-numeric: tabular-nums;
+    --gutter: clamp(14px, 3vw, 24px);
+  }
+  .meal-sheet[open] { display: flex; flex-direction: column; }
+  .meal-sheet > :first-child { padding: 10px var(--gutter); border-bottom: 1px solid var(--mm-line); }
+  .meal-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--gutter) var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+    scroll-padding-block: 16px;
+  }
+  .meal-body button { min-height: 44px; }
+  .meal-body :is(input,textarea) {
+    background: var(--mm-paper);
+    color: var(--mm-ink);
+    border: 1px solid var(--mm-outline);
+    border-radius: var(--mm-control);
+    min-height: 44px;
+    min-width: 0;
+    font-size: 1rem;
+    padding: 8px;
+  }
+  .meal-body textarea { display: block; resize: vertical; padding: 12px; }
+  .meal-body :is(input,textarea)::placeholder { color: var(--mm-muted); }
+  .meal-date { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px; }
+  .meal-date label { color: var(--mm-muted); }
+  .meal-error { border-radius: var(--mm-control); padding: 12px; background: var(--mm-danger-bg); color: var(--mm-danger); font-size: .875rem; }
+  .meal-body .meal-water { background: var(--mm-water); border-color: transparent; flex-wrap: wrap; }
+  .meal-water :is(button,span) { color: var(--mm-blue); }
+  .meal-water button { min-width: 44px; }
+  .meal-water button:hover { background: var(--mm-line); }
+  .meal-water > div { border-color: var(--mm-line); }
+  .meal-body .meal-water > button { flex-basis: 8rem; }
+  .meal-fact {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--mm-line);
+    font-size: .9375rem;
+  }
+  .meal-fact span { flex: 1 1 10rem; }
+  .meal-fact b { color: var(--mm-accent); }
+  .meal-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    padding: 16px;
+    border-radius: var(--mm-card);
+    align-items: center;
+    background: var(--mm-hero);
+    color: white;
+  }
+  .meal-totals strong { font-size: 1.375rem; color: var(--mm-lime); }
+  .meal-totals dl { flex: 1 1 14rem; display: flex; gap: 6px; justify-content: space-between; font-size: .875rem; }
+  .meal-totals dt { color: #d3eadf; font-size: .8125rem; }
+  .meal-totals dd { font-weight: 600; }
+  .meal-row { display: grid; grid-template-columns: minmax(0,1fr) 5rem 44px; gap: 0 6px; align-items: center; }
+  .meal-picker { padding: 12px; background: var(--mm-bg); border-radius: var(--mm-control); }
+  .meal-picker > button { background: var(--mm-paper); padding: 10px; }
+  .meal-picker :is(button:enabled:hover,button:focus-visible) { color: var(--mm-accent); background: var(--mm-soft); }
+  .meal-split { display: grid; gap: var(--gutter); grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) {
+    .mm-dialog.meal-sheet:has(.meal-split) { width: min(94vw, 60rem); }
+    .meal-split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+  }
+  @media (max-width: 370px) {
+    .meal-date { grid-template-columns: 1fr; }
+    .meal-body .meal-water > div { flex: 1 1 100%; justify-content: center; border: 0; }
+    .meal-body .meal-water > button { justify-content: center; padding-bottom: 0; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .meal-sheet[open] { animation: meal-open 190ms cubic-bezier(.16,1,.3,1); }
+    @keyframes meal-open { from { transform: translateY(14px); opacity: .8; } }
+  }
+}

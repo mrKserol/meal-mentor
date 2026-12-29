@@ -3,7 +3,7 @@ import type { AllergenReview } from "../../utils/mealFlow";
 export function AllergenNotice({ review, failed }: { review?: AllergenReview; failed: boolean }) {
   return (
     <aside role="status" aria-label="Возможные аллергены"
-      className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+      className="space-y-1 rounded-xl border border-mm-line bg-mm-warning-bg px-4 py-3 text-sm text-mm-warning">
       {!review && <p>{failed ? "Не удалось проверить состав. Уточните ингредиенты." : "Проверяем состав…"}</p>}
       {review?.warnings.map(w => (
         <p key={w.category} className="break-words">

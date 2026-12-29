@@ -29,11 +29,13 @@ export function waterAmounts(snapshot: DiarySnapshot) {
 type Nutrient = "calories" | "protein_g" | "fat_g" | "carbs_g" | "fiber_g";
 
 export function hasValue(row: WebMealDayRow | undefined, key: Nutrient) {
-  return row?.nutrition_complete !== false || row.items.some(item => item[key] != null);
+  if (!row) return false;
+  return row.nutrition_complete !== false || row.items.some(item => item[key] != null);
 }
 
 export function shownTotal(snapshot: DiarySnapshot, rows: Map<number, WebMealDayRow>, key: Nutrient) {
   const total = snapshot.today[key];
   if (total !== 0 || !snapshot.today_meals.length) return total;
+  if (snapshot.today_meals.some(meal => !rows.has(meal.id))) return null;
   return snapshot.today_meals.some(meal => hasValue(rows.get(meal.id), key)) ? total : null;
 }

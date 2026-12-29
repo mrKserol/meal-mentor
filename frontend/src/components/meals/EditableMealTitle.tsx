@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 type EditableMealTitleProps = {
@@ -33,6 +34,7 @@ export function EditableMealTitle({
     return (
       <input
         ref={inputRef}
+        aria-label="Название блюда"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
@@ -42,11 +44,12 @@ export function EditableMealTitle({
             commit();
           }
           if (e.key === "Escape") {
+            e.preventDefault();
             setDraft(value);
             setEditing(false);
           }
         }}
-        className="w-full rounded-lg border border-green-600 bg-white px-2 py-1.5 text-lg font-semibold text-slate-900 outline-none ring-2 ring-green-100"
+        className="w-full font-semibold"
         placeholder={placeholder}
       />
     );
@@ -58,10 +61,10 @@ export function EditableMealTitle({
     <button
       type="button"
       onClick={() => setEditing(true)}
-      className="w-full rounded-lg px-1 py-0.5 text-left text-lg font-semibold leading-snug text-slate-900 transition hover:bg-slate-50"
+      className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-0.5 text-left text-lg font-semibold leading-snug text-mm-ink transition hover:bg-mm-bg"
       title="Нажмите, чтобы изменить название"
     >
-      {display}
+      <span>{display}</span><Pencil size={18} aria-hidden className="shrink-0 text-mm-accent" />
     </button>
   );
 }

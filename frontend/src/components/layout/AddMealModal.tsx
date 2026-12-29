@@ -1,8 +1,10 @@
+import { MealTotals } from "../meals/MealTotals";
+import { Dialog } from "../ui/Dialog";
 import axios from "axios";
 import type { ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Camera, FileUp, Loader2, PenLine, Pill, X } from "lucide-react";
+import { Camera, FileUp, Loader2, PenLine, Pill, ListPlus } from "lucide-react";
 
 import { recordWaterIntake } from "../../api/additivesApi";
 import { WaterButton } from "../common/WaterButton";
@@ -20,7 +22,9 @@ import { MealCompositionForm } from "../meals/MealCompositionForm";
 import { MealPhotoPreview } from "../meals/MealPhotoPreview";
 import {
   fileToBase64,
-  recognitionIngredient,
+  ingredientDisplayName,
+  ingredientGramsLabel,
+  formatMealCalories,
   mealDisplayPrediction,
   parseAnalyzeResponse,
   type MealCompositionState,
@@ -53,7 +57,7 @@ type UiState =
       hint?: string;
       previousMealData?: MealData | null;
     }
-  | { kind: "confirm"; mealData: MealData }
+  | { kind: "confirm"; mealData: MealData; manual?: boolean }
   | { kind: "error"; message: string };
 
 interface AddMealModalProps {
@@ -123,9 +127,8 @@ function MealScheduledTimeBlock({
   onScheduledChange: (next: ScheduledLocal) => void;
 }) {
   return (
-    <div className="space-y-2 rounded-xl border border-green-100 bg-green-50/70 p-3">
-      <p className="text-center text-sm font-medium text-green-900">Прием будет записан</p>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_7.5rem] sm:items-center">
+    <div className="meal-date">
+      <label className="mm-field">Дата
         <input
           type="date"
           value={scheduled.date}
@@ -135,24 +138,17 @@ function MealScheduledTimeBlock({
             if (!v) return;
             onScheduledChange({ ...scheduled, date: v > tomorrowYmd ? tomorrowYmd : v });
           }}
-          className="box-border w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
         />
-        <div className="min-w-0 w-full max-w-full overflow-hidden">
-          <input
-            type="time"
-            value={scheduled.time}
-            onChange={(e) => onScheduledChange({ ...scheduled, time: e.target.value })}
-            className="meal-time-input box-border w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm sm:px-2.5"
-          />
-        </div>
-      </div>
+      </label>
+      <label className="mm-field">Время
+        <input
+          type="time"
+          value={scheduled.time}
+          onChange={(e) => onScheduledChange({ ...scheduled, time: e.target.value })}
+        />
+      </label>
     </div>
   );
-}
-
-function mealIngredientsLine(mealData: MealData): string {
-  const items = Object.entries(mealData.ingredients).map(([name, entry]) => recognitionIngredient(name, entry));
-  return items.length > 0 ? items.join(" • ") : "—";
 }
 
 function MealPredictionConfirmStep({
@@ -169,35 +165,43 @@ function MealPredictionConfirmStep({
   const predictionTitle = mealDisplayPrediction(mealData) || "блюдо";
 
   return (
-    <div className="space-y-4">
-      <MealGuidance meal={mealData} localTime={localTime} />
-      <MealPhotoPreview imageBase64={mealData.image_base64} />
-      <div className="space-y-3 text-center text-sm leading-relaxed text-slate-800">
-        <p>
-          Похоже, что это:{" "}
-          <span className="text-[15px] font-bold leading-snug text-slate-900">{predictionTitle}</span>
-        </p>
-        <div>
-          <p className="font-medium text-slate-900">Примерный состав:</p>
-          <p className="mt-1">{mealIngredientsLine(mealData)}</p>
-        </div>
-        <p className="font-medium text-slate-900">Я верно определил?</p>
+    <div className={mealData.image_base64 ? "meal-split" : "space-y-4"}>
+      <div className="space-y-3">
+        <MealGuidance meal={mealData} localTime={localTime} />
+        <MealPhotoPreview imageBase64={mealData.image_base64} />
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <button
-          type="button"
-          onClick={onConfirm}
-          className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
-        >
-          Да, верно
-        </button>
-        <button
-          type="button"
-          onClick={onCorrection}
-          className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
-        >
-          Нет, коррекция
-        </button>
+      <div className="space-y-4">
+        <section>
+          <h3 className="text-xl font-bold">{predictionTitle}</h3>
+          <p className="text-sm text-mm-muted">Расчёт приблизительный. Проверьте состав и вес.</p>
+          <ul className="mt-2">
+            {Object.entries(mealData.ingredients).map(([name, entry]) => {
+              const grams = ingredientGramsLabel(entry);
+              const kcal = typeof entry === "object" ? entry.nutrients?.calories?.value : null;
+              return <li key={name} className="meal-fact">
+                <span>{ingredientDisplayName(name, entry)} · {grams ? grams + " г" : "уточните вес"}</span>
+                <b>{grams && kcal != null ? formatMealCalories(kcal) + " ккал" : "Уточнить"}</b>
+              </li>;
+            })}
+          </ul>
+        </section>
+        <MealTotals meal={mealData} />
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="mm-button mm-primary flex-1"
+          >
+            Состав и вес
+          </button>
+          <button
+            type="button"
+            onClick={onCorrection}
+            className="mm-button mm-soft flex-1"
+          >
+            Уточнить через ИИ
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -225,13 +229,14 @@ function MealCorrectionStep({
   return (
     <div className="space-y-3">
       <MealPhotoPreview imageBase64={imageBase64} />
-      <label className="block text-sm font-medium text-slate-700">Описание блюда</label>
+      <label htmlFor="meal-description" className="block text-sm font-medium text-mm-ink">Описание блюда</label>
       <textarea
+        id="meal-description"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         readOnly={retryPending}
         rows={5}
-        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base outline-none ring-green-100 focus:border-green-600 focus:ring-2 sm:text-sm"
+        className="w-full"
         placeholder={placeholder}
       />
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -239,7 +244,7 @@ function MealCorrectionStep({
           type="button"
           onClick={onBack}
           disabled={isAnalyzing}
-          className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          className="mm-button mm-soft flex-1"
         >
           Назад
         </button>
@@ -247,7 +252,7 @@ function MealCorrectionStep({
           type="button"
           onClick={onAnalyze}
           disabled={!value.trim() || isAnalyzing}
-          className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mm-button mm-primary flex-1"
         >
           {isAnalyzing ? "Анализирую…" : retryPending ? "Повторить анализ" : "Анализировать"}
         </button>
@@ -267,6 +272,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
   const [photoComment, setPhotoComment] = useState("");
   const [drafts, setDrafts] = useState<PhotoMealDraft[]>([]);
   const [draftListError, setDraftListError] = useState<string | null>(null);
+  const [manualRecovery, setManualRecovery] = useState<LocalMealDraft | null>(null);
   const [textRecovery, setTextRecovery] = useState<LocalMealDraft | null>(null);
   const [activeDraft, setActiveDraft] = useState<PhotoMealDraft | null>(null);
   const [selectedImageBase64, setSelectedImageBase64] = useState<string | null>(null);
@@ -291,8 +297,12 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     setScheduled(mealLocalDate ? { date: mealLocalDate, time: captureTimeInDiaryZone(new Date(), user?.timezone).time } : null);
   }, [mealLocalDate, user?.timezone]);
 
+  // Manual entry uses the text save contract, but must never take over a pending AI intent.
+  const compositionKey = activeDraft ? "photo:" + activeDraft.id
+    : ui.kind === "confirm" && ui.manual ? "manual" : "text";
+
   const persistComposition = (data: MealData, time = scheduled) => {
-    if (userId != null && !saveLocalMealDraft(userId, activeDraft ? `photo:${activeDraft.id}` : "text", data, time)) {
+    if (userId != null && !saveLocalMealDraft(userId, compositionKey, data, time)) {
       setInlineError("Не удалось сохранить черновик на устройстве. Не закрывайте страницу до записи блюда.");
     }
   };
@@ -322,6 +332,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     let cancelled = false;
     setDrafts([]);
     setDraftListError(null);
+    setManualRecovery(userId == null ? null : loadLocalMealDraft(userId, "manual"));
     setTextRecovery(userId == null ? null : loadLocalMealDraft(userId, "text"));
     if (userId !== undefined) {
       void listPhotoDrafts(userId).then(
@@ -347,15 +358,6 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         }}
       />
     ) : null;
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeModal();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, closeModal]);
 
   const accessTokenForDraft = async (draft: PhotoMealDraft): Promise<string> => {
     const ok = await validateSession();
@@ -527,7 +529,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       setUi({
         kind: "text",
         mode: "standalone",
-        hint: axios.isAxiosError(err) ? String(err.response?.data?.detail ?? err.message) : "Ошибка сети.",
+        hint: axios.isAxiosError(err) ? String(err.response?.data?.detail ?? "Проверьте соединение и повторите анализ.") : "Ошибка сети.",
         previousMealData,
       });
     }
@@ -535,7 +537,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
 
   const quotaLink = (message?: string | null) => message && /лимит (?:распознаваний (?:еды по фото и тексту|фото)|ИИ-запросов) исчерпан/i.test(message) ? (
     <Link to="/subscription?tab=plans" state={{ canGoBack: true }}
-      className="inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">
+      className="inline-flex min-h-11 items-center text-sm font-semibold text-mm-accent underline">
       Сравнить тарифы
     </Link>
   ) : null;
@@ -658,12 +660,12 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         meal_local_datetime: selectedTime ? toMealLocalDatetime(selectedTime) : undefined,
       });
       if (draft) await removePhotoDraft(draft);
-      if (userId != null) removeLocalMealDraft(userId, draft ? `photo:${draft.id}` : "text");
+      if (userId != null) removeLocalMealDraft(userId, compositionKey);
       reset();
       onMealSaved?.();
       onClose();
     } catch (error) {
-      setUi({ kind: "confirm", mealData });
+      setUi(ui);
       setInlineError(errorMessage(error, "Не удалось сохранить. Попробуйте ещё раз."));
     } finally {
       photoAction.current = false;
@@ -676,45 +678,22 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
 
   return (
     <>
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-4 sm:items-center"
-      role="presentation"
-      onMouseDown={(ev) => {
-        if (ev.target === ev.currentTarget) closeModal();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-meal-title"
-        className="flex max-h-[min(92vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-          <h2 id="add-meal-title" className="text-lg font-semibold text-slate-900">
-            Добавить прием пищи
-          </h2>
-          <button
-            type="button"
-            onClick={closeModal}
-            disabled={ui.kind === "busy" && photoAction.current}
-            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
-            aria-label="Закрыть"
-          >
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+    <Dialog open={!takeAdditiveOpen} dismissOnBackdrop className="meal-sheet"
+        title={ui.kind === "text" ? (ui.previousMealData ? "Уточнить состав" : "Запись по тексту")
+          : ui.kind === "photo_preview" ? "Фото блюда"
+          : ui.kind === "recognition" ? "Проверьте блюдо"
+          : ui.kind === "confirm" ? "Состав и вес" : "Добавить запись"}
+        busy={ui.kind === "busy" && photoAction.current} onClose={closeModal}>
+        <div key={ui.kind} className="meal-body">
           {ui.kind === "menu" ? (
             <div className="space-y-4">
               {scheduleBlock}
-              {draftListError ? <p role="alert" className="text-sm text-red-800">{draftListError}</p> : null}
+              {draftListError ? <p role="alert" className="meal-error">{draftListError}</p> : null}
               {textRecovery && userId != null && (
-                <section className="space-y-2 rounded-xl border border-slate-200 p-3" aria-label="Черновик блюда">
-                  <p className="text-sm font-semibold">Незавершённое блюдо сохранено на устройстве</p>
-                  <div className="flex gap-3 text-sm">
-                    <button type="button" className="font-semibold text-green-700" onClick={() => {
+                <section className="space-y-2 rounded-xl border border-mm-line p-3" aria-label="Черновик блюда">
+                  <p className="text-sm font-semibold">Черновик описания сохранён на устройстве</p>
+                  <div className="flex flex-wrap gap-3 text-sm">
+                    <button type="button" className="font-semibold text-mm-accent" onClick={() => {
                       const data: MealData = { ...textRecovery.data, source_type: "text", confidence: textRecovery.data.confidence ?? null, telegram_file_id: null };
                       setScheduled(textRecovery.scheduled);
                       const pending = textRecovery.pendingText;
@@ -731,16 +710,16 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 </section>
               )}
               {drafts.length > 0 ? (
-                <section className="space-y-2 rounded-xl border border-slate-200 p-3" aria-label="Черновики фото">
+                <section className="space-y-2 rounded-xl border border-mm-line p-3" aria-label="Черновики фото">
                   <h3 className="text-sm font-semibold">Черновики фото</h3>
                   {drafts.map((draft) => (
                     <div key={draft.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                       <span>{draft.scheduled.date.split("-").reverse().join(".")} · {draft.scheduled.time}</span>
                       <div className="flex items-center gap-3">
-                        <button type="button" className="font-semibold text-green-700" onClick={() => void openDraft(draft)}>
+                        <button type="button" className="font-semibold text-mm-accent" onClick={() => void openDraft(draft)}>
                           Продолжить
                         </button>
-                        <button type="button" className="text-slate-600" onClick={() => void discardDraft(draft)}>
+                        <button type="button" className="text-mm-muted" onClick={() => void discardDraft(draft)}>
                           Удалить
                         </button>
                       </div>
@@ -748,14 +727,14 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                   ))}
                 </section>
               ) : null}
-              <p className="text-center text-sm text-slate-600">
-                Сфотографируйте еду, загрузите снимок или опишите блюдо текстом
+              <p className="font-semibold">
+                Как добавить блюдо?
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => cameraRef.current?.click()}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-green-600 bg-green-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
+                  className="mm-button mm-primary flex-1"
                 >
                   <Camera className="h-5 w-5 shrink-0" aria-hidden />
                   Сфотографировать
@@ -763,7 +742,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-green-200 hover:bg-green-50/50"
+                  className="mm-button mm-soft flex-1"
                 >
                   <FileUp className="h-5 w-5 shrink-0" aria-hidden />
                   Загрузить файл
@@ -780,23 +759,35 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                   setScheduled(current => current ?? captureTimeInDiaryZone(new Date(), user?.timezone));
                   setUi({ kind: "text", mode: "standalone" });
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
+                className="mm-button mm-soft w-full"
               >
                 <PenLine className="h-5 w-5 shrink-0" aria-hidden />
                 Написать текстом
+              </button>
+              <button type="button" className="mm-button mm-soft w-full"
+                onClick={() => {
+                  const draft = userId == null ? null : loadLocalMealDraft(userId, "manual");
+                  setScheduled(draft?.scheduled ?? scheduled ?? captureTimeInDiaryZone(new Date(), user?.timezone));
+                  setUi({ kind: "confirm", manual: true, mealData: {
+                    ...(draft?.data ?? { ingredients: {}, nutrition: null, prediction: null }),
+                    source_type: "text", telegram_file_id: null, confidence: null,
+                  } });
+                }}>
+                <ListPlus size={20} aria-hidden />
+                {manualRecovery ? "Продолжить ручную запись" : "Добавить вручную"}
               </button>
               <button
                 type="button"
                 disabled={!user?.additives_enabled}
                 onClick={() => setTakeAdditiveOpen(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+                className="mm-button mm-soft w-full"
               >
                 <Pill className="h-5 w-5 shrink-0" aria-hidden />
                 {user?.additives_enabled ? "Принять добавку" : "Добавки · требуется опция"}
               </button>
               <WaterButton
                 saving={waterSaving}
-                className="w-full"
+                className="meal-water w-full"
                 onRecord={(amountMl) => void (async () => {
                   const sessionOk = await validateSession();
                   const token = getAccessToken();
@@ -830,14 +821,14 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/*"
                 capture="environment"
-                className="sr-only"
+                className="hidden"
                 onChange={(event) => void onImageSelected(event)}
               />
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/*"
-                className="sr-only"
+                className="hidden"
                 onChange={(event) => void onImageSelected(event)}
               />
             </div>
@@ -847,25 +838,26 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
             <div className="space-y-4">
               {scheduleBlock}
               <MealPhotoPreview imageBase64={selectedImageBase64} />
-              <p className="text-sm text-slate-600">Фото сохранено на устройстве.</p>
+              <p className="text-sm text-mm-muted">Фото сохранено на устройстве.</p>
               {inlineError ? (
-                <p className="rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{inlineError}</p>
+                <p role="alert" className="meal-error">{inlineError}</p>
               ) : null}
               {quotaLink(inlineError)}
-              <label className="block text-sm font-medium text-slate-700">Комментарий (необязательно)</label>
+              <label htmlFor="meal-description" className="block text-sm font-medium text-mm-ink">Комментарий (необязательно)</label>
               <textarea
+                id="meal-description"
                 value={photoComment}
                 onChange={(e) => setPhotoComment(e.target.value)}
                 readOnly={Boolean(activeDraft?.pendingAnalysis)}
                 rows={4}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base outline-none ring-green-100 focus:border-green-600 focus:ring-2 sm:text-sm"
+                className="w-full"
                 placeholder="Например: это цикорий, не кофе; салат с йогуртовой заправкой; мясо без масла"
               />
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
                   onClick={reset}
-                  className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="mm-button mm-soft flex-1"
                 >
                   Назад
                 </button>
@@ -873,7 +865,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                   type="button"
                   onClick={() => void runPhotoAnalysis()}
                   disabled={!selectedImageBase64}
-                  className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mm-button mm-primary flex-1"
                 >
                   {activeDraft?.pendingAnalysis ? "Повторить анализ" : "Анализировать"}
                 </button>
@@ -882,8 +874,8 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
           ) : null}
 
           {ui.kind === "busy" ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-600">
-              <Loader2 className="h-10 w-10 animate-spin text-green-600" aria-hidden />
+            <div role="status" className="flex flex-col items-center justify-center gap-3 py-12 text-mm-muted">
+              <Loader2 className="h-10 w-10 motion-safe:animate-spin text-mm-accent" aria-hidden />
               <p className="text-sm font-medium">{ui.message}</p>
             </div>
           ) : null}
@@ -913,10 +905,10 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
           {ui.kind === "text" ? (
             <div className="space-y-3">
               {scheduleBlock}
-              {ui.hint ? <p className="text-sm text-slate-600">{ui.hint}</p> : null}
+              {ui.hint ? <p role="alert" className="text-sm text-mm-muted">{ui.hint}</p> : null}
               {quotaLink(ui.hint)}
               {inlineError ? (
-                <p className="rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{inlineError}</p>
+                <p role="alert" className="meal-error">{inlineError}</p>
               ) : null}
               {quotaLink(inlineError)}
               {ui.previousMealData ? (
@@ -948,12 +940,13 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 />
               ) : (
                 <>
-                  <label className="block text-sm font-medium text-slate-700">Описание блюда</label>
+                  <label htmlFor="meal-description" className="block text-sm font-medium text-mm-ink">Описание блюда</label>
                   <textarea
+                    id="meal-description"
                     value={textDraft}
                     onChange={(e) => setTextDraft(e.target.value)}
                     rows={5}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base outline-none ring-green-100 focus:border-green-600 focus:ring-2 sm:text-sm"
+                    className="w-full"
                     placeholder="Например: гречка с курицей 300 г, салат из огурцов 150 г"
                   />
                   <div className="flex flex-col gap-2 sm:flex-row">
@@ -961,14 +954,14 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                       type="button"
                       onClick={() => void runAnalyzeText(textDraft)}
                       disabled={!textDraft.trim()}
-                      className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="mm-button mm-primary flex-1"
                     >
                       Анализировать
                     </button>
                     <button
                       type="button"
                       onClick={reset}
-                      className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                      className="mm-button mm-soft flex-1"
                     >
                       Назад
                     </button>
@@ -981,12 +974,12 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
           {ui.kind === "confirm" && activeDraft?.pendingSave ? (
             <div className="space-y-4">
               <MealPhotoPreview imageBase64={selectedImageBase64} />
-              <p className="text-sm text-slate-600">Запись за {activeDraft.scheduled.date} в {activeDraft.scheduled.time}.</p>
-              {inlineError ? <p role="alert" className="text-sm text-red-800">{inlineError}</p> : null}
+              <p className="text-sm text-mm-muted">Запись за {activeDraft.scheduled.date} в {activeDraft.scheduled.time}.</p>
+              {inlineError ? <p role="alert" className="meal-error">{inlineError}</p> : null}
               <button
                 type="button"
                 onClick={() => void confirmSave()}
-                className="w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700"
+                className="mm-button mm-primary w-full"
               >
                 Повторить запись в дневник
               </button>
@@ -996,46 +989,46 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
           {ui.kind === "confirm" && !activeDraft?.pendingSave ? (
             <div className="space-y-4">
               {scheduleBlock}
-              {inlineError ? <p role="alert" className="text-sm text-red-800">{inlineError}</p> : null}
-            <MealCompositionForm
-              mealData={ui.mealData}
-              localTime={scheduled ? toMealLocalDatetime(scheduled) : undefined}
-              accessToken={getAccessToken() ?? undefined}
-              onMealDataChange={(comp: MealCompositionState) => {
-                const next = { ...ui.mealData, ...comp };
-                persistComposition(next);
-                setUi({ kind: "confirm", mealData: next });
-              }}
-              savePrompt="Записать прием пищи в дневник?"
-              primaryLabel="Да, записать"
-              primaryDisabled={!Object.keys(ui.mealData.ingredients).length}
-              secondaryLabel="Отмена"
-              onPrimary={() => void confirmSave()}
-              onSecondary={() => {
-                if (userId != null) removeLocalMealDraft(userId, activeDraft ? `photo:${activeDraft.id}` : "text");
-                reset();
-                onClose();
-              }}
-            />
+              {inlineError ? <p role="alert" className="meal-error">{inlineError}</p> : null}
+              <MealCompositionForm
+                userLanguage={user?.language}
+                mealData={ui.mealData}
+                localTime={scheduled ? toMealLocalDatetime(scheduled) : undefined}
+                accessToken={getAccessToken() ?? undefined}
+                onMealDataChange={(comp: MealCompositionState) => {
+                  const next = { ...ui.mealData, ...comp };
+                  persistComposition(next);
+                  setUi({ ...ui, mealData: next });
+                }}
+                savePrompt="Проверьте состав перед записью."
+                primaryLabel="Записать в дневник"
+                primaryDisabled={!Object.keys(ui.mealData.ingredients).length}
+                secondaryLabel="Отменить запись"
+                onPrimary={() => void confirmSave()}
+                onSecondary={() => {
+                  if (userId != null) removeLocalMealDraft(userId, compositionKey);
+                  reset();
+                  onClose();
+                }}
+              />
             </div>
           ) : null}
 
 
           {ui.kind === "error" ? (
             <div className="space-y-4">
-              <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-800">{ui.message}</p>
+              <p role="alert" className="meal-error">{ui.message}</p>
               <button
                 type="button"
                 onClick={reset}
-                className="w-full rounded-xl bg-slate-100 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-200"
+                className="mm-button mm-soft w-full"
               >
                 Начать сначала
               </button>
             </div>
           ) : null}
         </div>
-      </div>
-    </div>
+    </Dialog>
 
     {token ? (
       <TakeAdditiveModal

@@ -1,7 +1,8 @@
+import { Dialog } from "../ui/Dialog";
 import axios from "axios";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, ImagePlus, Loader2, X } from "lucide-react";
+import { Camera, ImagePlus, Loader2 } from "lucide-react";
 
 import { analyzeProductLabel } from "../../api/authApi";
 import { useAuth } from "../../hooks/useAuth";
@@ -33,15 +34,6 @@ export function CompositionLabelModal({ open, onClose }: CompositionLabelModalPr
   useEffect(() => {
     if (open) reset();
   }, [open, reset]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
 
   const runAnalysis = async (file: File) => {
     setPhase("loading");
@@ -88,43 +80,16 @@ export function CompositionLabelModal({ open, onClose }: CompositionLabelModalPr
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-4 sm:items-center"
-      role="presentation"
-      onMouseDown={(ev) => {
-        if (ev.target === ev.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="composition-label-title"
-        className="flex max-h-[min(90vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-          <h2 id="composition-label-title" className="text-lg font-semibold text-slate-900">
-            Состав продукта
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
-            aria-label="Закрыть"
-          >
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+    <Dialog open={open} dismissOnBackdrop onClose={onClose} className="meal-sheet" title="Состав продукта">
+        <div className="meal-body">
           {phase === "pick" ? (
             <div className="space-y-5">
-              <p className="text-center text-base leading-relaxed text-slate-700">{INVITE}</p>
+              <p className="text-center text-base leading-relaxed text-mm-ink">{INVITE}</p>
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
                 <button
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-green-600 bg-green-600 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-green-700 active:scale-[0.99]"
+                  className="mm-button mm-primary flex-1"
                 >
                   <Camera className="h-5 w-5 shrink-0" aria-hidden />
                   Сфотографировать
@@ -132,7 +97,7 @@ export function CompositionLabelModal({ open, onClose }: CompositionLabelModalPr
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-800 shadow-sm transition hover:border-green-200 hover:bg-green-50/60 active:scale-[0.99]"
+                  className="mm-button mm-soft flex-1"
                 >
                   <ImagePlus className="h-5 w-5 shrink-0" aria-hidden />
                   Загрузить файл
@@ -143,43 +108,43 @@ export function CompositionLabelModal({ open, onClose }: CompositionLabelModalPr
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/*"
                 capture="environment"
-                className="sr-only"
+                className="hidden"
                 onChange={onFileChange}
               />
               <input
                 ref={fileInputRef}
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/*"
-                className="sr-only"
+                className="hidden"
                 onChange={onFileChange}
               />
             </div>
           ) : null}
 
           {phase === "loading" ? (
-            <div className="flex flex-col items-center justify-center gap-4 py-10 text-slate-600">
-              <Loader2 className="h-10 w-10 animate-spin text-green-600" aria-hidden />
+            <div role="status" className="flex flex-col items-center justify-center gap-4 py-10 text-mm-muted text-center">
+              <Loader2 className="h-10 w-10 motion-safe:animate-spin text-mm-accent" aria-hidden />
               <p className="text-center text-sm font-medium">Анализирую этикетку…</p>
             </div>
           ) : null}
 
           {phase === "done" ? (
             <div className="space-y-4">
-              <pre className="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-800">
+              <pre className="font-sans whitespace-pre-wrap break-words rounded-xl bg-mm-bg p-4 text-sm leading-relaxed text-mm-ink">
                 {resultText}
               </pre>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
                   onClick={reset}
-                  className="flex-1 rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+                  className="mm-button mm-soft flex-1"
                 >
                   Другое фото
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
+                  className="mm-button mm-primary flex-1"
                 >
                   Закрыть
                 </button>
@@ -189,21 +154,21 @@ export function CompositionLabelModal({ open, onClose }: CompositionLabelModalPr
 
           {phase === "error" ? (
             <div className="space-y-4">
-              <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-800">
+              <p role="alert" className="meal-error">
                 {errorMessage}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
                   onClick={reset}
-                  className="flex-1 rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+                  className="mm-button mm-soft flex-1"
                 >
                   Попробовать снова
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-200"
+                  className="mm-button mm-soft flex-1"
                 >
                   Закрыть
                 </button>
@@ -211,7 +176,6 @@ export function CompositionLabelModal({ open, onClose }: CompositionLabelModalPr
             </div>
           ) : null}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
