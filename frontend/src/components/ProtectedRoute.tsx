@@ -1,3 +1,5 @@
+import { Button } from "./ui";
+import { RouteStatus } from "./layout/PublicPage";
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -147,11 +149,7 @@ export function ProtectedRoute() {
   }, [checkConsent, consentStatus, isAuthenticated, isLoading, location.pathname]);
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-surface">
-        <p className="text-on-surface-variant font-body-md">Проверка сессии...</p>
-      </div>
-    );
+    return <RouteStatus title="Проверка сессии…" />;
   }
 
   if (!isAuthenticated) {
@@ -163,28 +161,12 @@ export function ProtectedRoute() {
   }
 
   if (consentError) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-surface p-6">
-        <div className="max-w-md text-center">
-          <p className="text-on-surface-variant font-body-md">{consentError}</p>
-          <button
-            type="button"
-            onClick={() => void checkConsent()}
-            className="mt-4 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
-          >
-            Повторить
-          </button>
-        </div>
-      </div>
-    );
+    return <RouteStatus title="Проверка согласия" error={consentError}
+      action={<Button onClick={() => void checkConsent()}>Повторить</Button>} />;
   }
 
   if (consentLoading || !consentStatus) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-surface">
-        <p className="text-on-surface-variant font-body-md">Проверка согласия...</p>
-      </div>
-    );
+    return <RouteStatus title="Проверка согласия…" />;
   }
 
   if (consentStatus.required) {

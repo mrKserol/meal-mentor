@@ -1,3 +1,4 @@
+import { SignInStatus } from "../components/layout/PublicPage";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
@@ -24,12 +25,12 @@ export function YandexCallbackPage() {
       const savedState = sessionStorage.getItem("yandex_oauth_state");
 
       if (!code || !state || !savedState) {
-        setError("Missing Yandex OAuth parameters.");
+        setError("Не хватает данных для входа через Яндекс ID. Начните заново.");
         return;
       }
 
       if (state !== savedState) {
-        setError("Invalid Yandex OAuth state.");
+        setError("Сеанс Яндекс ID не совпадает. Начните заново.");
         return;
       }
 
@@ -79,14 +80,5 @@ export function YandexCallbackPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  return (
-    <div className="min-h-screen bg-surface flex items-center justify-center p-6">
-      <div className="bg-white border border-outline-variant/40 rounded-xl p-6 max-w-md w-full text-center">
-        <h1 className="text-h3 font-h3 text-on-surface mb-2">Yandex OAuth</h1>
-        <p className="text-body-md text-on-surface-variant">
-          {error ? error : "Завершаем вход через Яндекс..."}
-        </p>
-      </div>
-    </div>
-  );
+  return <SignInStatus provider="Яндекс ID" error={error} />;
 }

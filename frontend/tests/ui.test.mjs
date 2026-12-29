@@ -48,3 +48,19 @@ test("feedback and disclosure use native and accessible semantics", () => {
   assert.match(render(ui.EmptyState, { title: "Нет данных" }), /Нет данных/);
   assert.match(render(ui.Disclosure, { summary: "Подробности" }), /<details.*<summary>Подробности/);
 });
+
+test("legal links remain public and keyboard accessible", async () => {
+  const { StaticRouter } = await import("react-router-dom/server.js");
+  const { LegalLinks } = await server.ssrLoadModule("/src/components/legal/LegalLinks.tsx");
+  const html = renderToStaticMarkup(h(StaticRouter, { location: "/login" }, h(LegalLinks)));
+  assert.match(html, /<nav aria-label="Юридическая информация"/);
+  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ["/privacy", "/terms"]);
+});
+
+test("consent and help share the complete disclaimer in source order", async () => {
+  const { DisclaimerTextBlock } = await server.ssrLoadModule("/src/components/disclaimer/DisclaimerTextBlock.tsx");
+  const { DISCLAIMER_PARAGRAPHS } = await server.ssrLoadModule("/src/components/disclaimer/disclaimerText.ts");
+  const html = render(DisclaimerTextBlock, {});
+  const paragraphs = [...html.matchAll(/<p>.*?<\/p>/g)].map(match => match[0]);
+  assert.deepEqual(paragraphs, DISCLAIMER_PARAGRAPHS.map(text => render("p", { children: text })));
+});

@@ -1,3 +1,4 @@
+import { Button, Panel } from "../components/ui";
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -19,21 +20,15 @@ export function DisclaimerPage() {
 
   return (
     <AppShell activeNav="home" avatarFallback={avatarFallback} onLogout={handleLogout} showMobileFab={false}>
-      <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:py-8">
+      <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:py-8">
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-green-700">Meal-Mentor</p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Дисклеймер</h1>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            Закрыть
-          </button>
+          <Button variant="soft" onClick={() => navigate(-1)}>Закрыть</Button>
         </div>
-        <DisclaimerTextBlock />
+        <Panel><DisclaimerTextBlock /></Panel>
       </div>
     </AppShell>
   );

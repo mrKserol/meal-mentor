@@ -1,8 +1,8 @@
-import { Bell, Bug, Moon, Plus, Sun, ChevronDown, ClipboardList, FileText, HelpCircle, LogOut, MessageCircle, Shield, User, UserRound } from "lucide-react";
+import { Bell, Bug, Plus, ChevronDown, ClipboardList, FileText, HelpCircle, LogOut, MessageCircle, Shield, User, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { IconButton } from "../ui";
-import { useTheme } from "../ui/theme";
+import { ThemeButton } from "./PublicPage";
 import { useAuth } from "../../hooks/useAuth";
 import { LEGAL_SUPPORT_EMAIL } from "../legal/legalDocuments";
 
@@ -14,8 +14,6 @@ interface AppTopBarProps {
 }
 
 export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout, onNewMeal }: AppTopBarProps) {
-  const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
   const { user } = useAuth();
   const [openMenu, setOpenMenu] = useState<"profile" | "help" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -75,9 +73,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout, onN
         <IconButton className="hidden sm:inline-flex" label="Уведомления (скоро)" disabled>
           <Bell size={20} aria-hidden />
         </IconButton>
-        <IconButton label={theme === "light" ? "Тёмная тема" : "Светлая тема"} onClick={toggleTheme}>
-          {theme === "light" ? <Moon size={20} aria-hidden /> : <Sun size={20} aria-hidden />}
-        </IconButton>
+        <ThemeButton />
         <IconButton ref={helpButtonRef} label="Помощь и информация"
           aria-expanded={helpMenuOpen}
           aria-controls={helpMenuOpen ? "app-help-menu" : undefined}
@@ -91,42 +87,35 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout, onN
             aria-label="Помощь и информация"
             className="mm-menu"
           >
-            <h2 className="px-4 pb-1 pt-2 text-xs font-semibold text-slate-500">Поддержка</h2>
+            <h2 className="px-4 pb-1 pt-2 text-sm font-bold text-primary">Поддержка</h2>
             <a
               href={`mailto:${LEGAL_SUPPORT_EMAIL}?subject=${encodeURIComponent("Вопрос о MealMentor")}`}
               onClick={closeMenu}
-              className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-mm-ink transition hover:bg-mm-soft"
             >
-              <MessageCircle className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+              <MessageCircle className="h-4 w-4 shrink-0 text-mm-muted" aria-hidden />
               Задать вопрос
             </a>
             <a
               href={`mailto:${LEGAL_SUPPORT_EMAIL}?subject=${encodeURIComponent("Ошибка в MealMentor")}`}
               onClick={closeMenu}
-              className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-mm-ink transition hover:bg-mm-soft"
             >
-              <Bug className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+              <Bug className="h-4 w-4 shrink-0 text-mm-muted" aria-hidden />
               Сообщить об ошибке
             </a>
             <div className="mt-2 border-t border-slate-100 pt-2">
-              <h2 className="px-4 pb-1 text-xs font-semibold text-slate-500">О сервисе</h2>
+              <h2 className="px-4 pb-1 text-sm font-bold text-primary">О сервисе</h2>
               {[
                 ["/privacy", "Политика конфиденциальности"],
                 ["/terms", "Условия использования"],
                 ["/disclaimer", "Дисклеймер"],
               ].map(([path, label]) => (
-                <button
-                  key={path}
-                  type="button"
-                  onClick={() => {
-                    closeMenu();
-                    navigate(path);
-                  }}
-                  className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  <FileText className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                <Link key={path} to={path} onClick={closeMenu}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium hover:bg-surface">
+                  <FileText className="h-4 w-4 shrink-0 text-primary" aria-hidden />
                   {label}
-                </button>
+                </Link>
               ))}
             </div>
           </section>
@@ -154,56 +143,36 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout, onN
               id="app-profile-menu"
               className="mm-menu"
             >
-              <button
-                type="button"
-                onClick={() => {
-                  setOpenMenu(null);
-                  navigate("/onboarding/profile");
-                }}
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              <Link to="/onboarding/profile" onClick={closeMenu}
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-mm-ink transition hover:bg-mm-soft"
               >
-                <UserRound className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                <UserRound className="h-4 w-4 shrink-0 text-mm-muted" aria-hidden />
                 Мой профиль
-              </button>
+              </Link>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setOpenMenu(null);
-                  navigate("/subscription", { state: { canGoBack: true } });
-                }}
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+              <Link to="/subscription" state={{ canGoBack: true }} onClick={closeMenu}
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-mm-ink hover:bg-mm-soft"
               >
-                <FileText className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                <FileText className="h-4 w-4 shrink-0 text-mm-muted" aria-hidden />
                 Тарифы и опции
-              </button>
+              </Link>
 
               {isAdmin ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    navigate("/admin");
-                  }}
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                <Link to="/admin" onClick={closeMenu}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-mm-ink transition hover:bg-mm-soft"
                 >
-                  <Shield className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                  <Shield className="h-4 w-4 shrink-0 text-mm-muted" aria-hidden />
                   Администратор
-                </button>
+                </Link>
               ) : null}
 
               {isCuratorModeAvailable ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    navigate("/curator");
-                  }}
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                <Link to="/curator" onClick={closeMenu}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-mm-ink transition hover:bg-mm-soft"
                 >
-                  <ClipboardList className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                  <ClipboardList className="h-4 w-4 shrink-0 text-mm-muted" aria-hidden />
                   Режим куратора
-                </button>
+                </Link>
               ) : null}
 
               <button
@@ -212,7 +181,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout, onN
                   setOpenMenu(null);
                   void onLogout();
                 }}
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-mm-danger transition hover:bg-surface"
               >
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden />
                 Выйти

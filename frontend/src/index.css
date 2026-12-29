@@ -61,3 +61,28 @@ input[type="time"],
     "GRAD" 0,
     "opsz" 24;
 }
+
+@layer components {
+  .mm-public {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--mm-bg);
+    color: var(--mm-ink);
+    padding: calc(env(safe-area-inset-top) + 10px) calc(var(--mm-right) + 12px)
+      calc(env(safe-area-inset-bottom) + 24px) calc(var(--mm-left) + 12px);
+    overflow-wrap: anywhere;
+  }
+  .mm-public > header { width: min(100%, 64rem); margin: 0 auto 20px; }
+  .mm-public > main { width: 100%; margin: auto; }
+  .mm-public h1 { font-size: clamp(1.3rem, 4vw, 1.8rem); line-height: 1.18; letter-spacing: -.025em; font-weight: 700; }
+  .mm-public .mm-panel { padding: clamp(16px, 4vw, 36px); }
+  .mm-public .mm-field { align-content: start; }
+  .mm-public .mm-field :is(input, select) { min-width: 0; max-width: 100%; }
+  .mm-public input[type=checkbox] { accent-color: var(--mm-accent); }
+  .mm-public .mm-button { white-space: normal; }
+  .mm-public .mm-note { color: var(--mm-muted); font-size: .875rem; line-height: 1.55; }
+  .mm-public .mm-alert { color: var(--mm-danger); background: var(--mm-danger-bg); padding: 12px; border-radius: var(--mm-control); font-size: .875rem; }
+  .mm-public .mm-notice { color: var(--mm-warning); background: var(--mm-warning-bg); padding: 12px; border-radius: var(--mm-control); font-size: .875rem; }
+}

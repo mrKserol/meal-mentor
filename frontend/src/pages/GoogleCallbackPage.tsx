@@ -1,6 +1,7 @@
+import { SignInStatus } from "../components/layout/PublicPage";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { takeGoogleFlow } from "../api/googleAuth";
 import { useAuth } from "../hooks/useAuth";
@@ -54,19 +55,5 @@ export function GoogleCallbackPage() {
     void finish();
   }, [isAuthenticated, isLoading, loginWithGoogle, navigate, params]);
 
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-surface p-6">
-      <div className="w-full max-w-md rounded-xl border border-outline-variant bg-white p-6 text-center">
-        <h1 className="mb-2 text-h3 font-semibold">Вход через Google</h1>
-        <p role={error ? "alert" : "status"} className="text-on-surface-variant">
-          {error ?? "Завершаем вход через Google…"}
-        </p>
-        {error ? (
-          <Link className="mt-4 inline-block font-semibold text-primary underline" to="/login" replace>
-            Вернуться ко входу
-          </Link>
-        ) : null}
-      </div>
-    </main>
-  );
+  return <SignInStatus provider="Google" error={error} />;
 }

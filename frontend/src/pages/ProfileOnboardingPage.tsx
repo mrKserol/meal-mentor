@@ -1,3 +1,5 @@
+import { RouteStatus } from "../components/layout/PublicPage";
+import { Panel } from "../components/ui";
 import axios from "axios";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -180,11 +182,7 @@ export function ProfileOnboardingPage() {
   }, [hash, user]);
 
   if (!user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
-        <p className="text-base text-slate-500">Загрузка профиля...</p>
-      </div>
-    );
+    return <RouteStatus title="Загрузка профиля…" />;
   }
 
   const inputClass =
@@ -193,12 +191,23 @@ export function ProfileOnboardingPage() {
   return (
     <AppShell activeNav="profile" avatarFallback={avatarFallback} onLogout={handleLogout}>
       <div className="mx-auto w-full max-w-full overflow-x-hidden p-4 pb-8 lg:max-w-7xl lg:p-8">
-        <header className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Профиль пользователя</h1>
-          <p className="mt-2 text-slate-500">
-            Управляйте данными о здоровье и диетическими предпочтениями.
-          </p>
-        </header>
+        {user.profile_completed === false ? (
+          <Panel className="mb-5">
+            <h1 className="text-2xl font-bold tracking-tight">Настройте свой профиль</h1>
+            <p className="mt-2 text-on-surface-variant">
+              Укажите личные данные и цель, чтобы рассчитать дневную норму калорий и БЖУ.
+              Аллергены можно выбрать по желанию.
+            </p>
+            <a className="mm-button mm-soft mt-4" href="#personal-data">К личным данным</a>
+          </Panel>
+        ) : (
+          <header className="mb-8">
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Профиль пользователя</h1>
+            <p className="mt-2 text-slate-500">
+              Управляйте данными о здоровье и диетическими предпочтениями.
+            </p>
+          </header>
+        )}
         <details className="group mb-5 rounded-2xl border border-slate-200 bg-white">
           <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-2xl p-4 marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600 [&::-webkit-details-marker]:hidden">
             <span className="font-bold">Тариф и опции</span>
@@ -232,12 +241,12 @@ export function ProfileOnboardingPage() {
         <MyCurators key={user.id} />
 
         {error ? (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
           </div>
         ) : null}
         {success ? (
-          <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          <div role="status" className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
             {success}
           </div>
         ) : null}
@@ -250,7 +259,7 @@ export function ProfileOnboardingPage() {
                   <UserRound className="h-6 w-6 text-green-600" aria-hidden />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-semibold text-slate-900">Личная информация</h2>
+                  <h2 id="personal-data" tabIndex={-1} className="scroll-mt-24 text-2xl font-semibold text-slate-900">Личная информация</h2>
                   <p className="text-sm text-slate-500">Эти данные нужны для расчёта калорий и БЖУ.</p>
                 </div>
               </div>

@@ -34,9 +34,9 @@ export function InstallPwaHint() {
   if (!shouldShow) return null;
 
   return (
-    <div className="fixed bottom-2 left-0 right-0 flex justify-center z-50 pointer-events-none">
+    <div className="mt-4 flex justify-center">
       <div className="max-w-[90vw] bg-surface-container-lowest border border-outline-variant/60 rounded-lg shadow-[0_10px_30px_rgba(0,0,0,0.08)] px-4 py-2">
-        <p className="text-[12px] leading-4 text-on-secondary-container">
+        <p className="text-[12px] leading-4 text-on-surface">
           Чтобы установить Meal Mentor как приложение: нажмите <b>Поделиться</b> → <b>На экран «Домой»</b>
         </p>
       </div>
