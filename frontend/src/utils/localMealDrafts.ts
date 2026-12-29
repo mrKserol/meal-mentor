@@ -4,7 +4,13 @@ import type { DraftMealData, ScheduledLocal } from "./photoMealDrafts";
 export type StoredComposition = Omit<MealCompositionState, "image_base64" | "image_url"> &
   Partial<Pick<DraftMealData, "source_type" | "telegram_file_id" | "confidence" | "user_text">>;
 
-type PendingText = { input: string; original?: string; history: string[] };
+export type PendingText = { operationId?: string; input: string; original?: string; history: string[] };
+
+// Only an open form or its explicitly restored draft may supply a retry ID.
+export function textOperationId(input: string, pending?: PendingText, legacyId?: string | null): string {
+  if (pending?.input === input) return pending.operationId ?? legacyId ?? crypto.randomUUID();
+  return crypto.randomUUID();
+}
 
 export interface LocalMealDraft {
   pendingText?: PendingText;

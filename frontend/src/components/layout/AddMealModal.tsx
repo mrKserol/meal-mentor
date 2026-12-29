@@ -33,7 +33,8 @@ import {
   type PhotoMealDraft,
   type ScheduledLocal,
 } from "../../utils/photoMealDrafts";
-import { loadLocalMealDraft, removeLocalMealDraft, saveLocalMealDraft, type LocalMealDraft } from "../../utils/localMealDrafts";
+import { legacyTextId } from "../../api/aiIntent";
+import { textOperationId, loadLocalMealDraft, removeLocalMealDraft, saveLocalMealDraft, type LocalMealDraft } from "../../utils/localMealDrafts";
 
 type MealData = DraftMealData & { image_base64?: string | null };
 
@@ -273,9 +274,11 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
   const [scheduled, setScheduled] = useState<ScheduledLocal | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const pendingText = useRef<LocalMealDraft["pendingText"]>(undefined);
   const photoAction = useRef(false);
 
   const reset = useCallback(() => {
+    pendingText.current = undefined;
     setUi({ kind: "menu" });
     setTextDraft("");
     setTextDescription("");
@@ -451,29 +454,34 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     try {
       const sessionOk = await validateSession();
       const token = getAccessToken();
-      if (!sessionOk || !token) {
+      if (!sessionOk || !token || userId == null || !tokenBelongsToDraft(token, userId)) {
         setUi({ kind: "error", message: "Сессия истекла. Войдите снова." });
         return;
       }
-      // Restore the exact input of an interrupted correction, without personal warnings.
-      if (userId != null) {
+      const payload = previousMealData ? {
+        text: textDescription,
+        previous_ingredients: previousMealData.ingredients,
+        previous_prediction: previousMealData.prediction,
+        correction: trimmed,
+        correction_history: [...correctionHistory, trimmed],
+      } : { text: trimmed };
+
+      // Retry the intent held by this form, even after another tab completed it.
+      const prior = pendingText.current;
+      const legacyId = prior?.input === trimmed && !prior.operationId
+        ? await legacyTextId(token, JSON.stringify(payload)) : null;
+      const operationId = textOperationId(trimmed, prior, legacyId);
+      if (prior?.operationId !== operationId) {
         const base = previousMealData ?? { ingredients: {}, nutrition: null, prediction: null };
-        if (!saveLocalMealDraft(userId, "text", base, scheduled, Date.now(), {
-          input: trimmed, original: previousMealData ? textDescription : undefined, history: correctionHistory,
-        })) throw new Error("Не удалось сохранить черновик.");
+        const intent = {
+          operationId, input: trimmed, original: previousMealData ? textDescription : undefined, history: correctionHistory,
+        };
+        if (!saveLocalMealDraft(userId, "text", base, scheduled, Date.now(), intent)) {
+          throw new Error("Не удалось сохранить черновик.");
+        }
+        pendingText.current = intent;
       }
-      const raw = await analyzeMealText(
-        token,
-        previousMealData ? textDescription : trimmed,
-        previousMealData
-          ? {
-              previous_ingredients: previousMealData.ingredients,
-              previous_prediction: previousMealData.prediction,
-              correction: trimmed,
-              correction_history: [...correctionHistory, trimmed],
-            }
-          : {},
-      );
+      const raw = await analyzeMealText(token, operationId, payload);
       const parsed = parseAnalyzeResponse(raw);
       if (parsed.status !== "success") {
         setUi({
@@ -507,7 +515,11 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         prediction_language,
         user_text: trimmed,
       };
-      if (userId != null) saveLocalMealDraft(userId, "text", mealData, scheduled);
+      // A late response must not overwrite a newer draft or edits in another tab.
+      if (loadLocalMealDraft(userId, "text")?.pendingText?.operationId === operationId) {
+        saveLocalMealDraft(userId, "text", mealData, scheduled);
+      }
+      pendingText.current = undefined;
       setTextDraft("");
       setUi({ kind: "recognition", mealData });
     } catch (err) {
@@ -698,6 +710,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                       const data: MealData = { ...textRecovery.data, source_type: "text", confidence: textRecovery.data.confidence ?? null, telegram_file_id: null };
                       setScheduled(textRecovery.scheduled);
                       const pending = textRecovery.pendingText;
+                      pendingText.current = pending;
                       if (pending) {
                         setTextDraft(pending.input);
                         setTextDescription(pending.original ?? "");
@@ -751,6 +764,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               <button
                 type="button"
                 onClick={() => {
+                  pendingText.current = undefined;
                   setTextDraft("");
                   setTextDescription("");
                   setCorrectionHistory([]);
@@ -873,6 +887,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 mealData={ui.mealData}
                 onConfirm={() => beginConfirmation(ui.mealData)}
                 onCorrection={() => {
+                  pendingText.current = undefined;
                   setTextDraft("");
                   setInlineError(null);
                   setUi({

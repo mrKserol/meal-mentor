@@ -34,17 +34,15 @@ export async function analyzeMealImageBase64(
 
 export async function analyzeMealText(
   accessToken: string,
-  text: string,
-  context: Omit<MealAnalyzeContext, "comment" | "photo_draft_id"> = {},
+  operationId: string,
+  payload: { text: string } & Omit<MealAnalyzeContext, "comment" | "photo_draft_id">,
 ): Promise<Record<string, unknown>> {
-  return withAIIntent(accessToken, "text", JSON.stringify({ text, ...context }), async (id) => {
-    const { data } = await authClient.post<Record<string, unknown>>(
-      "/users/me/meals/analyze-text",
-      { text, operation_id: id, ...context },
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-    );
-    return data;
-  });
+  const { data } = await authClient.post<Record<string, unknown>>(
+    "/users/me/meals/analyze-text",
+    { ...payload, operation_id: operationId },
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  return data;
 }
 
 export async function analyzeMealImageWithText(

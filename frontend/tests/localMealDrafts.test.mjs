@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { transformWithEsbuild } from "vite";
 const source = await readFile(new URL("../src/utils/localMealDrafts.ts", import.meta.url), "utf8");
 const {code} = await transformWithEsbuild(source, "localMealDrafts.ts", {format:"esm"});
-const { saveLocalMealDraft, loadLocalMealDraft, removeLocalMealDraft, clearLocalMealDrafts } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+const { textOperationId, saveLocalMealDraft, loadLocalMealDraft, removeLocalMealDraft, clearLocalMealDrafts } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 const map = new Map();
 Object.defineProperty(globalThis, "localStorage", {configurable:true,value:{
   get length(){return map.size;}, key(i){ return [...map.keys()][i] ?? null; },
@@ -62,4 +62,23 @@ test("draft keeps generic evidence and confidence but no profile or review",()=>
   assert.deepEqual(restored.possible_allergen_sources,hints);
   assert.equal(restored.allergens,undefined);
   assert.equal(restored.allergen_review,undefined);
+});
+
+test("the pending text UUID belongs to the draft, even when another tab finishes", () => {
+  map.clear();
+  const a = {operationId:textOperationId("rice"), input:"rice", history:[]};
+  assert.ok(saveLocalMealDraft(1, "text", data, null, Date.now(), a));
+  assert.equal(loadLocalMealDraft(2, "text"), null);
+  const b = loadLocalMealDraft(1, "text").pendingText;
+  assert.equal(b.operationId, a.operationId);
+  saveLocalMealDraft(1, "text", data);
+  assert.equal(loadLocalMealDraft(1, "text").pendingText, undefined);
+  assert.equal(textOperationId("rice", a), b.operationId);
+  assert.notEqual(textOperationId("egg", a), a.operationId);
+  assert.notEqual(textOperationId("rice"), a.operationId);
+  assert.equal(textOperationId("rice", {input:"rice",history:[]}, a.operationId), a.operationId);
+  const correction = {operationId:textOperationId("rice"), input:"rice", original:"rice", history:["egg"]};
+  saveLocalMealDraft(1, "text", data, null, Date.now(), correction);
+  assert.deepEqual(loadLocalMealDraft(1, "text").pendingText, correction);
+  assert.notEqual(correction.operationId, a.operationId);
 });
