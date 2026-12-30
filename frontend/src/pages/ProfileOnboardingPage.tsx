@@ -50,6 +50,14 @@ const activityDetails: Record<string, string> = {
   "1.9": "Физический труд или профессиональный спорт",
 };
 
+const compactActivityLabels: Record<string, string> = {
+  "1.2": "Сидячий",
+  "1.375": "Лёгкая",
+  "1.55": "Средняя",
+  "1.725": "Высокая",
+  "1.9": "Максимум",
+};
+
 const ALLERGEN_OPTIONS: { key: string; label: string; Icon: LucideIcon }[] = [
   { key: "dairy", label: "Молочные продукты", Icon: Milk },
   { key: "milk_protein", label: "Молочный белок", Icon: Milk },
@@ -192,7 +200,7 @@ export function ProfileOnboardingPage() {
 
   const curator = user.options?.find(item => item.code === "curator");
   const inputClass =
-    "h-12 w-full min-w-0 max-w-full rounded-xl border border-[var(--mm-outline)] bg-mm-paper px-3 text-base";
+    "h-11 w-full min-w-0 max-w-full rounded-xl border border-[var(--mm-outline)] bg-mm-paper px-2 sm:px-3 text-base";
 
   return (
     <AppShell activeNav="profile" avatarFallback={avatarFallback} onLogout={handleLogout}>
@@ -251,19 +259,19 @@ export function ProfileOnboardingPage() {
               </div>
             </details>
             <div className="mm-panel">
-              <div className="mb-6 flex items-center gap-4">
+              <div className="mb-4 flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-mm-soft">
                   <UserRound className="h-6 w-6 text-primary" aria-hidden />
                 </div>
                 <div>
                   <h2 id="personal-data" tabIndex={-1} className="scroll-mt-24 text-mm-ink">Личная информация</h2>
-                  <p className="text-sm text-slate-500">Эти данные нужны для расчёта калорий и БЖУ.</p>
+                  <p className="text-xs sm:text-sm text-mm-muted">Эти данные нужны для расчёта калорий и БЖУ.</p>
                 </div>
               </div>
 
-              <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="profile-personal-grid grid min-w-0 grid-cols-2 items-start gap-x-3 gap-y-3">
                 <label className="min-w-0 flex flex-col gap-1">
-                  <span className="text-sm font-medium text-slate-600">Пол</span>
+                  <span className="text-xs sm:text-sm font-medium text-mm-muted">Пол</span>
                   <select name="sex" value={form.sex} onChange={handleChange} className={inputClass}>
                     <option value="">Не указано</option>
                     <option value="male">Мужской</option>
@@ -272,32 +280,18 @@ export function ProfileOnboardingPage() {
                 </label>
 
                 <label className="min-w-0 flex flex-col gap-1">
-                  <span className="text-sm font-medium text-slate-600">Дата рождения</span>
+                  <span className="text-xs sm:text-sm font-medium text-mm-muted">Дата рождения</span>
                   <input
                     name="birth_date"
                     type="date"
                     value={form.birth_date}
                     onChange={handleChange}
-                    className={`${inputClass} appearance-none`}
+                    className={`${inputClass} appearance-none profile-birth-date`}
                   />
                 </label>
 
                 <label className="min-w-0 flex flex-col gap-1">
-                  <span className="text-sm font-medium text-slate-600">Рост, см</span>
-                  <input
-                    name="height_cm"
-                    type="number"
-                    min={1}
-                    inputMode="numeric"
-                    placeholder="180"
-                    value={form.height_cm}
-                    onChange={handleChange}
-                    className={inputClass}
-                  />
-                </label>
-
-                <label className="min-w-0 flex flex-col gap-1">
-                  <span className="text-sm font-medium text-slate-600">Актуальный вес, кг</span>
+                  <span className="text-xs sm:text-sm font-medium text-mm-muted">Актуальный вес, кг</span>
                   <input
                     name="weight_kg"
                     type="number"
@@ -312,7 +306,7 @@ export function ProfileOnboardingPage() {
                 </label>
 
                 <label className="min-w-0 flex flex-col gap-1">
-                  <span className="text-sm font-medium text-slate-600">Желаемый вес, кг</span>
+                  <span className="text-xs sm:text-sm font-medium text-mm-muted">Желаемый вес, кг</span>
                   <input
                     name="target_weight_kg"
                     type="number"
@@ -326,31 +320,45 @@ export function ProfileOnboardingPage() {
                   />
                 </label>
 
-                <div className="min-w-0 flex flex-col gap-1 md:col-span-2">
-                  <span className="text-sm font-medium text-slate-600">Цель</span>
-                  <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800">
-                    {derivedGoalLabel}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Определяется автоматически по актуальному и желаемому весу. Обновляется при взвешивании.
-                  </p>
-                </div>
+                <label className="min-w-0 flex flex-col gap-1">
+                  <span className="text-xs sm:text-sm font-medium text-mm-muted">Рост, см</span>
+                  <input
+                    name="height_cm"
+                    type="number"
+                    min={1}
+                    inputMode="numeric"
+                    placeholder="180"
+                    value={form.height_cm}
+                    onChange={handleChange}
+                    className={inputClass}
+                  />
+                </label>
 
-                <label className="min-w-0 flex flex-col gap-1 md:col-span-2">
-                  <span className="text-sm font-medium text-slate-600">Уровень активности</span>
+                <label className="min-w-0 flex flex-col gap-1">
+                  <span className="text-xs sm:text-sm font-medium text-mm-muted">Уровень активности</span>
                   <select
                     name="activity_level"
                     value={form.activity_level}
                     onChange={handleChange}
-                    className={inputClass}
+                    className={inputClass} title={getActivityLevelLabel(form.activity_level)}
                   >
                     <option value="">Не указано</option>
                     {Object.keys(activityDetails).map(level => (
-                      <option key={level} value={level}>{getActivityLevelLabel(level)}</option>
+                      <option key={level} value={level}>{compactActivityLabels[level]}</option>
                     ))}
                   </select>
-                  <span className="text-sm text-mm-muted">{activityDetails[form.activity_level]}</span>
                 </label>
+                {form.activity_level && <p className="col-span-2 -mt-2 text-xs text-mm-muted">{activityDetails[form.activity_level]}</p>}
+                <div className="min-w-0 flex flex-col gap-1 col-span-2">
+                  <span className="text-xs sm:text-sm font-medium text-mm-muted">Цель</span>
+                  <p aria-live="polite" className="rounded-xl bg-mm-soft px-3 py-2 text-sm font-semibold text-mm-accent">
+                    {derivedGoalLabel}
+                  </p>
+                  <p className="text-xs text-mm-muted">
+                    Автоматически по текущему и желаемому весу.
+                  </p>
+                </div>
+
               </div>
             </div>
 
@@ -443,14 +451,6 @@ export function ProfileOnboardingPage() {
               )}
             </div>
 
-            <Panel className="bg-mm-soft">
-              <h2 className="mb-2 text-primary">Совет ментора</h2>
-              <p className="text-sm leading-relaxed text-slate-600">
-                {nutritionTarget
-                  ? "На основе ваших данных рассчитана дневная цель по формуле Миффлина-Сан Жеора."
-                  : "Заполните профиль, чтобы рассчитать дневную норму калорий и БЖУ."}
-              </p>
-            </Panel>
             <MyCurators key={user.id} />
             <AdditivesProfileBlock />
             {curator && <Panel className="space-y-3">
