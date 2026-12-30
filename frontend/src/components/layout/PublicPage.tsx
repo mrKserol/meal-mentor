@@ -20,7 +20,7 @@ export function PublicPage({ children, wide = false, back }: {
     <header className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 font-bold">
         <img src="/icons/smallicon.png" width={32} height={32} alt="" />
-        {back ? <Link to={back.to}>Meal Mentor</Link> : "Meal Mentor"}
+        {back ? <Link to={back.to}>MealMentor</Link> : "MealMentor"}
       </div>
       <div className="flex items-center gap-1">
         {back && <Link className="mm-button mm-soft text-sm" to={back.to}>{back.label}</Link>}

@@ -10,7 +10,7 @@ export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
   const documentContent = kind === "privacy" ? privacyPolicy : termsOfUse;
   useEffect(() => {
     const previous = document.title;
-    document.title = documentContent.title + " | Meal Mentor";
+    document.title = documentContent.title + " | MealMentor";
     window.scrollTo(0, 0);
     return () => { document.title = previous; };
   }, [documentContent.title]);

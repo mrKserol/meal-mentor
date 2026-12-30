@@ -4,7 +4,7 @@ import { Dialog } from "../ui/Dialog";
 import { ANALYSIS_GROUPS, chartDayLabel, quantity, nutrientProfileFracDigits, nutrientProfilePeriodTitle } from "./diaryStatsUtils";
 
 const metrics = [
-  ["avg_calories", "Среднее за день", "Калории", "calories", "ккал", 0],
+  ["avg_calories", "Калории", "Калории", "calories", "ккал", 0],
   ["avg_protein_g", "Белки", "Белки", "protein_g", "г", 1],
   ["avg_fat_g", "Жиры", "Жиры", "fat_g", "г", 1],
   ["avg_carbs_g", "Углеводы", "Углеводы", "carbs_g", "г", 1],
@@ -75,7 +75,7 @@ export function DiaryStatsCard({ snapshot }: DiaryStatsCardProps) {
       </div>
     </div>}
     {open && <Dialog open={open} onClose={() => {setOpen(false); setSearch("");}} dismissOnBackdrop title="Нутриентный профиль">
-      <p className="my-3 text-sm text-mm-muted">{nutrientProfilePeriodTitle(period)}. Прочерк означает отсутствие данных. В сводке за период ноль также возможен, если содержание нутриента в продуктах неизвестно.</p>
+      <p className="my-3 text-sm text-mm-muted">{nutrientProfilePeriodTitle(period)}.</p>
       <label className="mm-field">Найти нутриент<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
       <div className="journal-nutri sticky top-0 bg-mm-paper font-semibold"><span>Нутриент</span><span>Питание</span><span>Добавки</span></div>
       {groups.every(group => !group.items.length) && <p role="status">Ничего не найдено</p>}

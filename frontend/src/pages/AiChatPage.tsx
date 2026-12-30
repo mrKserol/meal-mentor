@@ -365,12 +365,12 @@ function Chat({draftKey}: {draftKey: string | null}) {
             {messages.map(message => <article key={message.id} className={message.role === "user" ? "chat-user" : "chat-answer"}>
               {message.role === "assistant" ? <>
                 <div className="flex items-center gap-2 text-sm font-bold text-primary">
-                  <img src="/meal-mentor-mascot.png" alt="" className="h-8 w-8 object-contain"/>Meal Mentor
+                  <img src="/meal-mentor-mascot.png" alt="" className="h-8 w-8 object-contain"/>MealMentor
                 </div>
                 <MessageMarkdown content={message.content}/>
               </> : <p className="whitespace-pre-wrap">{message.content}</p>}
             </article>)}
-            {isSending && <p role="status" className="text-sm text-mm-muted">Meal Mentor готовит ответ…</p>}
+            {isSending && <p role="status" className="text-sm text-mm-muted">MealMentor готовит ответ…</p>}
           </div>
           <div className="chat-compose">
             {accessMessage && <div role="status">{accessMessage}

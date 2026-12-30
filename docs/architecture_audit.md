@@ -1,4 +1,4 @@
-# Architecture audit — Meal Mentor
+# Architecture audit — MealMentor
 
 **Status:** the minimal reorganization described in §6 below is **implemented** in the repo. This document still documents the pre-change mental model and the mapping to the target layout.
 

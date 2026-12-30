@@ -1,4 +1,4 @@
-# Meal Mentor — документация (RU)
+# MealMentor — документация (RU)
 
 [English](README.en.md) · [Корневой README](../README.md) · [Архитектура](architecture.md)
 

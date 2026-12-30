@@ -64,7 +64,7 @@ export function LoginPage() {
     <PublicPage>
       <Panel className="text-center">
         <img className="mx-auto mb-4 h-28 w-28 object-contain" src="/meal-mentor-mascot.png" alt="" />
-        <h1>Вход в Meal Mentor</h1>
+        <h1>Вход в MealMentor</h1>
         <p className="mm-note mt-2">Ваш персональный AI-нутрициолог</p>
         <div className="mt-6 grid gap-3">
           {sessionExpiredNotice() && <p role="status" className="mm-notice">Сессия истекла. Войдите в прежний аккаунт, чтобы продолжить работу с сохранённым черновиком.</p>}
@@ -80,7 +80,7 @@ export function LoginPage() {
         </div>
         <div className="mt-6 border-t border-outline-variant pt-3"><LegalLinks /></div>
       </Panel>
-      <p className="mm-note mt-5 text-center">© 2026 Meal Mentor. Разработка: Алмаз Садыков</p>
+      <p className="mm-note mt-5 text-center">© 2026 MealMentor. Разработка: Алмаз Садыков</p>
       <InstallPwaHint />
     </PublicPage>
   );

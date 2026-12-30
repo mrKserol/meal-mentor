@@ -104,8 +104,6 @@ export const ANALYSIS_GROUPS: {
   {
     title: "Дополнительно",
     items: [
-      { key: "serving_size_g", label: "Масса порций", unit: "г" },
-      { key: "ash_g", label: "Зола", unit: "г" },
       { key: "water_g", label: "Вода", unit: "г" },
       { key: "alcohol_g", label: "Алкоголь", unit: "г" },
       { key: "caffeine_mg", label: "Кофеин", unit: "мг" },
@@ -128,8 +126,8 @@ export function formatFixedRu(n: number, frac = 1): string {
 
 export function nutrientProfilePeriodTitle(period: "week" | "month"): string {
   return period === "week"
-    ? "Средние суточные значения за неделю"
-    : "Средние суточные значения за месяц";
+    ? "Ориентировочная оценка содержания питательных веществ за неделю (в среднем за сутки)"
+    : "Ориентировочная оценка содержания питательных веществ за месяц (в среднем за сутки)";
 }
 
 export function nutrientProfileFracDigits(key: string): number {

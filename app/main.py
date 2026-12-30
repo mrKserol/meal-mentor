@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
     # shutdown if needed
 
 
-app = FastAPI(title="Meal Mentor API", lifespan=lifespan)
+app = FastAPI(title="MealMentor API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 app.include_router(users_router)

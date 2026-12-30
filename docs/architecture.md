@@ -1,4 +1,4 @@
-# Meal Mentor — architecture (core + interfaces)
+# MealMentor — architecture (core + interfaces)
 
 [Русская документация](README.ru.md) · [English](README.en.md)
 

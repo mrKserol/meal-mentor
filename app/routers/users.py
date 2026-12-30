@@ -769,7 +769,7 @@ def patch_my_profile(
                 user_id=current_user.id,
                 measured_at=datetime.utcnow(),
                 weight_kg=float(data["weight_kg"]),
-                notes="weight at check-in",
+                notes="Начальное взвешивание",
             )
         )
 

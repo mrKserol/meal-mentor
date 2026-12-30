@@ -13,7 +13,7 @@ interface AppTopBarProps {
   onLogout: () => void | Promise<void>;
 }
 
-export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout, onNewMeal }: AppTopBarProps) {
+export function AppTopBar({ title = "MealMentor", avatarFallback, onLogout, onNewMeal }: AppTopBarProps) {
   const { user } = useAuth();
   const [openMenu, setOpenMenu] = useState<"profile" | "help" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);

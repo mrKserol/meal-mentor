@@ -83,7 +83,7 @@ export function WeightHistoryCard({ weightKg, targetKg, onRetry, items, phase, e
             </div>
             {point.waist_cm != null && <p>Талия {point.waist_cm} см</p>}
             {point.body_fat_percent != null && <p>Доля жира {point.body_fat_percent}%</p>}
-            {point.notes && <p className="text-sm text-mm-muted">{point.notes}</p>}
+            {point.notes && <p className="text-sm text-mm-muted">{point.notes === "weight at check-in" ? "Начальное взвешивание" : point.notes}</p>}
           </li>)}
         </ul>}
         {items.length >= 1000 && <p className="text-sm text-mm-muted">Последние {items.length} взвешиваний</p>}

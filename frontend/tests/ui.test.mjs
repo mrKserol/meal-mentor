@@ -183,7 +183,7 @@ test("the composition marks unknown weight and never counts stale calories as a 
 
 const journal = await server.ssrLoadModule("/src/components/diary/MealHistoryDaySection.tsx");
 const stats = await server.ssrLoadModule("/src/components/diary/DiaryStatsCard.tsx");
-const { quantity, ANALYSIS_GROUPS } = await server.ssrLoadModule("/src/components/diary/diaryStatsUtils.ts");
+const { quantity, ANALYSIS_GROUPS, nutrientProfilePeriodTitle } = await server.ssrLoadModule("/src/components/diary/diaryStatsUtils.ts");
 const { WeightHistoryCard } = await server.ssrLoadModule("/src/components/diary/WeightHistoryCard.tsx");
 const { zeroDayNutritionTotals } = await server.ssrLoadModule("/src/types/mealsDay.ts");
 
@@ -231,8 +231,8 @@ test("period statistics show selectable averages and labeled weekly chart withou
   const output = render(stats.DiaryStatsCard, { snapshot: { week } });
   assert.match(output, /914 ккал/);
   assert.doesNotMatch(output, /Для среднего учтены|>Калории по дням</);
-  assert.match(output, /Среднее за день/);
-  assert.match(output, /aria-pressed="true"[^>]*>[^<]*<span>Среднее за день/);
+  assert.doesNotMatch(output, /Среднее за день/);
+  assert.match(output, /aria-pressed="true"[^>]*>[^<]*<span>Калории/);
   assert.match(output, /aria-pressed="false"[^>]*>[^<]*<span>Клетчатка/);
   assert.match(output, /1234/);
   assert.match(output, /0,07 г/);
@@ -242,7 +242,10 @@ test("period statistics show selectable averages and labeled weekly chart withou
   const displayedNutrients = ANALYSIS_GROUPS.flatMap(g => g.items);
   assert.ok(!displayedNutrients.some(item => item.key === "fatty_acids_total_trans_mg"), "Unreliable trans-fat data must not be listed");
   assert.ok(displayedNutrients.some(item => item.key === "cholesterol_mg"));
-  assert.equal(displayedNutrients.length, 70);
+  assert.equal(displayedNutrients.length, 68);
+  assert.ok(!displayedNutrients.some(item => ["serving_size_g", "ash_g"].includes(item.key)));
+  assert.equal(nutrientProfilePeriodTitle("week"), "Ориентировочная оценка содержания питательных веществ за неделю (в среднем за сутки)");
+  assert.equal(nutrientProfilePeriodTitle("month"), "Ориентировочная оценка содержания питательных веществ за месяц (в среднем за сутки)");
 });
 
 test("weight history keeps every point and note while chart labels are sparse", () => {
@@ -265,6 +268,10 @@ test("weight tab uses one compact card with recent measurements in reverse order
   assert.equal(html.match(/<time /g)?.length, 2);
   assert.ok(html.indexOf('2026-12-27') < html.lastIndexOf('2026-12-01'));
   assert.match(html, /Утром/);
+  const legacyNotes = render(WeightHistoryCard, {weightKg: 70, phase: "ready", items: [{...items[0], notes:"weight at check-in"}, {...items[1], notes:"Моя заметка"}]});
+  assert.match(legacyNotes, /Начальное взвешивание/);
+  assert.match(legacyNotes, /Моя заметка/);
+  assert.doesNotMatch(legacyNotes, /weight at check-in/);
   assert.match(html, /Добавить взвешивание/);
   const empty = render(WeightHistoryCard, {weightKg: null, items: [], phase: "ready", onAddWeight() {}});
   assert.match(empty, /Пока нет взвешиваний/);
@@ -392,4 +399,14 @@ test("D7 subscription retry sends the original operation and confirmation", asyn
   } finally {
     authClient.post = original;
   }
+});
+
+
+test("PWA name is consistently MealMentor", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
+  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.equal(manifest.name, "MealMentor");
+  assert.equal(manifest.short_name, "MealMentor");
+  assert.match(index, /<title>MealMentor<\/title>/);
+  assert.match(index, /apple-mobile-web-app-title" content="MealMentor"/);
 });

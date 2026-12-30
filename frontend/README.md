@@ -1,4 +1,4 @@
-# Meal Mentor — frontend
+# MealMentor — frontend
 
 SPA on **React + Vite + TypeScript + Tailwind**: dashboard, nutrition diary, profile onboarding, **Yandex ID** and **Google** sign-in, **PWA** (`manifest`, `sw.js` in `public/`).
 

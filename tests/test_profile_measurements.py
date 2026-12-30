@@ -66,7 +66,7 @@ def test_profile_weight_patch_creates_initial_measurement(client, db_session):
     measurements = db_session.query(UserMeasurement).filter(UserMeasurement.user_id == user.id).all()
     assert len(measurements) == 1
     assert measurements[0].weight_kg == 82.5
-    assert measurements[0].notes == "weight at check-in"
+    assert measurements[0].notes == "Начальное взвешивание"
 
 
 def test_profile_weight_patch_does_not_duplicate_initial_measurement(client, db_session):

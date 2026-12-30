@@ -243,7 +243,7 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text(text, reply_markup=kb_onboarding())
         return
     text = (
-        f"Привет, {nm}! Я Meal Mentor — помогу оценить состав и калорийность еды по фото, "
+        f"Привет, {nm}! Я MealMentor — помогу оценить состав и калорийность еды по фото, "
         "буду вести дневник питания и дам рекомендации для достижения твоей цели."
     )
     sub = _has_active_sub(u.id)

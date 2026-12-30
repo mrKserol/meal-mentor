@@ -102,7 +102,7 @@ export function RegisterPage() {
   return (
     <PublicPage wide>
       <Panel>
-        <h1>Регистрация в Meal Mentor</h1>
+        <h1>Регистрация в MealMentor</h1>
         <form className="mt-6 grid gap-5" onSubmit={onSubmit}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Имя пользователя в Telegram" id="telegram_username"
@@ -170,7 +170,7 @@ export function RegisterPage() {
       </Panel>
       <footer className="mm-note mt-5 text-center">
         <a className="inline-flex min-h-11 items-center text-primary underline" href={"mailto:" + LEGAL_SUPPORT_EMAIL}>Нужна помощь с регистрацией?</a>
-        <p>Meal Mentor использует ИИ для персонализации вашего плана питания. Ваши данные надежно защищены.</p>
+        <p>MealMentor использует ИИ для персонализации вашего плана питания. Ваши данные надежно защищены.</p>
       </footer>
       <InstallPwaHint />
     </PublicPage>

@@ -1,6 +1,6 @@
 {
-  "name": "Meal Mentor",
-  "short_name": "Meal Mentor",
+  "name": "MealMentor",
+  "short_name": "MealMentor",
   "description": "ИИ-помощник для питания и дневника еды",
   "start_url": "/",
   "scope": "/",
