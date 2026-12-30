@@ -257,7 +257,7 @@ export function DiaryPage() {
           />
 
           </div>
-          <p className="text-sm text-mm-muted">Данные дневника не заменяют медицинскую консультацию. При хронических заболеваниях и аллергиях проконсультируйтесь со специалистом.</p>
+          <p className="text-sm text-mm-muted">При хронических заболеваниях и аллергиях проконсультируйтесь со специалистом.</p>
           <Dialog open={weightModalOpen} busy={weightSaving} onClose={closeWeightModal} dismissOnBackdrop title="Добавить взвешивание">
             <form className="mt-4 space-y-4" onSubmit={event => { event.preventDefault(); if (!weightSaving) void handleSaveWeight(); }}>
               <label className="mm-field">Вес, кг

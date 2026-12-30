@@ -146,9 +146,10 @@
     padding: env(safe-area-inset-top) calc(var(--mm-right) + 6px) 0 calc(var(--mm-left) + 10px);
     border-bottom: 1px solid var(--mm-line);
   }
-  .mm-brand { line-height: 1.2; display: flex; align-items: center; gap: 6px; font-size: 1rem; letter-spacing: -.035em; font-weight: 700; }
-  .mm-brand img { width: 30px; height: 30px; }
-  .mm-brand small { display: block; font-size: .6875rem; letter-spacing: normal; font-weight: 400; color: var(--mm-muted); }
+  .mm-brand { line-height: 1.2; display: flex; align-items: center; min-width: 0; flex: 1 1 auto; gap: 6px; font-size: 1rem; letter-spacing: -.035em; font-weight: 700; }
+  .mm-brand img { width: 30px; height: 30px; flex: none; }
+  .mm-brand > div { min-width: 0; }
+  .mm-brand small { display: block; font-size: .625rem; line-height: 1.15; letter-spacing: normal; font-weight: 400; color: var(--mm-muted); }
   .mm-top .mm-add { width: 44px; height: 44px; border-radius: 50%; }
   .mm-top .mm-menu {
     position: absolute;
@@ -193,13 +194,13 @@
   @media (max-width: 359px) {
     .mm-brand { font-size: .875rem; gap: 3px; }
     .mm-brand img { width: 22px; height: 22px; }
-    .mm-brand small { font-size: .625rem; line-height: 1.15; }
+    .mm-brand small { font-size: .59375rem; line-height: 1.1; }
   }
   @screen sm {
     .mm-top { padding-inline: calc(var(--mm-left) + 20px) calc(var(--mm-right) + 20px); }
     .mm-brand { font-size: 1.25rem; gap: 10px; }
     .mm-brand img { width: 38px; height: 38px; }
-    .mm-brand small { font-size: .75rem; }
+    .mm-brand small { font-size: .6875rem; }
   }
   @screen lg {
     .mm-nav {

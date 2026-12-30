@@ -209,7 +209,7 @@ function ClientDiary({id, onFailure}: {id: number; onFailure: (failure: Failure)
         <div hidden={tab !== "Вес"}>
           {weightOpened && <ClientWeight id={id} weight={weight} goal={profile.target_weight_kg} onFailure={onFailure}/>}
         </div>
-        <p className="text-sm text-mm-muted">Данные дневника не заменяют медицинскую консультацию.</p>
+        <p className="text-sm text-mm-muted">При хронических заболеваниях и аллергиях проконсультируйтесь со специалистом.</p>
       </div>
     </div>
   </div>;

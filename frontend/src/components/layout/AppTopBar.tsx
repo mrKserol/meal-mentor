@@ -61,7 +61,7 @@ export function AppTopBar({ title = "Meal Mentor", avatarFallback, onLogout, onN
     <header className="mm-top">
       <div className="mm-brand">
         <img src="/icons/smallicon.png" alt="" width={32} height={32} />
-        <div>{title}<small>может делать ошибки</small></div>
+        <div>{title}<small>не заменяет медицинскую консультацию</small></div>
       </div>
       <div ref={menuRef} className="relative flex shrink-0 items-center sm:gap-1">
         {onNewMeal && (
