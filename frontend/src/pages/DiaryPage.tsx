@@ -10,7 +10,7 @@ import { MealHistoryDaySection } from "../components/diary/MealHistoryDaySection
 import { WeightHistoryCard } from "../components/diary/WeightHistoryCard";
 import { AppShell } from "../components/layout/AppShell";
 import { useAuth } from "../hooks/useAuth";
-import type { DiarySnapshot, WeightMeasurementPeriod, WeightMeasurementPoint } from "../types/diary";
+import type { DiarySnapshot, WeightMeasurementPoint } from "../types/diary";
 import type { NutritionTarget } from "../types/auth";
 
 const MEAL_MENTOR_ACCESS_TOKEN_KEY = "meal_mentor_access_token";
@@ -25,7 +25,6 @@ export function DiaryPage() {
   const [nutritionTarget, setNutritionTarget] = useState<NutritionTarget | null>(null);
   const [diaryPhase, setDiaryPhase] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [diaryError, setDiaryError] = useState<string | null>(null);
-  const [weightPeriod, setWeightPeriod] = useState<WeightMeasurementPeriod>("3m");
   const [weightMeasurements, setWeightMeasurements] = useState<WeightMeasurementPoint[]>([]);
   const [weightPhase, setWeightPhase] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [weightError, setWeightError] = useState<string | null>(null);
@@ -85,7 +84,7 @@ export function DiaryPage() {
         navigate("/login", { replace: true });
         return;
       }
-      const res = await getMyWeightMeasurements(token, weightPeriod);
+      const res = await getMyWeightMeasurements(token, "all");
       if (request !== weightRequest.current) return;
       setWeightMeasurements(res.items);
       setWeightPhase("ready");
@@ -104,7 +103,7 @@ export function DiaryPage() {
       setWeightError(message);
       setWeightPhase("error");
     }
-  }, [getAccessToken, navigate, weightPeriod]);
+  }, [getAccessToken, navigate]);
 
   useEffect(() => {
     void validateSession();
@@ -116,9 +115,9 @@ export function DiaryPage() {
   }, [user?.id, loadDiary]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || tab !== "Вес") return;
     void loadWeightMeasurements();
-  }, [user?.id, loadWeightMeasurements]);
+  }, [user?.id, tab, loadWeightMeasurements]);
 
   const handleLogout = useCallback(async () => {
     await logout();
@@ -247,8 +246,7 @@ export function DiaryPage() {
             items={weightMeasurements}
             phase={weightPhase}
             error={weightError}
-            period={weightPeriod}
-            onPeriodChange={setWeightPeriod}
+            timezone={user.timezone}
             onAddWeight={() => {
               setNewWeightKg(weightKg != null ? weightKg.toFixed(1) : "");
               setWeightSaveError(null);

@@ -244,6 +244,27 @@ test("weight history keeps every point and note while chart labels are sparse", 
   assert.doesNotMatch(html, /NaN|Добавить взвешивание/);
 });
 
+test("weight tab uses one compact card with recent measurements in reverse order and no empty periods", () => {
+  const items = [
+    {id: 1, weight_kg: 71.1, measured_at: "2026-12-01T10:00:00Z"},
+    {id: 2, weight_kg: 70, measured_at: "2026-12-27T10:00:00Z", notes: "Утром"},
+  ];
+  const html = render(WeightHistoryCard, { weightKg: 70, items, phase: "ready", onAddWeight() {} });
+  assert.doesNotMatch(html, /Период взвешиваний|1 мес|3 мес|6 мес|История веса|Текущий вес/);
+  assert.equal(html.match(/class="mm-panel/g)?.length, 1);
+  assert.match(html, /<polyline/);
+  assert.equal(html.match(/<time /g)?.length, 2);
+  assert.ok(html.indexOf('2026-12-27') < html.lastIndexOf('2026-12-01'));
+  assert.match(html, /Утром/);
+  assert.match(html, /Добавить взвешивание/);
+  const empty = render(WeightHistoryCard, {weightKg: null, items: [], phase: "ready", onAddWeight() {}});
+  assert.match(empty, /Пока нет взвешиваний/);
+  assert.doesNotMatch(empty, /<svg[^>]*aria-label="График изменения веса"|Период взвешиваний/);
+  const single = render(WeightHistoryCard, {weightKg: 70, items: [items[1]], phase: "ready"});
+  assert.match(single, /<circle/);
+  assert.doesNotMatch(single, /<polyline/);
+});
+
 test("reopening a saved dish keeps ordered catalog and personal items with complete nutrient maps", () => {
   const nutrients = Object.fromEntries(Array.from({ length: 74 }, (_, i) => ["field" + i, {value: i ? i / 37 : null, unit: "g"}]));
   const items = ["catalog:rice","personal:abc"].map((food_id, id) => ({ id: id+1, item_name: "рис",

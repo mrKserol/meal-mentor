@@ -16,7 +16,7 @@ import { WeightHistoryCard } from "../components/diary/WeightHistoryCard";
 import { Button, ErrorState, LoadingState, Panel } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
 import { subscriptionOptionUrl } from "../utils/addons";
-import type { DiarySnapshot, WeightMeasurementPeriod, WeightMeasurementPoint } from "../types/diary";
+import type { DiarySnapshot, WeightMeasurementPoint } from "../types/diary";
 import type { NutritionTarget } from "../types/auth";
 
 export function CuratorUserDiaryPage() {
@@ -222,18 +222,16 @@ function ClientWeight({id, weight, goal, onFailure}: {
   onFailure: (failure: Failure) => void;
 }) {
   const {getAccessToken} = useAuth();
-  const [period, setPeriod] = useState<WeightMeasurementPeriod>("3m");
   const [items, setItems] = useState<WeightMeasurementPoint[]>();
   useEffect(() => {
     let live = true;
     const token = getAccessToken();
     if (!token) return onFailure("unavailable");
-    void getCuratorUserWeightMeasurements(token,id,period).then(result => {
+    void getCuratorUserWeightMeasurements(token,id,"all").then(result => {
       if (live) setItems(result.items);
     }).catch(error => { if (live) onFailure(failureFor(error)); });
     return () => { live = false; };
-  }, [getAccessToken, id, period, onFailure]);
+  }, [getAccessToken, id, onFailure]);
   return <WeightHistoryCard weightKg={weight} targetKg={goal} readonly items={items ?? []}
-    phase={items ? "ready" : "loading"} error={null} period={period}
-    onPeriodChange={next => { if (next !== period) {setItems(undefined); setPeriod(next);} }}/>;
+    phase={items ? "ready" : "loading"} error={null}/>;
 }

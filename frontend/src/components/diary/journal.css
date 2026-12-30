@@ -33,6 +33,11 @@
   .journal-metric[aria-pressed=true] { background: var(--mm-soft); color: var(--mm-accent); border-bottom-color: transparent; }
   .journal-metric:hover { background: var(--mm-bg); }
   .journal-metric[aria-pressed=true]:hover { background: var(--mm-soft); }
+  .journal-weight-card { max-width: 42rem; min-width: 0; }
+  .journal-weight-current { color: var(--mm-accent); background: var(--mm-soft); border-radius: 999px; padding: 6px 12px; font-size: .875rem; white-space: nowrap; }
+  .journal-weight-chart { max-height: 220px; }
+  .journal-weight-list { max-height: 25rem; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--mm-line) transparent; }
+  .journal-weight-list li:last-child { border-bottom: 0; }
   .journal-goals { color: white; background: var(--mm-hero); border-radius: var(--mm-card); padding: 18px; }
   .journal-goals strong { color: var(--mm-lime); }
   .journal-goals progress { width: 100%; height: 5px; display: block; border: 0; border-radius: 6px; overflow: hidden; background: #ffffff30; }
