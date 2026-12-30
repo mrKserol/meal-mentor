@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { StaticRouter } from "react-router-dom";
 import { createServer } from "vite";
 import postcss from "postcss";
 import tailwind from "tailwindcss";
@@ -14,8 +15,22 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true },
 });
-after(() => server.close());
+// Finish SSR imports before node:test can run teardown between top-level awaits.
 const ui = await server.ssrLoadModule("/src/components/ui/index.tsx");
+const dashboard = await server.ssrLoadModule("/src/components/dashboard/summary.ts");
+const flow = await server.ssrLoadModule("/src/utils/mealFlow.ts");
+const { MealCompositionForm } = await server.ssrLoadModule("/src/components/meals/MealCompositionForm.tsx");
+const { MealTotals } = await server.ssrLoadModule("/src/components/meals/MealTotals.tsx");
+const { NutritionDiaryCard } = await server.ssrLoadModule("/src/components/dashboard/NutritionDiaryCard.tsx");
+const { RecentMealsCard } = await server.ssrLoadModule("/src/components/dashboard/RecentMealsCard.tsx");
+const journal = await server.ssrLoadModule("/src/components/diary/MealHistoryDaySection.tsx");
+const stats = await server.ssrLoadModule("/src/components/diary/DiaryStatsCard.tsx");
+const { quantity, ANALYSIS_GROUPS, nutrientProfilePeriodTitle } = await server.ssrLoadModule("/src/components/diary/diaryStatsUtils.ts");
+const { WeightHistoryCard } = await server.ssrLoadModule("/src/components/diary/WeightHistoryCard.tsx");
+const { zeroDayNutritionTotals } = await server.ssrLoadModule("/src/types/mealsDay.ts");
+const adminValues = await server.ssrLoadModule("/src/components/admin/values.ts");
+after(() => server.close());
+
 const render = (component, props) => renderToStaticMarkup(h(component, props));
 
 test("button variants survive Tailwind extraction and default to non-submit", async () => {
@@ -51,7 +66,6 @@ test("feedback and disclosure use native and accessible semantics", () => {
 });
 
 test("legal links remain public and keyboard accessible", async () => {
-  const { StaticRouter } = await import("react-router-dom/server.js");
   const { LegalLinks } = await server.ssrLoadModule("/src/components/legal/LegalLinks.tsx");
   const html = renderToStaticMarkup(h(StaticRouter, { location: "/login" }, h(LegalLinks)));
   assert.match(html, /<nav aria-label="Юридическая информация"/);
@@ -65,8 +79,6 @@ test("consent and help share the complete disclaimer in source order", async () 
   const paragraphs = [...html.matchAll(/<p>.*?<\/p>/g)].map(match => match[0]);
   assert.deepEqual(paragraphs, DISCLAIMER_PARAGRAPHS.map(text => render("p", { children: text })));
 });
-
-const dashboard = await server.ssrLoadModule("/src/components/dashboard/summary.ts");
 
 test("dashboard distinguishes missing nutrients from confirmed zero, including mixed partial meals", () => {
   const snapshot = { today: { calories: 0, fat_g: 0 }, today_meals: [{ id: 8 }] };
@@ -118,13 +130,6 @@ test("water recording dialog shows both sources, quick amounts and an editable a
     assert.match(dialog, new RegExp(`<button[^>]*>${amount} мл</button>`));
   }
 });
-
-const flow = await server.ssrLoadModule("/src/utils/mealFlow.ts");
-const { MealCompositionForm } = await server.ssrLoadModule("/src/components/meals/MealCompositionForm.tsx");
-const { MealTotals } = await server.ssrLoadModule("/src/components/meals/MealTotals.tsx");
-const { NutritionDiaryCard } = await server.ssrLoadModule("/src/components/dashboard/NutritionDiaryCard.tsx");
-const { RecentMealsCard } = await server.ssrLoadModule("/src/components/dashboard/RecentMealsCard.tsx");
-const { StaticRouter } = await import("react-router-dom/server.js");
 
 test("unavailable day details cannot confirm a zero or an exact calorie balance", () => {
   const snapshot = { today: { calories: 0, fat_g: 0 }, today_meals: [{ id: 8 }] };
@@ -180,12 +185,6 @@ test("the composition marks unknown weight and never counts stale calories as a 
   assert.match(render(MealTotals, { meal: partial }), /Учтено: 0 ккал/);
   assert.match(render(MealTotals, { meal: partial }), /Итог блюда неполный/);
 });
-
-const journal = await server.ssrLoadModule("/src/components/diary/MealHistoryDaySection.tsx");
-const stats = await server.ssrLoadModule("/src/components/diary/DiaryStatsCard.tsx");
-const { quantity, ANALYSIS_GROUPS, nutrientProfilePeriodTitle } = await server.ssrLoadModule("/src/components/diary/diaryStatsUtils.ts");
-const { WeightHistoryCard } = await server.ssrLoadModule("/src/components/diary/WeightHistoryCard.tsx");
-const { zeroDayNutritionTotals } = await server.ssrLoadModule("/src/types/mealsDay.ts");
 
 test("diary date strip stops at the oldest recorded week and marks zero-calorie entries", async () => {
   const { AuthContext } = await server.ssrLoadModule("/src/context/AuthContext.tsx");
@@ -342,8 +341,6 @@ test("read-only journal does not expose weight changes even with an action suppl
   assert.match(render(WeightHistoryCard, props), /Добавить взвешивание/);
   assert.doesNotMatch(render(WeightHistoryCard, {...props, readonly: true}), /Добавить взвешивание/);
 });
-
-const adminValues = await server.ssrLoadModule("/src/components/admin/values.ts");
 
 test("D7 filters loaded accounts without mutating server order or conflating rights", () => {
   const users = [

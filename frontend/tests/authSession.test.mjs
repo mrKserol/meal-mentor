@@ -20,7 +20,12 @@ async function withClient(run) {
     removeItem: (key) => storage.delete(key),
   }});
   globalThis.window = new EventTarget();
-  const vite = await createServer({ configFile: false, define: { "import.meta.env.VITE_API_URL": JSON.stringify("http://127.0.0.1:1") }, server: { middlewareMode: true, ws: false, watch: null } });
+  const vite = await createServer({
+    configFile: false,
+    define: { "import.meta.env.VITE_API_URL": JSON.stringify("http://127.0.0.1:1") },
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, ws: false, watch: null },
+  });
   try {
     const {authClient} = await vite.ssrLoadModule("/src/api/authApi.ts");
     await run(authClient, storage);

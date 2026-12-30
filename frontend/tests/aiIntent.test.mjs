@@ -13,7 +13,11 @@ test("lost responses keep the same UUID across reload, account changes and corre
   };
   const first = tab();
   Object.defineProperty(globalThis, "sessionStorage", { configurable:true, writable:true, value:first });
-  const vite = await createServer({configFile:false,server:{middlewareMode:true,ws:false,watch:null}});
+  const vite = await createServer({
+    configFile: false,
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, ws: false, watch: null },
+  });
   const token = sub => "a."+Buffer.from(JSON.stringify({sub})).toString("base64url")+".b";
   try {
     const {withAIIntent} = await vite.ssrLoadModule("/src/api/aiIntent.ts");
