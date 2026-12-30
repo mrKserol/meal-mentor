@@ -85,7 +85,7 @@ export const ANALYSIS_GROUPS: {
       { key: "polyunsaturated_fatty_acids_g", label: "Полиненасыщенные", unit: "г" },
       { key: "total_fat_g", label: "Общий жир по составу", unit: "г" },
       { key: "saturated_fatty_acids_g", label: "Насыщенные жирные кислоты", unit: "г" },
-      { key: "fatty_acids_total_trans_mg", label: "Трансжирные кислоты", unit: "мг" },
+      // Trans fat is intentionally not displayed: the source CSV duplicates cholesterol.
       { key: "cholesterol_mg", label: "Холестерин", unit: "мг" },
     ],
   },

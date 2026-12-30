@@ -195,7 +195,10 @@ test("period statistics use the supplied average, units and number of eligible d
   assert.equal(quantity(null, "мг"), "–");
   assert.equal(quantity(0, "мг"), "0 мг");
   assert.equal(ANALYSIS_GROUPS.length, 7);
-  assert.equal(ANALYSIS_GROUPS.flatMap(g => g.items).length, 71);
+  const displayedNutrients = ANALYSIS_GROUPS.flatMap(g => g.items);
+  assert.ok(!displayedNutrients.some(item => item.key === "fatty_acids_total_trans_mg"), "Unreliable trans-fat data must not be listed");
+  assert.ok(displayedNutrients.some(item => item.key === "cholesterol_mg"));
+  assert.equal(displayedNutrients.length, 70);
 });
 
 test("weight history keeps every point and note while chart labels are sparse", () => {
