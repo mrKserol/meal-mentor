@@ -1,0 +1,53 @@
+@layer components {
+  .coach-private[hidden], .coach-private[hidden] dialog { display: none; }
+  .journal.coach { max-width: 76rem; }
+  .coach h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 750; line-height: 1.2; letter-spacing: -.025em; }
+  .coach-heading { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .coach-home, .coach-client { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0,1fr); }
+  .coach-home > *, .coach-client > * { min-width: 0; }
+  .coach-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 12px;
+    border-radius: var(--mm-control);
+    border: 1px solid var(--mm-outline);
+    margin-block: 16px 6px;
+    color: var(--mm-muted);
+  }
+  .coach-search input { background: transparent; color: var(--mm-ink); min-width: 0; flex: 1; min-height: 44px; outline: none; }
+  .coach-search input::placeholder { color: var(--mm-muted); }
+  .coach-search:focus-within { outline: 3px solid var(--mm-focus); }
+  .coach-roster li + li { border-top: 1px solid var(--mm-line); }
+  .coach-roster a[aria-current], .coach-roster li a:hover { background: var(--mm-bg); }
+  .coach-roster li a {
+    display: grid;
+    grid-template-columns: 40px minmax(0,1fr) 18px;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 4px;
+    border-radius: 12px;
+    transition: background-color 160ms;
+  }
+  .coach-roster li span { display: grid; place-items: center; border-radius: 50%; height: 40px; font-weight: 700; background: var(--mm-soft); color: var(--mm-accent); }
+  .coach-roster li strong { font-weight: 600; }
+  .coach-roster li svg { color: var(--mm-muted); }
+  .coach-code input { font: 700 1.25rem ui-monospace, monospace; color: var(--mm-accent); background: transparent; min-width: 0; width: 14ch; min-height: 44px; letter-spacing: .06em; }
+  .coach-code p, .coach-profile dl { font-size: .9rem; color: var(--mm-muted); }
+  .coach-profile { padding-block: 8px; }
+  .coach-profile dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; padding-block: 9px; gap: 4px 10px; border-top: 1px solid var(--mm-line); }
+  .coach-profile dd { font-weight: 600; color: var(--mm-ink); }
+  @media (min-width: 768px) {
+    .coach-home { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 24px; }
+    .coach-client .journal-grid { gap: 16px; }
+  }
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .coach-profile dl { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0 16px; }
+    .coach-profile dl > div { flex-direction: column; justify-content: flex-start; }
+  }
+  @media (min-width: 1200px) {
+    .coach-client { grid-template-columns: minmax(16rem,26%) minmax(0,1fr); gap: 24px; }
+    .coach-client .coach-roster li a { grid-template-columns: 32px minmax(0,1fr) 18px; font-size: .9rem; gap: 8px; }
+    .coach-client .coach-roster li span { height: 32px; }
+  }
+}

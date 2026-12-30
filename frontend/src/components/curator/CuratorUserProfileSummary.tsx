@@ -1,53 +1,29 @@
+import { useState } from "react";
 import type { CuratorUserProfile } from "../../api/curatorApi";
-import {
-  ageYearsFromBirthDate,
-  formatWeightKgRu,
-  getActivityLevelLabel,
-} from "../../utils/profileLabels";
+import type { NutritionTarget } from "../../types/auth";
+import { ageYearsFromBirthDate, formatWeightKgRu, getActivityLevelLabel, getGoalLabel } from "../../utils/profileLabels";
+import { Disclosure, Panel } from "../ui";
 
-function buildMainLine(profile: CuratorUserProfile): string {
-  const segments: string[] = [];
-  const name = profile.first_name?.trim() || "Пользователь";
-  segments.push(name);
-
-  const age = ageYearsFromBirthDate(profile.birth_date);
-  if (age != null) {
-    segments.push(`${age} лет`);
-  }
-  if (profile.height_cm != null) {
-    segments.push(`${profile.height_cm} см`);
-  }
-  if (profile.weight_kg != null) {
-    segments.push(formatWeightKgRu(profile.weight_kg));
-  }
-
-  return segments.join(", ");
-}
-
-export interface CuratorUserProfileSummaryProps {
-  profile: CuratorUserProfile | null;
-  loading?: boolean;
-}
-
-export function CuratorUserProfileSummary({ profile, loading }: CuratorUserProfileSummaryProps) {
-  if (loading && !profile) {
-    return <p className="text-sm text-slate-500">Загружаем профиль…</p>;
-  }
-  if (!profile) {
-    return null;
-  }
-
-  return (
-    <div className="min-w-0 space-y-0.5 text-sm text-slate-600">
-      <p className="font-semibold leading-snug text-slate-900">{buildMainLine(profile)}</p>
-      <p>
-        <span className="text-slate-500">Желаемый вес:</span>{" "}
-        <span className="font-medium text-slate-800">{formatWeightKgRu(profile.target_weight_kg)}</span>
-      </p>
-      <p>
-        <span className="text-slate-500">Активность:</span>{" "}
-        <span className="font-medium text-slate-800">{getActivityLevelLabel(profile.activity_level)}</span>
-      </p>
-    </div>
-  );
+export function CuratorUserProfileSummary({ profile, target }: {
+  profile: CuratorUserProfile;
+  target: NutritionTarget | null;
+}) {
+  const [expanded] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 900px)").matches);
+  const facts = [
+    ["Дата рождения", profile.birth_date?.split("-").reverse().join(".")],
+    ["Возраст", ageYearsFromBirthDate(profile.birth_date)],
+    ["Рост", profile.height_cm != null ? profile.height_cm + " см" : null],
+    ["Вес", formatWeightKgRu(profile.weight_kg)],
+    ["Желаемый вес", formatWeightKgRu(profile.target_weight_kg)],
+    ["Активность", getActivityLevelLabel(profile.activity_level)],
+    ["Цель", getGoalLabel(target?.goal)],
+    ["Дневная цель", target?.target_calories != null ? Math.round(target.target_calories) + " ккал" : null],
+  ];
+  return <Panel className="coach-profile">
+    <Disclosure summary="Данные и цели" open={expanded}>
+      <dl>{facts.map(([name,value]) => <div key={name}>
+        <dt>{name}</dt><dd>{value ?? "–"}</dd>
+      </div>)}</dl>
+    </Disclosure>
+  </Panel>;
 }

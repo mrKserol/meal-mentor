@@ -245,3 +245,28 @@ test("supplement editor and read-only view keep units and hide unreliable trans 
     else assert.match(markup, /value="0"/);
   }
 });
+
+test("curator roster filters only the supplied clients and tolerates missing names", async () => {
+  const {filterClients} = await server.ssrLoadModule("/src/components/curator/Roster.tsx");
+  const people = [{id: 4, first_name: "Алёна"}, {id: 5, first_name: null}];
+  assert.deepEqual(filterClients(people, " АЛЕН "), [people[0]]);
+  assert.deepEqual(filterClients(people, "ID 5"), [people[1]]);
+  assert.deepEqual(filterClients(people, "Нет такого"), []);
+  assert.equal(people.length, 2);
+});
+
+test("curator profile distinguishes a zero target from missing data", async () => {
+  const {CuratorUserProfileSummary} = await server.ssrLoadModule("/src/components/curator/CuratorUserProfileSummary.tsx");
+  const profile = {birth_date: null, target_weight_kg: null, height_cm: 172};
+  const empty = render(CuratorUserProfileSummary, {profile, target: null});
+  assert.doesNotMatch(empty, /0 ккал|<input|<button/);
+  assert.match(empty, /172 см/);
+  assert.match(render(CuratorUserProfileSummary, {profile, target: {target_calories: 0}}), /0 ккал/);
+});
+
+test("read-only journal does not expose weight changes even with an action supplied", async () => {
+  const { WeightHistoryCard } = await server.ssrLoadModule("/src/components/diary/WeightHistoryCard.tsx");
+  const props = {weightKg: 73, period: "3m", items: [], phase: "ready", onAddWeight() {}};
+  assert.match(render(WeightHistoryCard, props), /Добавить взвешивание/);
+  assert.doesNotMatch(render(WeightHistoryCard, {...props, readonly: true}), /Добавить взвешивание/);
+});
