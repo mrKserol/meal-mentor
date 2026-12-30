@@ -1,6 +1,9 @@
 import { authClient } from "../api/authApi";
 import axios from "axios";
-import { Send } from "lucide-react";
+import { Button, IconButton, LoadingState, Panel } from "../components/ui";
+import { ConfirmDialog } from "../components/ui/Dialog";
+import { tokenSubject } from "../api/sessionTokens";
+import { Send, Trash2, Lightbulb } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -34,12 +37,50 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function AiChatPage() {
+  const { getAccessToken } = useAuth();
+  const account = tokenSubject(getAccessToken());
+  return <Chat key={account} draftKey={account ? "mealmentor:chat-draft:" + account : null}/>;
+}
+
+function Chat({draftKey}: {draftKey: string | null}) {
   const navigate = useNavigate();
   const { user, validateSession, getAccessToken, logout } = useAuth();
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(() => {
+    try { return draftKey ? sessionStorage.getItem(draftKey) ?? "" : ""; } catch { return ""; }
+  });
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      if (input) sessionStorage.setItem(draftKey, input);
+      else sessionStorage.removeItem(draftKey);
+    } catch { /* Input remains available in memory when storage is disabled. */ }
+  }, [input, draftKey]);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const [confirm, setConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [suggestions, setSuggestions] = useState(false);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const network = () => setOffline(!navigator.onLine);
+    const viewport = window.visualViewport;
+    const resize = () => {
+      if (viewport) root.current?.style.setProperty("--chat-height", viewport.height + "px");
+    };
+    resize();
+    viewport?.addEventListener("resize", resize);
+    window.addEventListener("online", network);
+    window.addEventListener("offline", network);
+    return () => {
+      viewport?.removeEventListener("resize", resize);
+      window.removeEventListener("online", network);
+      window.removeEventListener("offline", network);
+    };
+  }, []);
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
+  const [bootstrapFailed, setBootstrapFailed] = useState(false);
   const [disclaimerRequired, setDisclaimerRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limits, setLimits] = useState<AiChatLimitsResponse | null>(null);
@@ -48,22 +89,33 @@ export function AiChatPage() {
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
   const shouldScrollToBottomRef = useRef(false);
 
   const avatarFallback = useMemo(() => {
     return user?.first_name?.trim()?.[0] ?? user?.username?.trim()?.[0] ?? user?.email?.trim()?.[0] ?? "U";
   }, [user]);
 
+  const newReply = useRef(false);
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
     requestAnimationFrame(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior, block: "end" });
+      const box = messagesContainerRef.current;
+      if (box && newReply.current) {
+        newReply.current = false;
+        const reply = box.querySelector("article:last-of-type");
+        if (reply && reply.clientHeight > box.clientHeight) {
+          box.scrollTop += reply.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+          return;
+        }
+      }
+      if (box) box.scrollTo({top: box.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : behavior});
     });
   }, []);
 
   const bootstrap = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setBootstrapFailed(false);
     setAccessMessage(null);
     setLimits(null);
     try {
@@ -101,6 +153,7 @@ export function AiChatPage() {
         setOldestMessageId(null);
         setHasMoreMessages(false);
       } else {
+        setBootstrapFailed(true);
         setError(message);
       }
     } finally {
@@ -165,8 +218,10 @@ export function AiChatPage() {
 
   const handleSend = useCallback(async () => {
     const text = input.trim();
-    if (!text || isSending || accessMessage || limits?.enabled === false || limits?.remaining_today === 0) return;
+    if (!text || offline || deleting || isSending || accessMessage || limits?.enabled === false || limits?.remaining_today === 0) return;
     setIsSending(true);
+    setSuggestions(false);
+    scrollToBottom("auto");
     setError(null);
     try {
       const ok = await validateSession();
@@ -180,18 +235,30 @@ export function AiChatPage() {
         return;
       }
       const data = await sendAiChatMessage(token, text);
+      // A response may arrive after navigation, when the input effect no longer runs.
+      try {
+        if (draftKey && sessionStorage.getItem(draftKey) === input) sessionStorage.removeItem(draftKey);
+      } catch { /* Storage is optional. */ }
+      newReply.current = true;
       shouldScrollToBottomRef.current = true;
       setMessages((prev) => [...prev, ...[data.user_message, data.assistant_message]
         .filter(message => !prev.some(old => old.id === message.id))]);
       setInput("");
-      const nextLimits = await getAiChatLimits(token);
+      const nextLimits = await getAiChatLimits(token).catch(() => null);
+      if (!nextLimits) {
+        setLimits(null);
+        setError("Ответ получен. Не удалось обновить лимит.");
+        return;
+      }
       setLimits(nextLimits);
-      if (nextLimits.remaining_today === 0) {
+      if (!nextLimits.enabled) setAccessMessage("ИИ-чат недоступен на вашем тарифе.");
+      else if (nextLimits.remaining_today === 0) {
         setAccessMessage("Дневной лимит сообщений в ИИ-чате исчерпан. Лимит обновится завтра.");
       }
     } catch (err) {
-      const message = errorMessage(err, "Не удалось получить ответ Meal-Mentor. Попробуйте ещё раз.");
-      if (axios.isAxiosError(err) && err.response?.status === 403) {
+      const message = errorMessage(err, "Ответ не получен. Повторите отправку, когда связь восстановится.");
+      setLimits(null);
+      if (axios.isAxiosError(err) && [403,429].includes(err.response?.status ?? 0)) {
         setAccessMessage(message);
       } else {
         setError(message);
@@ -199,7 +266,7 @@ export function AiChatPage() {
     } finally {
       setIsSending(false);
     }
-  }, [accessMessage, getAccessToken, input, isSending, limits?.enabled, limits?.remaining_today, navigate, validateSession]);
+  }, [draftKey, offline, deleting, scrollToBottom, accessMessage, getAccessToken, input, isSending, limits?.enabled, limits?.remaining_today, navigate, validateSession]);
 
   const loadOlderMessages = useCallback(async () => {
     if (!hasMoreMessages || isLoadingOlder || !oldestMessageId) return;
@@ -234,47 +301,42 @@ export function AiChatPage() {
     }
   }, [getAccessToken, hasMoreMessages, isLoadingOlder, oldestMessageId]);
 
-  const upgradeLink = (limits?.enabled === false || (limits == null && user?.options?.some(option => option.code === "ai_chat" && !option.enabled))) ? (
-    <Link to={subscriptionOptionUrl("ai_chat")} state={{ canGoBack: true }}
-      className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-green-800 underline">
-      {user?.options?.find(option => option.code === "ai_chat")?.eligible ? "Подключить чат" : "Условия доступа к чату"}
-    </Link>
-  ) : null;
+  async function clearHistory() {
+    setDeleting(true);
+    try {
+      await authClient.delete("/api/ai-chat/messages", {headers: {Authorization: "Bearer " + getAccessToken()}});
+      setMessages([]);
+      setHasMoreMessages(false);
+      setOldestMessageId(null);
+      setError(null);
+    } catch { setError("Не удалось удалить историю"); }
+    finally { setDeleting(false); setConfirm(false); }
+  }
 
-  const limitsText = useMemo(() => {
-    if (!limits?.enabled) return null;
-    if (limits.remaining_today === null) {
-      return `Сообщений сегодня: ${limits.used_today}, без дневного лимита`;
-    }
-    const remaining = limits.remaining_today ?? 0;
-    return `Осталось сообщений сегодня: ${remaining} с учётом общего лимита ИИ`;
-  }, [limits]);
+  const locked = bootstrapFailed || Boolean(accessMessage) || limits?.enabled === false;
+  const quota = limits?.enabled && limits.remaining_today != null
+    ? "Осталось сегодня: " + limits.remaining_today + " с учётом общего лимита ИИ"
+    : limits?.enabled && limits.remaining_today === null && limits.used_today != null
+      ? "Сегодня отправлено: " + limits.used_today + " · без дневного лимита" : null;
+  const commands = <div className="chat-commands">
+    {quickCommands.map(command => <Button key={command} variant="soft" disabled={isSending}
+      onClick={() => {setInput(command); setSuggestions(false); editor.current?.focus();}}>{command}</Button>)}
+  </div>;
 
-  return (
-    <AppShell activeNav="ai-chat" avatarFallback={avatarFallback} onLogout={handleLogout} showMobileFab={false}>
-      <div className="mx-auto flex h-[calc(100dvh-var(--mm-top)-var(--mm-bottom))] min-h-0 max-w-6xl flex-col gap-4 overflow-hidden overscroll-none p-4 lg:p-8">
-        <header className="shrink-0">
-          {messages.length > 0 && <button className="float-right text-sm text-red-700" disabled={isSending}
-            onClick={async () => {
-              if (!window.confirm("Удалить всю историю чата?")) return;
-              try {
-                await authClient.delete("/api/ai-chat/messages", {headers: {Authorization: `Bearer ${getAccessToken()}`}});
-                setMessages([]); setHasMoreMessages(false); setOldestMessageId(null);
-              } catch { setError("Не удалось удалить историю"); }
-            }}>Удалить историю</button>}
-          <h1 className="text-2xl font-bold text-slate-950">Чат с ИИ</h1>
-          <p className="mt-1 text-sm text-slate-500">Анализ дневника питания</p>
-        </header>
-
-        {isLoading ? (
-          <div className="flex flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-slate-500">
-            Загружаем чат...
-          </div>
-        ) : disclaimerRequired ? (
-          <div className="flex flex-1 items-center justify-center">
-            <div className="max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="text-xl font-bold text-slate-950">Перед началом</h2>
-              <div className="mt-4 space-y-3 text-sm leading-6 text-slate-700">
+  return <AppShell activeNav="ai-chat" avatarFallback={avatarFallback} onLogout={handleLogout} showMobileFab={false}>
+    <div ref={root} className="mm-chat">
+      <header className="flex items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Чат с ИИ</h1>
+          <p className="text-sm text-mm-muted">Анализ дневника питания</p>
+        </div>
+        {!!messages.length && <IconButton label="Удалить историю" onClick={() => setConfirm(true)}
+          disabled={isSending || isLoadingOlder || offline || isLoading}><Trash2 size={19}/></IconButton>}
+      </header>
+      {isLoading ? <LoadingState title="Загружаем чат…"/> :
+        disclaimerRequired ? <Panel className="overflow-y-auto">
+          <h2 className="text-xl font-bold">Перед началом</h2>
+              <div className="mt-4 space-y-3 text-sm leading-6 text-mm-muted">
                 <p>
                   Meal-Mentor помогает анализировать дневник питания, замечать возможные паттерны и подсказывать общие
                   направления для улучшения рациона.
@@ -288,122 +350,62 @@ export function AiChatPage() {
                   расстройств пищевого поведения или плохого самочувствия обратитесь к квалифицированному специалисту.
                 </p>
               </div>
-              {error ? <p className="mt-4 text-sm font-medium text-red-600">{error}</p> : null}
-              <button
-                type="button"
-                onClick={() => void handleAcceptDisclaimer()}
-                className="mt-6 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
-              >
-                Я понимаю
-              </button>
-            </div>
-          </div>
-        ) : accessMessage && !messages.length ? (
-          <div className="flex flex-1 items-center justify-center">
-            <div className="max-w-xl rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
-              <h2 className="text-xl font-bold text-slate-950">ИИ-чат недоступен</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-600">{accessMessage}</p>
-              {upgradeLink}
-            </div>
-          </div>
-        ) : (
-          <div className="flex min-h-0 flex-1 overflow-hidden overscroll-none">
-            <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div ref={messagesContainerRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
-                {hasMoreMessages ? (
-                  <div className="flex justify-center py-2">
-                    <button
-                      type="button"
-                      onClick={() => void loadOlderMessages()}
-                      disabled={isLoadingOlder}
-                      className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {isLoadingOlder ? "Загружаю..." : "Показать старые сообщения"}
-                    </button>
-                  </div>
-                ) : null}
-                {messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
-                  >
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 ${
-                        message.role === "user"
-                          ? "bg-green-600 text-white"
-                          : "border border-slate-100 bg-slate-50 text-slate-800"
-                      }`}
-                    >
-                      {message.role === "assistant" ? (
-                        <MessageMarkdown content={message.content} />
-                      ) : (
-                        <p className="whitespace-pre-wrap">{message.content}</p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {isSending ? <p className="text-sm text-slate-500">Meal-Mentor печатает...</p> : null}
-                <div ref={messagesEndRef} />
-              </div>
 
-              {accessMessage ? (
-                <div className="border-t border-amber-100 bg-amber-50 px-4 py-2 text-sm text-amber-800"><p>{accessMessage}</p>{upgradeLink}</div>
-              ) : null}
-              {error ? <p className="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p> : null}
-
-              <div className="shrink-0 border-t border-slate-100 bg-white p-3 sm:p-4">
-                <div className="mb-3">
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {quickCommands.map((command) => (
-                      <button
-                        key={command}
-                        type="button"
-                        onClick={() => setInput(command)}
-                        disabled={isSending || Boolean(accessMessage)}
-                        className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:border-green-200 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {command}
-                      </button>
-                    ))}
-                  </div>
+          {error && <p role="alert">{error}</p>}
+          <Button className="mt-4" onClick={handleAcceptDisclaimer}>Я понимаю</Button>
+        </Panel> :
+        <section className="chat-panel">
+          <div className="chat-thread" role="log" tabIndex={0} aria-label="История диалога" ref={messagesContainerRef}>
+            {hasMoreMessages && <Button variant="quiet" className="mx-auto" busy={isLoadingOlder}
+              onClick={loadOlderMessages}>Показать старые сообщения</Button>}
+            {!messages.length && !locked && !error && <div className="my-auto text-center">
+              <img src="/meal-mentor-mascot.png" alt="" className="mx-auto mb-4 h-20 w-20 object-contain"/>
+              <h2 className="mb-4 text-xl font-bold">Что обсудим?</h2>{commands}
+            </div>}
+            {messages.map(message => <article key={message.id} className={message.role === "user" ? "chat-user" : "chat-answer"}>
+              {message.role === "assistant" ? <>
+                <div className="flex items-center gap-2 text-sm font-bold text-primary">
+                  <img src="/meal-mentor-mascot.png" alt="" className="h-8 w-8 object-contain"/>Meal Mentor
                 </div>
-
-                <textarea
-                  value={input}
-                  onChange={(event) => setInput(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.shiftKey) {
+                <MessageMarkdown content={message.content}/>
+              </> : <p className="whitespace-pre-wrap">{message.content}</p>}
+            </article>)}
+            {isSending && <p role="status" className="text-sm text-mm-muted">Meal Mentor готовит ответ…</p>}
+          </div>
+          <div className="chat-compose">
+            {accessMessage && <div role="status">{accessMessage}
+              {(limits?.enabled === false || limits?.remaining_today !== 0) && <Link className="mm-button mm-soft mt-2 w-full"
+                to={subscriptionOptionUrl("ai_chat")} state={{canGoBack: true}}>Условия доступа к чату</Link>}
+            </div>}
+            {offline && <p role="status">Нет сети. Отправьте вопрос после подключения.</p>}
+            {error && <div role="alert">{error}
+              {!offline && (bootstrapFailed || !input) && <Button variant="quiet" onClick={bootstrap}>Обновить чат</Button>}
+            </div>}
+            {!locked && <>
+              {suggestions && !!messages.length && commands}
+              <div className="chat-entry">
+                {!!messages.length && <IconButton label="Примеры вопросов" aria-expanded={suggestions}
+                  onClick={() => setSuggestions(!suggestions)}><Lightbulb size={20}/></IconButton>}
+                <textarea ref={editor} aria-label="Сообщение" value={input} rows={2} placeholder="Задайте вопрос…"
+                  maxLength={INPUT_LIMIT} readOnly={isSending} onChange={e => setInput(e.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                       event.preventDefault();
                       void handleSend();
                     }
-                  }}
-                  rows={3}
-                  maxLength={INPUT_LIMIT}
-                  disabled={isSending || Boolean(accessMessage)}
-                  placeholder="Напишите вопрос о дневнике питания..."
-                  className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none ring-green-100 focus:border-green-600 focus:ring-2"
-                />
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <span className="block text-xs text-slate-400">{input.length}/{INPUT_LIMIT}</span>
-                    {limitsText ? <p className="text-xs font-medium text-slate-500">{limitsText}</p> : null}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleSend()}
-                    disabled={!input.trim() || isSending || Boolean(accessMessage)}
-                    className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Send className="h-4 w-4" aria-hidden />
-                    Отправить
-                  </button>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">рекомендации носят информационный характер и не заменяют консультацию врача или диетолога</p>
+                  }}/>
+                <IconButton variant="primary" label="Отправить" disabled={!input.trim() || offline || isSending}
+                  onClick={handleSend}><Send size={20}/></IconButton>
               </div>
-            </section>
+            </>}
+            <div className="flex justify-between gap-2 text-xs text-mm-muted">
+              <span>{quota}</span>{!locked && <span>{input.length}/{INPUT_LIMIT}</span>}
+            </div>
           </div>
-        )}
-      </div>
-    </AppShell>
-  );
+        </section>}
+      <p className="chat-care">Рекомендации носят информационный характер и не заменяют консультацию врача или диетолога</p>
+      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} onConfirm={clearHistory} busy={deleting}
+        title="Удалить историю чата?" destructive confirmLabel="Удалить" message="Все сообщения будут удалены."/>
+    </div>
+  </AppShell>;
 }

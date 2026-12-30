@@ -1,279 +1,144 @@
-import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Loader2, X } from "lucide-react";
-
-import { analyzeAdditiveImageBase64, createAdditive, getAdditiveNutrientFields } from "../../api/additivesApi";
-import type { NutrientField } from "../../types/additives";
+import axios from "axios";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { Camera, ImagePlus, Pencil } from "lucide-react";
+import { analyzeAdditiveImageBase64, createAdditive, getAdditiveNutrientFields, updateAdditive } from "../../api/additivesApi";
+import { tokenSubject } from "../../api/sessionTokens";
+import type { AdditiveItem, AdditiveAnalyzeResponse, NutrientField } from "../../types/additives";
 import { fileToBase64 } from "../../utils/mealFlow";
+import { AdditiveAccess } from "./AdditiveAccess";
+import { PrivatePhoto } from "../PrivatePhoto";
+import { Button, Field, LoadingState } from "../ui";
+import { Dialog } from "../ui/Dialog";
 import { AdditiveNutrientsForm } from "./AdditiveNutrientsForm";
+import { nutrientInputs, nutrientValues } from "./additiveValues";
 
 type Props = {
   open: boolean;
   accessToken: string;
+  additive?: AdditiveItem;
+  readOnly?: boolean;
   onClose: () => void;
   onSaved: () => void;
 };
 
-export function CreateAdditiveModal({ open, accessToken, onClose, onSaved }: Props) {
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const previewUrlRef = useRef<string | null>(null);
-  const [phase, setPhase] = useState<"intro" | "analyzing" | "form" | "saving" | "error">("intro");
-  const [error, setError] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [imageB64, setImageB64] = useState<string | null>(null);
-  const [additiveName, setAdditiveName] = useState("");
-  const [servingLabel, setServingLabel] = useState("");
-  const [servingSizeG, setServingSizeG] = useState("");
-  const [nutrients, setNutrients] = useState<Record<string, number>>({});
-  const [ignored, setIgnored] = useState<Array<{ label: string; amount: string | null; reason?: string }>>([]);
-  const [nutrientFields, setNutrientFields] = useState<NutrientField[]>([]);
+export function CreateAdditiveModal(props: Props) {
+  return props.open ? <Editor key={tokenSubject(props.accessToken) + ":" + props.additive?.id} {...props}/> : null;
+}
 
-  const reset = useCallback(() => {
-    setPhase("intro");
-    setError(null);
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current);
-      previewUrlRef.current = null;
-    }
-    setPreviewUrl(null);
-    setImageB64(null);
-    setAdditiveName("");
-    setServingLabel("");
-    setServingSizeG("");
-    setNutrients({});
-    setIgnored([]);
-  }, []);
-
+function Editor({ accessToken, additive, onClose, onSaved, readOnly }: Props) {
+  const camera = useRef<HTMLInputElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
+  const [phase, setPhase] = useState<"intro" | "analysis" | "form" | "saving">(additive ? "form" : "intro");
+  const [error, setError] = useState("");
+  const [mime, setMime] = useState("image/jpeg");
+  const [photo, setPhoto] = useState<string>();
+  const [restricted, setRestricted] = useState(false);
+  const [retry, setRetry] = useState(false);
+  const [name, setName] = useState(additive?.additive_name ?? "");
+  const [label, setLabel] = useState(additive?.serving_label ?? "");
+  const [grams, setGrams] = useState(String(additive?.serving_size_g ?? ""));
+  const [values, setValues] = useState(() => nutrientInputs(additive?.nutrients ?? {}));
+  const [ignored, setIgnored] = useState<AdditiveAnalyzeResponse["ignored"]>([]);
+  const [fields, setFields] = useState<NutrientField[]>();
+  const [attempt, setAttempt] = useState(0);
+  const busy = phase === "analysis" || phase === "saving";
   useEffect(() => {
-    if (!open) return;
-    reset();
-    void getAdditiveNutrientFields(accessToken)
-      .then(setNutrientFields)
-      .catch(() => setNutrientFields([]));
-    // reset only when modal opens — do not depend on reset/previewUrl (would wipe state after photo)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, accessToken]);
+    let live = true;
+    getAdditiveNutrientFields(accessToken).then(data => { if (live) setFields(data); })
+      .catch(() => { if (live) setFields([]); });
+    return () => { live = false; };
+  }, [accessToken, attempt]);
 
-  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setPhase("analyzing");
-    setError(null);
-    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
-    const url = URL.createObjectURL(file);
-    previewUrlRef.current = url;
-    setPreviewUrl(url);
+  async function analyze(image: string) {
+    setPhase("analysis");
+    setError("");
+    setRetry(false);
     try {
-      const b64 = await fileToBase64(file);
-      setImageB64(b64);
-      const res = await analyzeAdditiveImageBase64(accessToken, b64);
-      if (res.status !== "success") {
-        setPhase("form");
-        setError(res.error || "Не удалось распознать этикетку. Заполните добавку вручную.");
+      const result = await analyzeAdditiveImageBase64(accessToken, image);
+      if (result.status !== "success") {
+        setError(result.error || "Этикетка не распознана. Введите состав вручную.");
         return;
       }
-      setServingLabel(res.serving_label ?? "");
-      setServingSizeG(res.serving_size_g != null ? String(res.serving_size_g) : "");
-      setNutrients(res.nutrients ?? {});
-      setIgnored(res.ignored ?? []);
-      setPhase("form");
-    } catch (err) {
-      setPhase("form");
-      setError(
-        err instanceof Error
-          ? `${err.message}. Заполните добавку вручную или попробуйте другое фото.`
-          : "Ошибка анализа. Заполните добавку вручную или попробуйте другое фото.",
-      );
-    }
-  };
+      setLabel(result.serving_label ?? "");
+      setGrams(String(result.serving_size_g ?? ""));
+      setValues(nutrientInputs(result.nutrients ?? {}));
+      setIgnored(result.ignored ?? []);
+    } catch (e) {
+      const denied = axios.isAxiosError(e) && [403,429].includes(e.response?.status ?? 0);
+      setRestricted(denied);
+      setRetry(!denied);
+      const detail = axios.isAxiosError(e) && e.response?.data?.detail;
+      setError(typeof detail === "string" ? detail : "Не удалось получить состав. Повторите запрос или заполните вручную.");
+    } finally { setPhase("form"); }
+  }
 
-  const handleSave = async () => {
-    const name = additiveName.trim();
-    if (!name) {
-      setError("Укажите название добавки.");
-      return;
-    }
-    setPhase("saving");
-    setError(null);
+  async function choose(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || busy) return;
+    setPhase("analysis");
     try {
-      const cleanNutrients: Record<string, number> = {};
-      for (const [k, v] of Object.entries(nutrients)) {
-        if (v != null && !Number.isNaN(v) && v > 0) cleanNutrients[k] = v;
-      }
-      const sizeG = servingSizeG.trim() ? parseFloat(servingSizeG.replace(",", ".")) : null;
-      await createAdditive(accessToken, {
-        additive_name: name,
-        serving_label: servingLabel.trim() || null,
-        serving_size_g: sizeG != null && !Number.isNaN(sizeG) ? sizeG : null,
-        image_base64: imageB64,
-        nutrients: cleanNutrients,
-      });
+      const image = await fileToBase64(file);
+      setMime(file.type || "image/jpeg");
+      setPhoto(image);
+      await analyze(image);
+    } catch {
+      setError("Не удалось открыть фото. Выберите другой файл.");
+      setPhase("intro");
+    }
+  }
+
+  async function save() {
+    if (!name.trim() || busy || readOnly) return;
+    setRetry(false);
+    setPhase("saving");
+    setError("");
+    try {
+      const payload = { additive_name: name.trim(), serving_label: label.trim() || null,
+        serving_size_g: grams === "" ? null : Number(grams), nutrients: nutrientValues(values) };
+      if (additive) await updateAdditive(accessToken, additive.id, payload);
+      else await createAdditive(accessToken, {...payload, image_base64: photo ?? null});
       onSaved();
       onClose();
-    } catch (err) {
+    } catch (e) {
+      setRestricted(axios.isAxiosError(e) && e.response?.status === 403);
       setPhase("form");
-      setError(err instanceof Error ? err.message : "Не удалось сохранить");
+      setError("Не удалось подтвердить сохранение. Проверьте данные и соединение.");
     }
-  };
+  }
 
-  if (!open) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-4 sm:items-center"
-      role="presentation"
-      onMouseDown={(ev) => {
-        if (ev.target === ev.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="flex max-h-[min(92vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-          <h2 className="text-lg font-semibold text-slate-900">Создать добавку</h2>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
-            <X className="h-5 w-5" aria-hidden />
-          </button>
+  const src = additive?.photo_large_url || additive?.photo_thumb_url;
+  return <Dialog open busy={busy} onClose={onClose} className="mm-supp"
+    title={readOnly ? "Состав добавки" : additive ? "Изменить добавку" : "Создать добавку"}>
+    <input type="file" hidden ref={camera} accept="image/*" capture="environment" onChange={choose}/>
+    <input type="file" hidden ref={gallery} accept="image/*" onChange={choose}/>
+    {error && phase !== "form" && <p role="alert">{error}</p>}
+    {phase === "intro" ? <div className="space-y-3">
+      <p>Сфотографируйте этикетку так, чтобы были видны размер порции и состав.</p>
+      <Button className="w-full" onClick={() => camera.current?.click()}><Camera size={20}/>Сфотографировать</Button>
+      <Button className="w-full" variant="soft" onClick={() => gallery.current?.click()}><ImagePlus size={20}/>Загрузить фото</Button>
+      <Button className="w-full" variant="quiet" onClick={() => {setError(""); setPhase("form");}}><Pencil size={18}/>Ввести вручную</Button>
+    </div> : phase === "analysis" ? <LoadingState title="Распознаём этикетку…"/> :
+    <form onSubmit={e => {e.preventDefault(); void save();}}>
+      {src && <PrivatePhoto src={src} alt="Этикетка" className="mx-auto max-h-80 rounded-xl object-contain"/>}
+      {photo && <img src={"data:" + mime + ";base64," + photo} alt="Этикетка" className="mx-auto max-h-48 rounded-xl object-contain"/>}
+      {restricted && <AdditiveAccess/>}
+      {(retry || restricted) && error && <p role="alert">{error}</p>}
+      {retry && photo && !label && !grams && !Object.keys(values).length && <Button variant="soft" disabled={busy} onClick={() => void analyze(photo)}>Повторить распознавание</Button>}
+      <fieldset disabled={busy || readOnly} className="min-w-0 space-y-4">
+        <Field maxLength={255} label="Название добавки" value={name} onChange={e => setName(e.target.value)} required/>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Порция" placeholder="Например, 1 капсула" value={label} onChange={e => setLabel(e.target.value)}/>
+          <Field label="Вес порции, г" type="number" min="0" step="any" inputMode="decimal" value={grams} onChange={e => setGrams(e.target.value)}/>
         </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-4">
-          {phase === "intro" ? (
-            <>
-              <p className="text-sm text-slate-600 text-center">
-                Сфотографируйте состав одной порции добавки на обратной стороне упаковки
-              </p>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => cameraRef.current?.click()}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white"
-                >
-                  <Camera className="h-5 w-5" aria-hidden />
-                  Сфотографировать
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-800"
-                >
-                  Загрузить фото
-                </button>
-              </div>
-            </>
-          ) : null}
-
-          {/* Inputs stay mounted so mobile camera `change` is not lost on phase switch */}
-          <input
-            ref={cameraRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/*"
-            capture="environment"
-            className="sr-only"
-            onChange={onFile}
-          />
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/*"
-            className="sr-only"
-            onChange={onFile}
-          />
-
-          {phase === "analyzing" ? (
-            <div className="flex flex-col items-center gap-3 py-8 text-slate-600">
-              <Loader2 className="h-10 w-10 animate-spin text-green-600" aria-hidden />
-              <p className="text-sm">Распознаём этикетку…</p>
-            </div>
-          ) : null}
-
-          {phase === "form" || phase === "saving" ? (
-            <>
-              {previewUrl ? (
-                <img src={previewUrl} alt="" className="mx-auto max-h-40 rounded-xl object-contain" />
-              ) : null}
-              <label className="block text-sm font-medium text-slate-700">
-                Название добавки
-                <input
-                  value={additiveName}
-                  onChange={(e) => setAdditiveName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                />
-              </label>
-              <label className="block text-sm font-medium text-slate-700">
-                Порция (подпись)
-                <input
-                  value={servingLabel}
-                  onChange={(e) => setServingLabel(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                />
-              </label>
-              <label className="block text-sm font-medium text-slate-700">
-                Вес порции, г
-                <input
-                  type="number"
-                  step="any"
-                  value={servingSizeG}
-                  onChange={(e) => setServingSizeG(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                />
-              </label>
-              <AdditiveNutrientsForm
-                nutrients={nutrients}
-                nutrientFields={nutrientFields}
-                onChange={setNutrients}
-              />
-              {ignored.length > 0 ? (
-                <div className="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-600 space-y-1">
-                  <p className="font-medium">Не учтено на этикетке:</p>
-                  {ignored.map((item, i) => (
-                    <p key={`${item.label}-${i}`}>
-                      {item.label}
-                      {item.amount ? ` — ${item.amount}` : ""}
-                    </p>
-                  ))}
-                </div>
-              ) : null}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={phase === "saving"}
-                  onClick={() => void handleSave()}
-                  className="flex-1 rounded-xl bg-green-600 py-3 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  Сохранить
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-700"
-                >
-                  Отмена
-                </button>
-              </div>
-            </>
-          ) : null}
-
-          {phase === "error" && error ? (
-            <div className="space-y-3">
-              <p className="rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
-              <button
-                type="button"
-                onClick={() => setPhase("intro")}
-                className="w-full rounded-xl bg-slate-100 py-2 text-sm font-semibold text-slate-800"
-              >
-                Попробовать снова
-              </button>
-            </div>
-          ) : null}
-          {error && phase === "form" ? (
-            <p className="text-sm text-red-600">{error}</p>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
+        {!fields ? <LoadingState/> : fields.length > 0 &&
+          <AdditiveNutrientsForm readOnly={readOnly} nutrientFields={fields} nutrients={values} onChange={setValues}/>}
+        {ignored.length > 0 && <div className="text-sm"><strong>Не учтено при распознавании</strong>
+          {ignored.map((item,i) => <p key={i}>{item.label} {item.amount}</p>)}</div>}
+      </fieldset>
+      {fields?.length === 0 && <Button variant="soft" onClick={() => setAttempt(n => n+1)}>Загрузить нутриенты повторно</Button>}
+      {!readOnly && <Button type="submit" className="w-full" busy={busy} disabled={!name.trim() || !fields?.length}>Сохранить</Button>}
+    </form>}
+    {phase === "form" && !retry && !restricted && error && <p role="alert">{error}</p>}
+  </Dialog>;
 }

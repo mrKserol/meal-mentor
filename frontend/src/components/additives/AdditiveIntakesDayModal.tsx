@@ -1,5 +1,10 @@
+import { tokenSubject } from "../../api/sessionTokens";
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Pill, X } from "lucide-react";
+import { Pill, Trash2 } from "lucide-react";
+import { Button, IconButton, LoadingState } from "../ui";
+import { ConfirmDialog, Dialog } from "../ui/Dialog";
+import { useAuth } from "../../hooks/useAuth";
+import { AdditiveAccess } from "./AdditiveAccess";
 
 import {
   deleteAdditiveIntake,
@@ -28,14 +33,20 @@ function ymdToRuShort(ymd: string): string {
 function intakeSummary(item: AdditiveIntakeItem): string | null {
   const parts: string[] = [];
   const n = item.nutrients;
-  if (n.calories) parts.push(`${Math.round(n.calories)} kcal`);
-  if (n.protein_g) parts.push(`Б ${Math.round(n.protein_g)} г`);
-  if (n.fat_g) parts.push(`Ж ${Math.round(n.fat_g)} г`);
-  if (n.carbs_g) parts.push(`У ${Math.round(n.carbs_g)} г`);
+  if (n.calories != null) parts.push(`${n.calories} ккал`);
+  if (n.protein_g != null) parts.push(`Б ${n.protein_g} г`);
+  if (n.fat_g != null) parts.push(`Ж ${n.fat_g} г`);
+  if (n.carbs_g != null) parts.push(`У ${n.carbs_g} г`);
   return parts.length ? parts.join(" · ") : null;
 }
 
-export function AdditiveIntakesDayModal({ open, dateYmd, accessToken, onClose, onChanged }: Props) {
+export function AdditiveIntakesDayModal(props: Props) {
+  return props.open ? <History key={tokenSubject(props.accessToken) + ":" + props.dateYmd} {...props}/> : null;
+}
+
+function History({ open, dateYmd, accessToken, onClose, onChanged }: Props) {
+  const [pending, setPending] = useState<AdditiveIntakeItem | null>(null);
+  const { user } = useAuth();
   const [items, setItems] = useState<AdditiveIntakeItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,8 +60,8 @@ export function AdditiveIntakesDayModal({ open, dateYmd, accessToken, onClose, o
     try {
       const res = await getAdditiveIntakesForDay(accessToken, dateYmd);
       setItems(res.items);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить");
+    } catch {
+      setError("Не удалось загрузить");
     } finally {
       setLoading(false);
     }
@@ -67,7 +78,10 @@ export function AdditiveIntakesDayModal({ open, dateYmd, accessToken, onClose, o
       await deleteAdditiveIntake(accessToken, id);
       await load();
       onChanged();
+    } catch {
+      setError("Не удалось удалить запись.");
     } finally {
+      setPending(null);
       setDeletingId(null);
     }
   };
@@ -84,103 +98,41 @@ export function AdditiveIntakesDayModal({ open, dateYmd, accessToken, onClose, o
       });
       await load();
       onChanged();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось записать воду");
+    } catch {
+      setError("Не удалось записать воду");
     } finally {
       setWaterSaving(false);
     }
   };
 
-  if (!open) return null;
-
-  return (
-    <>
-      <div
-        className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-4 sm:items-center"
-        role="presentation"
-        onMouseDown={(ev) => {
-          if (ev.target === ev.currentTarget) onClose();
-        }}
-      >
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="flex max-h-[min(88vh,680px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Добавки к пище и вода</h2>
-              <p className="text-xs text-slate-500 capitalize">{ymdToRuShort(dateYmd)}</p>
-            </div>
-            <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
-              <X className="h-5 w-5" aria-hidden />
-            </button>
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="flex justify-center py-10">
-                <Loader2 className="h-8 w-8 animate-spin text-green-600" aria-hidden />
+  return <Dialog open={open} title="Добавки и вода" className="mm-supp" onClose={onClose} busy={waterSaving}>
+    <p className="text-mm-muted">{ymdToRuShort(dateYmd)}</p>
+    {loading ? <LoadingState/> : error ? <div role="alert">{error}
+      <Button variant="soft" onClick={load}>Повторить</Button></div> :
+      items.length === 0 ? <p className="text-mm-muted">За этот день записей нет.</p> :
+      items.map(item => <div key={item.id} className="flex items-center gap-1 border-b border-mm-line">
+        <div className="min-w-0 flex-1">
+          <SwipeDeleteRow disabled={deletingId != null} onDelete={() => setPending(item)} >
+            <div className="flex items-center gap-3 bg-mm-paper py-3 pr-1">
+              <time className="text-sm text-mm-muted">{item.time_local}</time>
+              <div className="min-w-0">
+                <strong>{item.additive_name_snapshot}</strong>
+                <p className="text-sm text-mm-muted">{item.water_g != null ? item.water_g + " мл" : "Порций: " + item.servings_count}</p>
+                <p className="text-sm">{intakeSummary(item)}</p>
               </div>
-            ) : null}
-            {error ? <p className="px-4 py-2 text-sm text-red-600">{error}</p> : null}
-            {!loading && items.length === 0 ? (
-              <p className="p-8 text-center text-sm text-slate-500">За этот день добавки не отмечены.</p>
-            ) : null}
-            {items.map((item) => (
-              <SwipeDeleteRow
-                key={item.id}
-                disabled={deletingId === item.id}
-                onDelete={() => void handleDelete(item.id)}
-              >
-                <div className="px-4 py-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-medium text-slate-900">{item.additive_name_snapshot}</p>
-                    <span className="text-sm text-slate-500 shrink-0">{item.time_local}</span>
-                  </div>
-                  {item.water_g != null && item.water_g > 0 ? (
-                    <p className="mt-1 text-sm text-sky-700">Вода: {Math.round(item.water_g)} мл</p>
-                  ) : (
-                    <p className="mt-1 text-xs text-slate-500">Порций: {item.servings_count}</p>
-                  )}
-                  {intakeSummary(item) ? (
-                    <p className="mt-1 text-xs text-slate-600">{intakeSummary(item)}</p>
-                  ) : null}
-                </div>
-              </SwipeDeleteRow>
-            ))}
-          </div>
-
-          <div className="border-t border-slate-100 p-4 flex flex-col gap-2 sm:flex-row">
-            <button
-              type="button"
-              onClick={() => setTakeOpen(true)}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 py-2.5 text-sm font-semibold text-white"
-            >
-              <Pill className="h-4 w-4" aria-hidden />
-              Принять добавку
-            </button>
-            <WaterButton
-              saving={waterSaving}
-              onRecord={(ml) => void handleWater(ml)}
-              className="flex-1"
-              size="sm"
-            />
-          </div>
+            </div>
+          </SwipeDeleteRow>
         </div>
-      </div>
-
-      <TakeAdditiveModal
-        open={takeOpen}
-        accessToken={accessToken}
-        dateYmd={dateYmd}
-        onClose={() => setTakeOpen(false)}
-        onSaved={() => {
-          void load();
-          onChanged();
-        }}
-      />
-    </>
-  );
+        <IconButton label={"Удалить " + item.additive_name_snapshot} onClick={() => setPending(item)}><Trash2 size={18}/></IconButton>
+      </div>)}
+    <ConfirmDialog open={!!pending} title="Удалить запись за день?" destructive confirmLabel="Удалить"
+      message={pending?.additive_name_snapshot} busy={deletingId != null} onClose={() => setPending(null)}
+      onConfirm={() => { if (pending) void handleDelete(pending.id); }}/>
+    {user?.additives_enabled ?
+      <Button className="w-full" onClick={() => setTakeOpen(true)}><Pill size={18}/>Принять добавку</Button> :
+      <AdditiveAccess/>}
+    <WaterButton saving={waterSaving} onRecord={handleWater} className="meal-water w-full"/>
+    <TakeAdditiveModal open={takeOpen} accessToken={accessToken} dateYmd={dateYmd}
+      onClose={() => setTakeOpen(false)} onSaved={() => {void load(); onChanged();}}/>
+  </Dialog>;
 }

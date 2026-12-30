@@ -71,7 +71,7 @@ export function SwipeDeleteRow({ children, onDelete, onOpen, disabled }: SwipeDe
       >
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || offset === 0}
           onClick={(ev) => {
             ev.stopPropagation();
             void onDelete();

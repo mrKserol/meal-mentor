@@ -490,7 +490,7 @@ export function MealHistoryDaySection({
           </div>}
           {!readonly && <div className="flex flex-wrap gap-2">
             {onAddMealForDay && <button className="mm-button mm-primary grow" onClick={() => onAddMealForDay(day)}>+ Приём пищи</button>}
-            <button className="mm-button mm-soft grow" onClick={() => setAdditiveModalOpen(true)}>Дополнительно</button>
+            <button className="mm-button mm-soft grow" onClick={() => setAdditiveModalOpen(true)}>Добавки и вода</button>
           </div>}
         </div>
         <div className="space-y-3">

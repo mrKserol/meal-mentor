@@ -221,3 +221,27 @@ test("reopening a saved dish keeps ordered catalog and personal items with compl
   assert.deepEqual(result.map(r => r.nutrition_match), items.map(r => r.nutrition_match));
   assert.deepEqual(result.map(r => r.nutrients), [nutrients, nutrients]);
 });
+
+test("additives preserve zero, decimal precision and absent values", async () => {
+  const { nutrientInputs, nutrientValues } = await server.ssrLoadModule("/src/components/additives/additiveValues.ts");
+  const values = { iron_mg: 0, vitamin_c_mg: 31.125, protein_g: 0.00015 };
+  const input = nutrientInputs({ ...values, unknown: null });
+  assert.deepEqual(nutrientValues({...input, empty: ""}), values);
+  assert.deepEqual(nutrientValues({iron_mg: "0,025"}), {iron_mg: 0.025});
+  for (const raw of ["-1", "3mg", "Infinity"]) assert.throws(() => nutrientValues({iron_mg: raw}));
+});
+
+test("supplement editor and read-only view keep units and hide unreliable trans fats", async () => {
+  const { AdditiveNutrientsForm } = await server.ssrLoadModule("/src/components/additives/AdditiveNutrientsForm.tsx");
+  for (const readOnly of [true, false]) {
+    const markup = render(AdditiveNutrientsForm, {readOnly, onChange() {},
+      nutrients: {fatty_acids_total_trans_mg:"18", iron_mg:"0"},
+      nutrientFields: [{key:"iron_mg",label:"Железо",unit:"мг"},
+        {key:"fatty_acids_total_trans_mg",label:"Трансжиры",unit:"мг"}]});
+    assert.doesNotMatch(markup, /Трансжиры/);
+    assert.match(markup, /Железо/);
+    assert.match(markup, /мг/);
+    if (readOnly) assert.doesNotMatch(markup, /<button/);
+    else assert.match(markup, /value="0"/);
+  }
+});

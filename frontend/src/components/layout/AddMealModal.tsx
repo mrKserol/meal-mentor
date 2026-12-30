@@ -1,3 +1,4 @@
+import { AdditiveAccess } from "../additives/AdditiveAccess";
 import { MealTotals } from "../meals/MealTotals";
 import { Dialog } from "../ui/Dialog";
 import axios from "axios";
@@ -776,15 +777,14 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 <ListPlus size={20} aria-hidden />
                 {manualRecovery ? "Продолжить ручную запись" : "Добавить вручную"}
               </button>
-              <button
+              {!user?.additives_enabled ? <AdditiveAccess/> : <button
                 type="button"
-                disabled={!user?.additives_enabled}
                 onClick={() => setTakeAdditiveOpen(true)}
                 className="mm-button mm-soft w-full"
               >
                 <Pill className="h-5 w-5 shrink-0" aria-hidden />
-                {user?.additives_enabled ? "Принять добавку" : "Добавки · требуется опция"}
-              </button>
+                Принять добавку
+              </button>}
               <WaterButton
                 saving={waterSaving}
                 className="meal-water w-full"
