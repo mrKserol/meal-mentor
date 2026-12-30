@@ -14,7 +14,8 @@ type Props = {
 
 export function DiaryDateStrip({ today, selected, markedDays, onSelect }: Props) {
   const tomorrow = addDaysYmd(today, 1);
-  const dates = useMemo(() => diaryDateRange(today, selected), [today, selected]);
+  const firstRecorded = [...markedDays].filter(date => date <= tomorrow).sort()[0];
+  const dates = useMemo(() => diaryDateRange(today, selected, firstRecorded), [today, selected, firstRecorded]);
   const strip = useRef<HTMLDivElement>(null);
   const focusSelected = useRef(false);
   const [edges, setEdges] = useState({start: false, end: false});
@@ -74,7 +75,7 @@ export function DiaryDateStrip({ today, selected, markedDays, onSelect }: Props)
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
             event.preventDefault();
             const next = addDaysYmd(date, event.key === "ArrowLeft" ? -1 : 1);
-            if (next <= tomorrow) { focusSelected.current = true; onSelect(next); }
+            if (next >= dates[0] && next <= dates[dates.length - 1]) { focusSelected.current = true; onSelect(next); }
           }}>
           <span className="diary-date-weekday">{weekdayFormat.format(local)}</span>
           <b>{local.getDate()}</b>
@@ -89,6 +90,5 @@ export function DiaryDateStrip({ today, selected, markedDays, onSelect }: Props)
         else onSelect(today);
       }}>Сегодня</button>
     </div>
-    <p className="text-xs text-mm-muted">Точки — дни с данными в сводке.</p>
   </div>;
 }

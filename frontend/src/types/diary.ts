@@ -88,6 +88,7 @@ export interface DiaryPeriodBlock {
 }
 
 export interface DiarySnapshot {
+  recorded_days?: string[];
   today_meals: DiaryRecentMeal[];
   week: DiaryWeekBlock;
   month: DiaryPeriodBlock;

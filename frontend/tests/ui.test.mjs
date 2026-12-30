@@ -187,19 +187,28 @@ const { quantity, ANALYSIS_GROUPS } = await server.ssrLoadModule("/src/component
 const { WeightHistoryCard } = await server.ssrLoadModule("/src/components/diary/WeightHistoryCard.tsx");
 const { zeroDayNutritionTotals } = await server.ssrLoadModule("/src/types/mealsDay.ts");
 
-test("diary date strip includes earlier dates, current day and tomorrow", async () => {
+test("diary date strip stops at the oldest recorded week and marks zero-calorie entries", async () => {
   const { AuthContext } = await server.ssrLoadModule("/src/context/AuthContext.tsx");
-  const html = renderToStaticMarkup(h(AuthContext.Provider, { value: { user: null } }, h(journal.MealHistoryDaySection, {
+  const { diaryDateRange } = await server.ssrLoadModule("/src/components/diary/diaryDates.ts");
+  const renderHistory = (recordedDays) => renderToStaticMarkup(h(AuthContext.Provider, { value: { user: null } }, h(journal.MealHistoryDaySection, {
     today: "2026-12-30", accessToken: "fixture", nutritionTarget: null,
-    activityDays: [{ date: "2026-12-21", calories: 500 }, { date: "2026-12-22", calories: 0 }],
+    recordedDays,
+    activityDays: [{ date: "2026-12-21", calories: 500 }],
   })));
+  const html = renderHistory(["2026-12-21", "2026-12-22"]);
   assert.match(html, /aria-label="Лента дат дневника"/);
-  assert.match(html, /data-day="2026-10-01"/);
-  assert.match(html, /data-day="2026-12-21"/);
+  assert.match(html, /data-day="2026-12-17"/);
+  assert.doesNotMatch(html, /data-day="2026-12-16"/);
+  assert.match(html, /data-day="2026-12-22"[^>]+есть данные/);
   assert.match(html, /data-day="2026-12-30"/);
   assert.match(html, /data-day="2026-12-31"/);
-  assert.doesNotMatch(html, /data-day="2027-01-01"/);
+  assert.doesNotMatch(html, /Точки — дни с данными в сводке/);
   assert.match(html, /aria-label="Дата дневника"/);
+  const empty = renderHistory([]);
+  assert.match(empty, /data-day="2026-12-24"/);
+  assert.doesNotMatch(empty, /data-day="2026-12-23"/);
+  assert.equal(diaryDateRange("2026-12-30", "2026-06-11", undefined)[0], "2026-06-11");
+  assert.equal(diaryDateRange("2026-12-30", "2026-12-30", "2026-06-11").includes("2026-06-11"), true);
 });
 
 test("diary preserves historical targets, partial totals and measured zero", () => {

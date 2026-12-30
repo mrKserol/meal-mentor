@@ -19,10 +19,13 @@ export function ymdToRuLong(ymd: string): string {
   );
 }
 
-/** Calendar-only range, never a request for historical data. */
-export function diaryDateRange(today: string, selected: string): string[] {
+/** Last seven days plus complete earlier weeks until the oldest recorded day. */
+export function diaryDateRange(today: string, selected: string, firstRecorded?: string): string[] {
   const tomorrow = addDaysYmd(today, 1);
-  const earliest = addDaysYmd(today, -90);
-  const last = selected < earliest ? addDaysYmd(selected, 6) : tomorrow;
-  return Array.from({ length: 92 }, (_, i) => addDaysYmd(last, i - 91));
+  const daysBack = firstRecorded ? Math.round((Date.parse(today) - Date.parse(firstRecorded)) / 86400000) : 0;
+  const extraWeeks = Math.max(0, Math.ceil((daysBack - 6) / 7));
+  const earliest = addDaysYmd(today, -6 - extraWeeks * 7);
+  // Manual date selection still works before the existing history without filling an empty gap.
+  if (selected < earliest) return Array.from({length: 7}, (_, i) => addDaysYmd(selected, i));
+  return Array.from({length: 8 + extraWeeks * 7}, (_, i) => addDaysYmd(tomorrow, i - 7 - extraWeeks * 7));
 }

@@ -269,12 +269,14 @@ function MealDayDetailModal({
           </div>}
         </li>)}</ul>
       </>}
-      {!readonly && <div className="flex flex-wrap gap-2">
-        <button className="mm-button mm-primary grow" onClick={onEdit}>Редактировать</button>
-        {onDelete && <button className="mm-button mm-danger grow" onClick={onDelete}>Удалить</button>}
-        {onShiftDate && <div className="flex w-full flex-wrap gap-2">
-          <button className="mm-button mm-soft grow" onClick={() => setShift(-1)}>На день назад</button>
-          <button className="mm-button mm-soft grow" onClick={() => setShift(1)}>На день вперёд</button>
+      {!readonly && <div className="space-y-2">
+        <div className={onDelete ? "grid grid-cols-2 gap-2" : "grid grid-cols-1"}>
+          <button className="mm-button mm-primary min-w-0 !px-2" onClick={onEdit}>Редактировать</button>
+          {onDelete && <button className="mm-button mm-danger min-w-0 !px-2" onClick={onDelete}>Удалить</button>}
+        </div>
+        {onShiftDate && <div className="grid grid-cols-2 gap-2">
+          <button className="mm-button mm-soft min-w-0 !px-2" onClick={() => setShift(-1)}>На день назад</button>
+          <button className="mm-button mm-soft min-w-0 !px-2" onClick={() => setShift(1)}>На день вперёд</button>
         </div>}
       </div>}
     </div>
@@ -315,7 +317,9 @@ function MealDayRowContent({ meal }: { meal: WebMealDayRow }) {
 
 interface MealHistoryDaySectionProps {
   today?: string;
-  /** Calendar markers from the existing period summary, not extra per-day requests. */
+  /** All dates with saved meals or additive/water intakes; older API fallback below. */
+  recordedDays?: readonly string[];
+  /** Calendar markers from the existing period summary for older API versions. */
   activityDays?: readonly {date: string; calories: number}[];
   accessToken: string;
   nutritionTarget: NutritionTarget | null;
@@ -332,6 +336,7 @@ interface MealHistoryDaySectionProps {
 export function MealHistoryDaySection({
   today,
   activityDays,
+  recordedDays,
   accessToken,
   nutritionTarget,
   onMealsChanged,
@@ -402,10 +407,10 @@ export function MealHistoryDaySection({
   const todayYmd = useMemo(() => today ?? formatLocalYmd(new Date()), [today]);
   const tomorrowYmd = useMemo(() => addDaysYmd(todayYmd, 1), [todayYmd]);
   const markedDays = useMemo(() => {
-    const dates = new Set((activityDays ?? []).filter(entry => entry.calories > 0).map(entry => entry.date));
+    const dates = new Set(recordedDays ?? (activityDays ?? []).filter(entry => entry.calories > 0).map(entry => entry.date));
     if (phase === "ready" && (items.length || Object.values(additiveTotals).some(value => value > 0))) dates.add(day);
     return dates;
-  }, [activityDays, phase, items, additiveTotals, day]);
+  }, [recordedDays, activityDays, phase, items, additiveTotals, day]);
   const dayGoals = useMemo(
     () => buildDayGoals(dayNutritionTarget, items, additiveTotals),
     [dayNutritionTarget, items, additiveTotals],

@@ -8,6 +8,7 @@ import logging
 from typing import Any
 
 import zoneinfo
+from sqlalchemy import Date, cast, func
 from sqlalchemy.orm import Session, joinedload
 
 from app.db.models import AdditiveIntake, Meal, MealItem, MealItemNutrition, User
@@ -273,6 +274,23 @@ def _meal_type_label(raw: str | None) -> str:
     return _MEAL_TYPE_RU.get(raw.lower(), raw)
 
 
+def _recorded_days(db: Session, user: User, tz: zoneinfo.ZoneInfo) -> list[date]:
+    # Only calendar dates, never meal content. PostgreSQL deduplicates dates in SQL.
+    meal_time = Meal.meal_datetime
+    intake_time = AdditiveIntake.intake_datetime
+    if db.get_bind().dialect.name == "postgresql":
+        def local_date(column):
+            return cast(func.timezone(tz.key, func.timezone("UTC", column)), Date)
+        rows = db.query(local_date(meal_time)).filter(Meal.user_id == user.id).union(
+            db.query(local_date(intake_time)).filter(AdditiveIntake.user_id == user.id)
+        ).all()
+        return sorted(row[0] for row in rows)
+    rows = db.query(meal_time).filter(Meal.user_id == user.id).union(
+        db.query(intake_time).filter(AdditiveIntake.user_id == user.id)
+    ).all()
+    return sorted({_utc_naive_to_local(row[0], tz).date() for row in rows})
+
+
 def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
     week_start_utc, week_end_utc, week_first, week_last, tz = _rolling_7_days_utc_naive(user)
 
@@ -532,6 +550,7 @@ def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
     )
 
     return DiarySnapshotResponse(
+        recorded_days=_recorded_days(db, user, tz),
         today_meals=today_meals,
         week=week_block,
         month=month_block,

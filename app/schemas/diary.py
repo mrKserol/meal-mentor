@@ -102,6 +102,7 @@ class DiaryPeriodBlock(BaseModel):
 
 
 class DiarySnapshotResponse(BaseModel):
+    recorded_days: list[date] = Field(default_factory=list, description="Локальные даты всех приёмов пищи, воды и добавок, включая записи без калорий")
     today_meals: list[DiaryRecentMeal]
     week: DiaryWeekBlock
     month: DiaryPeriodBlock

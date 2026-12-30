@@ -203,6 +203,7 @@ function ClientDiary({id, onFailure}: {id: number; onFailure: (failure: Failure)
         <div hidden={tab !== "Записи"}>
           <MealHistoryDaySection accessToken={token} today={days[days.length - 1]?.date}
               activityDays={snapshot.month?.days ?? snapshot.week.days}
+              recordedDays={snapshot.recorded_days}
             nutritionTarget={target} readonly getMealsForDay={meals} getNutritionTargetForDay={goals}/>
         </div>
         <div hidden={tab !== "Статистика"}><DiaryStatsCard snapshot={snapshot}/></div>

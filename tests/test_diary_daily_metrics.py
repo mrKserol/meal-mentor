@@ -40,3 +40,26 @@ def test_diary_daily_metrics_use_local_dates_and_saved_meals_and_additives():
         assert snapshot["week"]["avg_fiber_g"] == 3
         assert snapshot["month"]["avg_fiber_g"] == 4.7
     engine.dispose()
+
+
+def test_diary_recorded_days_cover_old_zero_and_incomplete_entries_without_other_users():
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    tz = ZoneInfo("Asia/Yekaterinburg")
+    today = datetime.now(tz).date()
+    old_day = today - timedelta(days=180)
+    water_day = today - timedelta(days=12)
+    def utc(day):
+        return datetime.combine(day, datetime.min.time(), tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
+    with Session(engine) as db:
+        user = User(email="diary-recorded-days@example.test", timezone=tz.key)
+        other = User(email="diary-other@example.test", timezone=tz.key)
+        db.add_all([user, other]); db.flush()
+        assert build_diary_snapshot(db, user).model_dump().get("recorded_days") == []
+        for owner, day in [(user, old_day), (user, today), (other, today - timedelta(days=200))]:
+            db.add(Meal(user_id=owner.id, meal_datetime=utc(day), meal_type="lunch"))
+        db.add(AdditiveIntake(user_id=user.id, additive_name_snapshot="Water", intake_datetime=utc(water_day), servings_count=1, calories=0, water_g=200))
+        db.add(AdditiveIntake(user_id=user.id, additive_name_snapshot="fixture", intake_datetime=utc(today), servings_count=1, calories=0))
+        db.commit()
+        assert build_diary_snapshot(db, user).model_dump()["recorded_days"] == [old_day, water_day, today]
+    engine.dispose()
