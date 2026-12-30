@@ -10,7 +10,7 @@ from typing import Any
 import zoneinfo
 from sqlalchemy.orm import Session, joinedload
 
-from app.db.models import AdditiveIntake, Meal, MealItem, User
+from app.db.models import AdditiveIntake, Meal, MealItem, MealItemNutrition, User
 from app.services.additive_totals import (
     accumulate_additive_intakes_detailed,
     list_additive_intakes_for_range,
@@ -79,6 +79,23 @@ def _detailed_avgs(
     return meals_avg, add_avg, combined_avg
 
 
+_CHART_NUTRIENT_KEYS = ("calories", "protein_g", "fat_g", "carbs_g", "fiber_g", "sugar_g", "sodium_mg", "saturated_fat_g")
+
+
+def _accumulate_chart_nutrients(source: MealItemNutrition | AdditiveIntake, totals: dict[str, float]) -> None:
+    for key in _CHART_NUTRIENT_KEYS:
+        value = getattr(source, key, None)
+        if value is not None:
+            totals[key] = totals.get(key, 0.0) + float(value)
+
+
+def _chart_nutrients(totals: dict[str, float]) -> dict[str, float]:
+    result = {key: round(value, 6) for key, value in totals.items() if key != "sodium_mg"}
+    if "sodium_mg" in totals:
+        result["salt_g"] = round(totals["sodium_mg"] * 2.54 / 1000, 6)
+    return result
+
+
 def _apply_additive_intakes_to_period(
     intakes: list[AdditiveIntake],
     *,
@@ -86,6 +103,7 @@ def _apply_additive_intakes_to_period(
     first_day: date,
     last_day: date,
     by_day_cal: dict[date, int],
+    by_day_nutrients: dict[date, dict[str, float]],
     period_p: int,
     period_f: int,
     period_cb: int,
@@ -101,6 +119,7 @@ def _apply_additive_intakes_to_period(
         if d < first_day or d > last_day:
             continue
         in_range.append(intake)
+        _accumulate_chart_nutrients(intake, by_day_nutrients[d])
         by_day_cal[d] += int(round(float(intake.calories or 0)))
         p += int(round(float(intake.protein_g or 0)))
         f += int(round(float(intake.fat_g or 0)))
@@ -265,6 +284,7 @@ def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
     )
 
     by_day_cal: dict[date, int] = defaultdict(int)
+    week_by_nutrients: dict[date, dict[str, float]] = defaultdict(dict)
     week_p = week_f = week_cb = 0
     week_fiber = 0.0
     week_details_meals = _init_detailed_sums()
@@ -277,6 +297,9 @@ def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
             continue
         t = _sum_meal_nutrition(meal)
         by_day_cal[d] += t["calories"]
+        for item in meal.items:
+            if item.nutrition is not None:
+                _accumulate_chart_nutrients(item.nutrition, week_by_nutrients[d])
         week_p += t["protein_g"]
         week_f += t["fat_g"]
         week_cb += t["carbs_g"]
@@ -290,6 +313,7 @@ def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
         first_day=week_first,
         last_day=week_last,
         by_day_cal=by_day_cal,
+        by_day_nutrients=week_by_nutrients,
         period_p=week_p,
         period_f=week_f,
         period_cb=week_cb,
@@ -310,7 +334,7 @@ def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
         else:
             pct = min(100, max(8, int(round(100 * cal / max_cal))))
         day_label = _WEEKDAY_RU[dd.weekday()]
-        week_days.append(DiaryWeekDay(date=dd, weekday_short=day_label, calories=cal, bar_percent=pct))
+        week_days.append(DiaryWeekDay(date=dd, weekday_short=day_label, calories=cal, bar_percent=pct, nutrients=_chart_nutrients(week_by_nutrients.get(dd, {}))))
 
     week_meals_avg, week_add_avg, week_detailed_avg = _detailed_avgs(
         week_details_meals, week_details_additives, div
@@ -340,6 +364,7 @@ def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
         .all()
     )
     month_by_cal: dict[date, int] = defaultdict(int)
+    month_by_nutrients: dict[date, dict[str, float]] = defaultdict(dict)
     month_p = month_f = month_cb = 0
     month_fiber = 0.0
     month_details_meals = _init_detailed_sums()
@@ -351,6 +376,9 @@ def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
             continue
         t = _sum_meal_nutrition(meal)
         month_by_cal[d] += t["calories"]
+        for item in meal.items:
+            if item.nutrition is not None:
+                _accumulate_chart_nutrients(item.nutrition, month_by_nutrients[d])
         month_p += t["protein_g"]
         month_f += t["fat_g"]
         month_cb += t["carbs_g"]
@@ -364,6 +392,7 @@ def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
         first_day=month_first,
         last_day=month_last,
         by_day_cal=month_by_cal,
+        by_day_nutrients=month_by_nutrients,
         period_p=month_p,
         period_f=month_f,
         period_cb=month_cb,
@@ -389,7 +418,7 @@ def build_diary_snapshot(db: Session, user: User) -> DiarySnapshotResponse:
         else:
             pct = min(100, max(8, int(round(100 * cal / month_max_cal))))
         period_days.append(
-            DiaryPeriodDay(date=dd, label=f"{dd.day}.{dd.month}", calories=cal, bar_percent=pct),
+            DiaryPeriodDay(date=dd, label=f"{dd.day}.{dd.month}", calories=cal, bar_percent=pct, nutrients=_chart_nutrients(month_by_nutrients.get(dd, {}))),
         )
     month_meals_avg, month_add_avg, month_detailed_avg = _detailed_avgs(
         month_details_meals, month_details_additives, month_div

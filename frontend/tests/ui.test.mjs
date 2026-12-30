@@ -216,12 +216,16 @@ test("diary preserves historical targets, partial totals and measured zero", () 
   assert.equal(journal.mealValue(unknown, "water_g"), null);
 });
 
-test("period statistics use the supplied average, units and number of eligible days", () => {
-  const week = { days: Array.from({length: 7}, (_, i) => ({date: "2026-02-0" + (i+1), calories: 0, bar_percent: 0})),
+test("period statistics show selectable averages and labeled weekly chart without the redundant list", () => {
+  const week = { days: Array.from({length: 7}, (_, i) => ({date: "2026-02-0" + (i+1), calories: i === 0 ? 1234 : 0, bar_percent: i === 0 ? 100 : 0, nutrients: i === 0 ? { calories: 1234, fiber_g: 4.5 } : {}})),
     days_with_data: 2, avg_calories: 913.625, avg_salt_g: 0.07 };
   const output = render(stats.DiaryStatsCard, { snapshot: { week } });
   assert.match(output, /914 ккал/);
-  assert.match(output, /2 из 7/);
+  assert.doesNotMatch(output, /Для среднего учтены|>Калории по дням</);
+  assert.match(output, /Среднее за день/);
+  assert.match(output, /aria-pressed="true"[^>]*>[^<]*<span>Среднее за день/);
+  assert.match(output, /aria-pressed="false"[^>]*>[^<]*<span>Клетчатка/);
+  assert.match(output, /1234/);
   assert.match(output, /0,07 г/);
   assert.equal(quantity(null, "мг"), "–");
   assert.equal(quantity(0, "мг"), "0 мг");

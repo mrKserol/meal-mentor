@@ -29,6 +29,7 @@ export interface DiaryWeekDay {
   weekday_short: string;
   calories: number;
   bar_percent: number;
+  nutrients?: Record<string, number>;
 }
 
 export interface DiaryWeekBlock {
@@ -67,6 +68,7 @@ export interface DiaryPeriodDay {
   label: string;
   calories: number;
   bar_percent: number;
+  nutrients?: Record<string, number>;
 }
 
 export interface DiaryPeriodBlock {

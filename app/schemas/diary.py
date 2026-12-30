@@ -34,6 +34,7 @@ class DiaryWeekDay(BaseModel):
     weekday_short: str
     calories: int
     bar_percent: int = Field(ge=0, le=100, description="Высота столбца 0–100 относительно максимума за неделю")
+    nutrients: dict[str, float] = Field(default_factory=dict, description="Суммы известных нутриентов за локальный день, включая добавки")
 
 
 class DiaryWeekBlock(BaseModel):
@@ -78,6 +79,7 @@ class DiaryPeriodDay(BaseModel):
     label: str
     calories: int
     bar_percent: int = Field(ge=0, le=100, description="Высота столбца 0–100 относительно максимума за период")
+    nutrients: dict[str, float] = Field(default_factory=dict, description="Суммы известных нутриентов за локальный день, включая добавки")
 
 
 class DiaryPeriodBlock(BaseModel):
