@@ -4,6 +4,7 @@ import json
 from typing import Any
 from uuid import UUID
 
+from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
@@ -62,3 +63,25 @@ def run_photo_draft_operation(
     except Exception:
         db.rollback()
         raise
+
+
+def run_meal_save_operation(
+    db: Session,
+    user_id: int,
+    operation_id: UUID,
+    body: BaseModel,
+    perform: Callable[[], dict[str, Any]],
+) -> dict[str, Any]:
+    # Keep the digest OUT of the primary key. A conflicting retry must contend
+    # for the same row, including when both requests arrive before either commit.
+    data = body.model_dump(mode="json", exclude={"save_operation_id"})
+    encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    digest = sha256(encoded).hexdigest()
+
+    def save():
+        return {**perform(), "request_hash": digest}
+
+    result = run_photo_draft_operation(db, user_id, operation_id, "meal_save", save)
+    if result.get("request_hash") != digest:
+        raise HTTPException(409, "Эта операция уже сохранила другой состав или данные блюда. Проверьте дневник.")
+    return {"status": result["status"], "meal_id": result["meal_id"]}

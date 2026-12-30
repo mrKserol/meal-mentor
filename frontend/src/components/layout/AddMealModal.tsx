@@ -40,7 +40,10 @@ import {
   type ScheduledLocal,
 } from "../../utils/photoMealDrafts";
 import { legacyTextId } from "../../api/aiIntent";
-import { textOperationId, loadLocalMealDraft, removeLocalMealDraft, saveLocalMealDraft, type LocalMealDraft } from "../../utils/localMealDrafts";
+import {
+  textOperationId, loadLocalMealDraft, removeLocalMealDraft, saveLocalMealDraft, type LocalMealDraft,
+  openSaveDraft, writeSaveDraft, finishSaveDraft, type PendingSave,
+} from "../../utils/localMealDrafts";
 
 type MealData = DraftMealData & { image_base64?: string | null };
 
@@ -58,7 +61,7 @@ type UiState =
       hint?: string;
       previousMealData?: MealData | null;
     }
-  | { kind: "confirm"; mealData: MealData; manual?: boolean }
+  | { kind: "confirm"; mealData: MealData; manual?: boolean; pendingSave?: PendingSave }
   | { kind: "error"; message: string };
 
 interface AddMealModalProps {
@@ -283,10 +286,12 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const pendingText = useRef<LocalMealDraft["pendingText"]>(undefined);
+  const saveIntent = useRef<{ userId: number; id: string } | null>(null);
   const photoAction = useRef(false);
 
   const reset = useCallback(() => {
     pendingText.current = undefined;
+    saveIntent.current = null;
     setUi({ kind: "menu" });
     setTextDraft("");
     setTextDescription("");
@@ -303,7 +308,12 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     : ui.kind === "confirm" && ui.manual ? "manual" : "text";
 
   const persistComposition = (data: MealData, time = scheduled) => {
-    if (userId != null && !saveLocalMealDraft(userId, compositionKey, data, time)) {
+    if (userId == null) return;
+    if (!activeDraft) {
+      if (saveIntent.current?.userId !== userId) return;
+      void writeSaveDraft(userId, compositionKey, saveIntent.current.id, data, time)
+        .catch(error => setInlineError(errorMessage(error, "Не удалось сохранить черновик.")));
+    } else if (!saveLocalMealDraft(userId, compositionKey, data, time)) {
       setInlineError("Не удалось сохранить черновик на устройстве. Не закрывайте страницу до записи блюда.");
     }
   };
@@ -360,7 +370,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       />
     ) : null;
 
-  const accessTokenForDraft = async (draft: PhotoMealDraft): Promise<string> => {
+  const accessTokenForDraft = async (draft: { userId: number }): Promise<string> => {
     const ok = await validateSession();
     const token = getAccessToken();
     if (!ok || !token || !tokenBelongsToDraft(token, draft.userId)) {
@@ -445,6 +455,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
 
   const runAnalyzeText = async (text: string) => {
     const trimmed = text.trim();
+    const intent = saveIntent.current;
     const previousMealData = ui.kind === "text" ? ui.previousMealData : null;
     setInlineError(null);
     if (!trimmed) {
@@ -458,7 +469,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     try {
       const sessionOk = await validateSession();
       const token = getAccessToken();
-      if (!sessionOk || !token || userId == null || !tokenBelongsToDraft(token, userId)) {
+      if (!sessionOk || !token || userId == null || intent?.userId !== userId || !tokenBelongsToDraft(token, userId)) {
         setUi({ kind: "error", message: "Сессия истекла. Войдите снова." });
         return;
       }
@@ -477,13 +488,13 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       const operationId = textOperationId(trimmed, prior, legacyId);
       if (prior?.operationId !== operationId) {
         const base = previousMealData ?? { ingredients: {}, nutrition: null, prediction: null };
-        const intent = {
+        const analysis = {
           operationId, input: trimmed, original: previousMealData ? textDescription : undefined, history: correctionHistory,
         };
-        if (!saveLocalMealDraft(userId, "text", base, scheduled, Date.now(), intent)) {
-          throw new Error("Не удалось сохранить черновик.");
-        }
-        pendingText.current = intent;
+        await writeSaveDraft(userId, "text", intent.id, base, scheduled, {
+          pendingText: analysis, replace: !previousMealData && !prior,
+        });
+        pendingText.current = analysis;
       }
       const raw = await analyzeMealText(token, operationId, payload);
       const parsed = parseAnalyzeResponse(raw);
@@ -520,9 +531,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         user_text: trimmed,
       };
       // A late response must not overwrite a newer draft or edits in another tab.
-      if (loadLocalMealDraft(userId, "text")?.pendingText?.operationId === operationId) {
-        saveLocalMealDraft(userId, "text", mealData, scheduled);
-      }
+      await writeSaveDraft(userId, "text", intent.id, mealData, scheduled, { completedAnalysis: operationId });
       pendingText.current = undefined;
       setTextDraft("");
       setUi({ kind: "recognition", mealData });
@@ -530,7 +539,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
       setUi({
         kind: "text",
         mode: "standalone",
-        hint: axios.isAxiosError(err) ? String(err.response?.data?.detail ?? "Проверьте соединение и повторите анализ.") : "Ошибка сети.",
+        hint: errorMessage(err, "Проверьте соединение и повторите анализ."),
         previousMealData,
       });
     }
@@ -616,13 +625,41 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
     }
   };
 
+  const openComposition = async (key: "text" | "manual") => {
+    if (userId == null) return;
+    try {
+      const draft = await openSaveDraft(userId, key);
+      if (!draft && key === "text") throw new Error("Черновик уже закрыт в другой вкладке.");
+      saveIntent.current = { userId, id: draft?.saveOperationId ?? crypto.randomUUID() };
+      const mealData: MealData = {
+        ...(draft?.data ?? { ingredients: {}, nutrition: null, prediction: null }),
+        source_type: "text", telegram_file_id: null, confidence: draft?.data.confidence ?? null,
+      };
+      setScheduled(draft ? draft.scheduled : scheduled ?? captureTimeInDiaryZone(new Date(), user?.timezone));
+      const pending = draft?.pendingText;
+      pendingText.current = pending;
+      if (pending) {
+        setTextDraft(pending.input);
+        setTextDescription(pending.original ?? "");
+        setCorrectionHistory(pending.history);
+        setUi({ kind: "text", mode: "standalone", previousMealData: pending.original ? mealData : null });
+      } else {
+        setUi({ kind: "confirm", mealData, manual: key === "manual", pendingSave: draft?.pendingSave });
+      }
+    } catch (error) {
+      setDraftListError(errorMessage(error, "Не удалось открыть черновик."));
+    }
+  };
+
   const confirmSave = async () => {
     if (ui.kind !== "confirm" || photoAction.current) return;
     let draft = activeDraft;
+    let pendingSave = ui.pendingSave;
+    const intent = saveIntent.current;
     const mealData = ui.mealData;
     const selectedTime = draft?.pendingSave ? draft.scheduled : scheduled;
     const scheduleError = selectedTime ? validateScheduled(selectedTime, tomorrowYmd) : null;
-    if (scheduleError && !draft?.pendingSave) {
+    if (scheduleError && !draft?.pendingSave && !pendingSave) {
       setInlineError(scheduleError);
       return;
     }
@@ -639,34 +676,36 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
         });
         setActiveDraft(draft);
       }
-      let token;
       if (draft) {
-        token = await accessTokenForDraft(draft);
+        const token = await accessTokenForDraft(draft);
+        const result = draft.result ?? mealData;
+        await saveMyMealToDiary(token, {
+          ingredients: result.ingredients,
+          source_type: result.source_type,
+          telegram_file_id: result.telegram_file_id,
+          prediction: result.prediction,
+          prediction_translated: result.prediction_translated ?? null,
+          prediction_language: result.prediction_language ?? null,
+          user_text: result.user_text ?? undefined,
+          image_base64: mealData.image_base64 ?? undefined,
+          photo_draft_id: draft.id,
+          meal_local_datetime: selectedTime ? toMealLocalDatetime(selectedTime) : undefined,
+        });
+        await removePhotoDraft(draft);
+        removeLocalMealDraft(draft.userId, compositionKey);
       } else {
-        const ok = await validateSession();
-        token = getAccessToken();
-        if (!ok || !token) throw new Error("Сессия истекла.");
+        if (userId == null || intent?.userId !== userId) throw new Error("Откройте черновик заново.");
+        pendingSave ??= await writeSaveDraft(userId, compositionKey, intent.id, mealData, selectedTime, { freeze: true });
+        if (!pendingSave) throw new Error("Не удалось подготовить запись.");
+        const token = await accessTokenForDraft(intent);
+        await saveMyMealToDiary(token, pendingSave);
+        await finishSaveDraft(userId, compositionKey, intent.id, pendingSave);
       }
-      const result = draft?.result ?? mealData;
-      await saveMyMealToDiary(token, {
-        ingredients: result.ingredients,
-        source_type: result.source_type,
-        telegram_file_id: result.telegram_file_id,
-        prediction: result.prediction,
-        prediction_translated: result.prediction_translated ?? null,
-        prediction_language: result.prediction_language ?? null,
-        user_text: result.user_text ?? undefined,
-        image_base64: mealData.image_base64 ?? undefined,
-        photo_draft_id: draft?.id,
-        meal_local_datetime: selectedTime ? toMealLocalDatetime(selectedTime) : undefined,
-      });
-      if (draft) await removePhotoDraft(draft);
-      if (userId != null) removeLocalMealDraft(userId, compositionKey);
       reset();
       onMealSaved?.();
       onClose();
     } catch (error) {
-      setUi(ui);
+      setUi({ ...ui, pendingSave });
       setInlineError(errorMessage(error, "Не удалось сохранить. Попробуйте ещё раз."));
     } finally {
       photoAction.current = false;
@@ -694,19 +733,14 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 <section className="space-y-2 rounded-xl border border-mm-line p-3" aria-label="Черновик блюда">
                   <p className="text-sm font-semibold">Черновик описания сохранён на устройстве</p>
                   <div className="flex flex-wrap gap-3 text-sm">
-                    <button type="button" className="font-semibold text-mm-accent" onClick={() => {
-                      const data: MealData = { ...textRecovery.data, source_type: "text", confidence: textRecovery.data.confidence ?? null, telegram_file_id: null };
-                      setScheduled(textRecovery.scheduled);
-                      const pending = textRecovery.pendingText;
-                      pendingText.current = pending;
-                      if (pending) {
-                        setTextDraft(pending.input);
-                        setTextDescription(pending.original ?? "");
-                        setCorrectionHistory(pending.history);
-                        setUi({ kind: "text", mode: "standalone", previousMealData: pending.original ? data : null });
-                      } else setUi({ kind: "confirm", mealData: data });
-                    }}>Продолжить черновик</button>
-                    <button type="button" onClick={() => { removeLocalMealDraft(userId, "text"); setTextRecovery(null); }}>Удалить черновик</button>
+                    <button type="button" className="font-semibold text-mm-accent" onClick={() => void openComposition("text")}>
+                      Продолжить черновик
+                    </button>
+                    <button type="button" onClick={async () => {
+                      if (textRecovery.pendingSave && !confirm("Запись могла сохраниться. Удалить только черновик?")) return;
+                      await finishSaveDraft(userId, "text", textRecovery.saveOperationId, textRecovery.pendingSave);
+                      setTextRecovery(loadLocalMealDraft(userId, "text"));
+                    }}>Удалить черновик</button>
                   </div>
                 </section>
               )}
@@ -752,6 +786,8 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               <button
                 type="button"
                 onClick={() => {
+                  if (userId == null) return;
+                  saveIntent.current = { userId, id: crypto.randomUUID() };
                   pendingText.current = undefined;
                   setTextDraft("");
                   setTextDescription("");
@@ -766,14 +802,7 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 Написать текстом
               </button>
               <button type="button" className="mm-button mm-soft w-full"
-                onClick={() => {
-                  const draft = userId == null ? null : loadLocalMealDraft(userId, "manual");
-                  setScheduled(draft?.scheduled ?? scheduled ?? captureTimeInDiaryZone(new Date(), user?.timezone));
-                  setUi({ kind: "confirm", manual: true, mealData: {
-                    ...(draft?.data ?? { ingredients: {}, nutrition: null, prediction: null }),
-                    source_type: "text", telegram_file_id: null, confidence: null,
-                  } });
-                }}>
+                onClick={() => void openComposition("manual")}>
                 <ListPlus size={20} aria-hidden />
                 {manualRecovery ? "Продолжить ручную запись" : "Добавить вручную"}
               </button>
@@ -971,10 +1000,10 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
             </div>
           ) : null}
 
-          {ui.kind === "confirm" && activeDraft?.pendingSave ? (
+          {ui.kind === "confirm" && (activeDraft?.pendingSave || ui.pendingSave) ? (
             <div className="space-y-4">
               <MealPhotoPreview imageBase64={selectedImageBase64} />
-              <p className="text-sm text-mm-muted">Запись за {activeDraft.scheduled.date} в {activeDraft.scheduled.time}.</p>
+              {scheduled && <p className="text-sm text-mm-muted">Запись за {scheduled.date} в {scheduled.time}.</p>}
               {inlineError ? <p role="alert" className="meal-error">{inlineError}</p> : null}
               <button
                 type="button"
@@ -983,10 +1012,17 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
               >
                 Повторить запись в дневник
               </button>
+              {ui.pendingSave && userId != null && (
+                <button type="button" className="mm-button mm-soft w-full" onClick={async () => {
+                  if (!confirm("Запись могла сохраниться. Удалить только черновик?")) return;
+                  await finishSaveDraft(userId, compositionKey, saveIntent.current?.id, ui.pendingSave);
+                  reset();
+                }}>Удалить черновик</button>
+              )}
             </div>
           ) : null}
 
-          {ui.kind === "confirm" && !activeDraft?.pendingSave ? (
+          {ui.kind === "confirm" && !activeDraft?.pendingSave && !ui.pendingSave ? (
             <div className="space-y-4">
               {scheduleBlock}
               {inlineError ? <p role="alert" className="meal-error">{inlineError}</p> : null}
@@ -1006,7 +1042,10 @@ export function AddMealModal({ open, onClose, onMealSaved, mealLocalDate }: AddM
                 secondaryLabel="Отменить запись"
                 onPrimary={() => void confirmSave()}
                 onSecondary={() => {
-                  if (userId != null) removeLocalMealDraft(userId, compositionKey);
+                  if (activeDraft) removeLocalMealDraft(activeDraft.userId, compositionKey);
+                  else if (userId != null && saveIntent.current?.userId === userId) {
+                    void finishSaveDraft(userId, compositionKey, saveIntent.current.id);
+                  }
                   reset();
                   onClose();
                 }}

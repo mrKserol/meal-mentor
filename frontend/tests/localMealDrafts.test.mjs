@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { transformWithEsbuild } from "vite";
 const source = await readFile(new URL("../src/utils/localMealDrafts.ts", import.meta.url), "utf8");
 const {code} = await transformWithEsbuild(source, "localMealDrafts.ts", {format:"esm"});
-const { textOperationId, saveLocalMealDraft, loadLocalMealDraft, removeLocalMealDraft, clearLocalMealDrafts } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+const { openSaveDraft, writeSaveDraft, finishSaveDraft, textOperationId, saveLocalMealDraft, loadLocalMealDraft, removeLocalMealDraft, clearLocalMealDrafts } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 const map = new Map();
 Object.defineProperty(globalThis, "localStorage", {configurable:true,value:{
   get length(){return map.size;}, key(i){ return [...map.keys()][i] ?? null; },
@@ -91,4 +91,69 @@ test("manual entry cannot overwrite a pending text analysis or its retry identif
   assert.equal(loadLocalMealDraft(1, "manual", 1002).data.prediction, "water");
   removeLocalMealDraft(1, "manual");
   assert.deepEqual(loadLocalMealDraft(1, "text", 1003).pendingText, pending);
+});
+
+
+for (const key of ["text", "manual"]) {
+  test(key + " keeps one save UUID and frozen payload across tabs, expiry and late completion", async () => {
+    map.clear();
+    const analysis = { operationId: crypto.randomUUID(), input: "рис", history: [] };
+    const id = crypto.randomUUID();
+    const time = { date: "2026-01-02", time: "12:23" };
+    await writeSaveDraft(1, key, id, data, time, { pendingText: key === "text" ? analysis : undefined });
+    const second = await openSaveDraft(1, key);
+    assert.equal(second.saveOperationId, id);
+    assert.notEqual(id, analysis.operationId);
+    const dish = structuredClone(data);
+    const first = await writeSaveDraft(1, key, id, dish, time, { freeze: true });
+    dish.ingredients.rice.grams = 250;
+    const retry = await writeSaveDraft(1, key, second.saveOperationId, second.data, time, { freeze: true });
+    assert.equal(first.save_operation_id, id);
+    assert.equal(first.meal_local_datetime, "2026-01-02T12:23");
+    assert.equal(first.ingredients.rice.grams, 200);
+    assert.deepEqual(retry, first);
+    assert.equal(loadLocalMealDraft(2, key), null);
+    assert.deepEqual(loadLocalMealDraft(1, key, Date.now()+86400001).pendingSave, first);
+    assert.equal([...map.values()].join("").includes("DO NOT STORE"), false);
+    await assert.rejects(writeSaveDraft(1, key, id, dish, time, { freeze: true }));
+    await assert.rejects(writeSaveDraft(1, key, id, dish, time));
+    await assert.rejects(writeSaveDraft(1, key, crypto.randomUUID(), dish, time, { replace: true }));
+    assert.deepEqual((await openSaveDraft(1, key)).pendingSave, first);
+    // A stale editor's cancel must not erase a save already submitted in a different tab.
+    await finishSaveDraft(1, key, id);
+    assert.deepEqual((await openSaveDraft(1, key)).pendingSave, first);
+    await finishSaveDraft(1, key, id, first);
+    assert.equal(loadLocalMealDraft(1, key), null);
+    const next = crypto.randomUUID();
+    await writeSaveDraft(1, key, next, data, time);
+    await finishSaveDraft(1, key, id, first);
+    assert.equal((await openSaveDraft(1, key)).saveOperationId, next);
+  });
+}
+
+test("a legacy draft acquires one shared UUID before saving, storage failure blocks submission", async () => {
+  map.clear();
+  saveLocalMealDraft(1, "manual", data);
+  const a = await openSaveDraft(1, "manual");
+  const b = await openSaveDraft(1, "manual");
+  assert.ok(a.saveOperationId);
+  assert.equal(a.saveOperationId, b.saveOperationId);
+  const original = localStorage.setItem;
+  try {
+    localStorage.setItem = () => { throw new Error("quota"); };
+    await assert.rejects(writeSaveDraft(1, "manual", a.saveOperationId, data, null, { freeze: true }));
+  } finally { localStorage.setItem = original; }
+  assert.equal(loadLocalMealDraft(1, "manual").pendingSave, undefined);
+});
+
+test("a broken pending operation must not become an unkeyed save", async () => {
+  map.clear();
+  const id = crypto.randomUUID();
+  await writeSaveDraft(1, "manual", id, data, null, { freeze: true });
+  const [key, json] = [...map.entries()][0];
+  const draft = JSON.parse(json);
+  delete draft.pendingSave.save_operation_id;
+  localStorage.setItem(key, JSON.stringify(draft));
+  await assert.rejects(openSaveDraft(1, "manual"));
+  assert.equal(loadLocalMealDraft(1, "manual").saveOperationId, id);
 });

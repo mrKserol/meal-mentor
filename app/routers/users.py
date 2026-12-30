@@ -47,7 +47,7 @@ from app.services.user_timezone import meal_datetime_for_local_date_at_current_t
 from app.schemas.additives import DayNutritionTotals
 from app.services.additive_totals import day_additive_totals_response, sum_additive_intakes_for_local_date
 from app.services.web_meals_day import build_web_meal_day_row
-from app.services.web_meal_photo_retry import photo_analysis_key, run_photo_draft_operation
+from app.services.web_meal_photo_retry import photo_analysis_key, run_meal_save_operation, run_photo_draft_operation
 from app.core.use_cases.meal_analysis import (
     analyze_meal_from_image_and_text,
     analyze_meal_from_image_base64,
@@ -424,13 +424,16 @@ async def analyze_product_label(
     return LabelAnalysisResponse(text=text)
 
 
-@router.post("/me/meals/save", response_model=WebMealSaveResponse)
+@router.post("/me/meals/save", response_model=WebMealSaveResponse, response_model_exclude_none=True)
 def save_my_meal(
     body: WebMealSaveRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Запись приёма в дневник для пользователя из JWT (как /meals/save по telegram_id)."""
+    if body.save_operation_id and body.photo_draft_id:
+        raise HTTPException(422, "Передайте только один идентификатор сохранения.")
+
     def perform():
         ingredients: dict[str, Any] = body.ingredients or {}
         if not ingredients:
@@ -456,7 +459,7 @@ def save_my_meal(
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Не удалось сохранить фото. Попробуйте ещё раз.")
 
         pred_lang = body.prediction_language or current_user.language or "ru"
-        create_meal(
+        meal = create_meal(
             db,
             current_user.id,
             source_type=body.source_type or "photo",
@@ -471,8 +474,12 @@ def save_my_meal(
             meal_datetime=meal_dt,
             commit=False,
         )
+        if body.save_operation_id:
+            return {"status": "success", "meal_id": meal.id}
         return {"status": "success"}
 
+    if body.save_operation_id:
+        return run_meal_save_operation(db, current_user.id, body.save_operation_id, body, perform)
     return run_photo_draft_operation(db, current_user.id, body.photo_draft_id, "save", perform)
 
 

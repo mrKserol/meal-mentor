@@ -14,7 +14,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
 from app.auth.security import create_access_token
-from app.db.models import Base, FeatureUsage, Meal, User, WebMealPhotoOperation
+from app.db.models import Base, FeatureUsage, Meal, MealItem, MealItemNutrition, User, WebMealPhotoOperation
 from app.db.session import get_db
 from app.main import app
 from app.routers import users
@@ -180,3 +180,82 @@ def test_photo_save_failure_leaves_the_draft_retryable(photo_api, monkeypatch):
     assert client.post("/users/me/meals/save", headers=_headers(), json=data).status_code == 200
     with Session(engine) as db:
         assert db.query(Meal).count() == 1
+
+
+@pytest.mark.parametrize("manual", [False, True], ids=["text", "manual"])
+def test_save_replay_after_lost_response_and_deletion(photo_api, monkeypatch, manual):
+    client, engine = photo_api
+    monkeypatch.setenv("NUTRITION_PROVIDER", "v4")
+    path = "/users/me/meals/save"
+    raw = {"рис": {"grams": 150, "state": "cooked", "nutrition_context": "prepared_dish"}}
+    entries = client.post("/users/me/meals/recalculate", headers=_headers(), json={"ingredients": raw}).json()["ingredients"]
+    data = dict(source_type="text", ingredients=entries, save_operation_id=str(uuid4()))
+    if not manual:
+        data.update(prediction="Рис", user_text="Рис 150 г")
+
+    def snapshot():
+        from app.db.nutrition_columns import MEAL_ITEM_NUTRITION_KEYS
+
+        with Session(engine) as db:
+            meal = db.query(Meal).one()
+            item = db.query(MealItem).one()
+            nutrients = db.query(MealItemNutrition).one()
+            assert meal.id == item.meal_id and item.id == nutrients.meal_item_id
+            assert item.item_name == "рис" and item.estimated_weight_g == 150
+            assert item.nutrition_snapshot["food_id"] == entries["рис"]["nutrition_match"]["food_id"]
+            values = {key: getattr(nutrients, key) for key in MEAL_ITEM_NUTRITION_KEYS}
+            assert len(item.nutrition_snapshot["per_100g"]) == len(entries["рис"]["nutrients"]) == 74
+            return meal.id, meal.meal_datetime, item.id, item.nutrition_snapshot, nutrients.id, values
+
+    first = client.post(path, headers=_headers(), json=data)
+    assert first.status_code == 200
+    before = snapshot()
+    replay = client.post(path, headers=_headers(), json=dict(reversed(list(data.items()))))
+    assert replay.status_code == 200 and snapshot() == before
+    assert replay.json() == first.json() == {"status": "success", "meal_id": before[0]}
+    changed = dict(data, ingredients={"рис": dict(entries["рис"], grams=151)})
+    conflict = client.post(path, headers=_headers(), json=changed)
+    assert conflict.status_code == 409 and conflict.json()["detail"]
+    assert snapshot() == before
+    assert client.delete(f"/users/me/meals/{before[0]}", headers=_headers()).status_code == 204
+    assert client.post(path, headers=_headers(), json=data).json() == first.json()
+    with Session(engine) as db:
+        assert all(db.query(model).count() == 0 for model in (Meal, MealItem, MealItemNutrition))
+    _assert_counts(engine, analyses=0)
+
+
+def test_save_intents_are_independent_across_accounts_and_photo_drafts(photo_api):
+    client, engine = photo_api
+    path = "/users/me/meals/save"
+    key = str(uuid4())
+    data = dict(source_type="text", ingredients={"rice": 100}, save_operation_id=key)
+    assert client.post(path, json=data).status_code == 401
+    assert client.post(path, headers=_headers(), json=dict(data, photo_draft_id=key)).status_code == 422
+    for user_id, operation in [(1, key), (2, key), (1, str(uuid4()))]:
+        body = dict(data, save_operation_id=operation)
+        for _ in range(2):
+            assert client.post(path, headers=_headers(user_id), json=body).status_code == 200
+    photo = dict(ingredients={"rice": 100}, photo_draft_id=key)
+    for _ in range(2):
+        assert client.post(path, headers=_headers(), json=photo).status_code == 200
+    with Session(engine) as db:
+        assert [m.user_id for m in db.query(Meal).order_by(Meal.id)] == [1, 2, 1, 1]
+
+
+def test_save_failure_rolls_back_key_and_meal_together(photo_api, monkeypatch):
+    client, engine = photo_api
+    data = dict(source_type="text", ingredients={"rice": 100}, save_operation_id=str(uuid4()))
+    create = users.create_meal
+
+    def fail_after_insert(*args, **kwargs):
+        create(*args, **kwargs)
+        raise HTTPException(503, "failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(users, "create_meal", fail_after_insert)
+        assert client.post("/users/me/meals/save", headers=_headers(), json=data).status_code == 503
+    with Session(engine) as db:
+        assert db.query(Meal).count() == db.query(WebMealPhotoOperation).count() == 0
+    assert client.post("/users/me/meals/save", headers=_headers(), json=data).status_code == 200
+    with Session(engine) as db:
+        assert db.query(Meal).count() == db.query(WebMealPhotoOperation).count() == 1

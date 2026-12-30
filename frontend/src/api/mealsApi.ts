@@ -149,22 +149,26 @@ export async function resolveIngredientName(
   return data;
 }
 
+export type MealSavePayload = {
+  ingredients: Record<string, IngredientEntry>;
+  source_type: string;
+  telegram_file_id?: string | null;
+  prediction?: string | null;
+  prediction_translated?: string | null;
+  prediction_language?: string | null;
+  user_text?: string | null;
+  image_base64?: string | null;
+  meal_local_date?: string | null;
+  /** Local wall time: YYYY-MM-DDTHH:mm */
+  meal_local_datetime?: string | null;
+} & (
+  | { save_operation_id: string; photo_draft_id?: never }
+  | { photo_draft_id: string; save_operation_id?: never }
+);
+
 export async function saveMyMealToDiary(
   accessToken: string,
-  payload: {
-    ingredients: Record<string, IngredientEntry>;
-    source_type: string;
-    photo_draft_id?: string;
-    telegram_file_id?: string | null;
-    prediction?: string | null;
-    prediction_translated?: string | null;
-    prediction_language?: string | null;
-    user_text?: string | null;
-    image_base64?: string | null;
-    meal_local_date?: string | null;
-    /** Local wall time: YYYY-MM-DDTHH:mm */
-    meal_local_datetime?: string | null;
-  },
+  payload: MealSavePayload,
 ): Promise<void> {
   await authClient.post("/users/me/meals/save", payload, {
     headers: { Authorization: `Bearer ${accessToken}` },

@@ -76,6 +76,7 @@ def main():
                     check_sessions()
                     check_replaced_logout(work)
                     run(sys.executable, "tests/check_ai_pg18.py")
+                    run(sys.executable, "tests/check_meal_save_pg18.py")
         finally:
             run("pg_ctl", "-D", data, "stop", "-m", "fast")
 

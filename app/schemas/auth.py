@@ -167,6 +167,7 @@ class WebMealSaveRequest(BaseModel):
 
     ingredients: dict[str, Any]
     photo_draft_id: UUID | None = None
+    save_operation_id: UUID | None = None
     source_type: str = "photo"
     telegram_file_id: str | None = None
     prediction: str | None = None
@@ -188,6 +189,7 @@ class WebMealSaveRequest(BaseModel):
 
 class WebMealSaveResponse(BaseModel):
     status: str
+    meal_id: int | None = None
 
 
 class WebMealUpdateRequest(BaseModel):
