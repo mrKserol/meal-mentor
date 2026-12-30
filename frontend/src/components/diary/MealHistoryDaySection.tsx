@@ -1,7 +1,7 @@
 import { PrivatePhoto } from "../PrivatePhoto";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Apple, ChevronLeft, ChevronRight, Coffee, Salad,
+  Apple, ChevronRight, Coffee, Salad,
 } from "lucide-react";
 
 import { getMyNutritionTarget } from "../../api/authApi";
@@ -10,32 +10,13 @@ import { deleteMyMeal, getMyMealsForDay, shiftMyMealDate } from "../../api/diary
 import { EditMealModal } from "../layout/EditMealModal";
 import { Dialog, ConfirmDialog } from "../ui/Dialog";
 import { quantity } from "./diaryStatsUtils";
+import { DiaryDateStrip } from "./DiaryDateStrip";
+import { addDaysYmd, formatLocalYmd } from "./diaryDates";
 import type { NutritionTarget } from "../../types/auth";
 import { AdditiveIntakesDayModal } from "../additives/AdditiveIntakesDayModal";
 import type { DayNutritionTotals, WebMealDayItemLine, WebMealDayRow, WebMealsDayResponse } from "../../types/mealsDay";
 import { zeroDayNutritionTotals } from "../../types/mealsDay";
 const DELETE_PANEL_PX = 96;
-
-function formatLocalYmd(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function addDaysYmd(ymd: string, delta: number): string {
-  const [y, mo, da] = ymd.split("-").map(Number);
-  const dt = new Date(y, mo - 1, da + delta);
-  return formatLocalYmd(dt);
-}
-
-function ymdToRuLong(ymd: string): string {
-  const [y, mo, da] = ymd.split("-").map(Number);
-  const dt = new Date(y, mo - 1, da);
-  return new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(
-    dt,
-  );
-}
 
 function getMealIcon(mt: string | null) {
   const m = (mt || "").toLowerCase();
@@ -334,6 +315,8 @@ function MealDayRowContent({ meal }: { meal: WebMealDayRow }) {
 
 interface MealHistoryDaySectionProps {
   today?: string;
+  /** Calendar markers from the existing period summary, not extra per-day requests. */
+  activityDays?: readonly {date: string; calories: number}[];
   accessToken: string;
   nutritionTarget: NutritionTarget | null;
   onMealsChanged?: () => void;
@@ -348,6 +331,7 @@ interface MealHistoryDaySectionProps {
 
 export function MealHistoryDaySection({
   today,
+  activityDays,
   accessToken,
   nutritionTarget,
   onMealsChanged,
@@ -417,7 +401,11 @@ export function MealHistoryDaySection({
 
   const todayYmd = useMemo(() => today ?? formatLocalYmd(new Date()), [today]);
   const tomorrowYmd = useMemo(() => addDaysYmd(todayYmd, 1), [todayYmd]);
-  const dateLabel = useMemo(() => ymdToRuLong(day), [day]);
+  const markedDays = useMemo(() => {
+    const dates = new Set((activityDays ?? []).filter(entry => entry.calories > 0).map(entry => entry.date));
+    if (phase === "ready" && (items.length || Object.values(additiveTotals).some(value => value > 0))) dates.add(day);
+    return dates;
+  }, [activityDays, phase, items, additiveTotals, day]);
   const dayGoals = useMemo(
     () => buildDayGoals(dayNutritionTarget, items, additiveTotals),
     [dayNutritionTarget, items, additiveTotals],
@@ -426,6 +414,15 @@ export function MealHistoryDaySection({
   useEffect(() => {
     if (day > tomorrowYmd) setDay(tomorrowYmd);
   }, [day, tomorrowYmd]);
+
+  const selectDay = (next: string) => {
+    if (next === day) return;
+    // Do not display the previous date's rows while the next request is pending.
+    latest.current += 1;
+    setPhase("loading");
+    setDetail(null);
+    setDay(next);
+  };
 
   const handleDelete = async (id: number) => {
     if (deletingId != null) return;
@@ -462,18 +459,7 @@ export function MealHistoryDaySection({
     <section>
       <div className="journal-grid">
         <div className="space-y-4">
-          <div className="mm-panel !p-3">
-            <div className="flex items-center justify-between gap-1">
-              <button className="mm-button mm-icon mm-soft" aria-label="Предыдущий день" onClick={() => setDay(addDaysYmd(day,-1))}><ChevronLeft /></button>
-              <input aria-label="Дата дневника" className="min-h-11 w-full min-w-0 rounded-xl bg-mm-bg px-1 text-center" type="date" value={day} max={tomorrowYmd}
-                onChange={event => { if (event.target.value) setDay(event.target.value > tomorrowYmd ? tomorrowYmd : event.target.value); }} />
-              <button className="mm-button mm-icon mm-soft" aria-label="Следующий день" disabled={day >= tomorrowYmd} onClick={() => setDay(addDaysYmd(day,1))}><ChevronRight /></button>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between text-sm text-mm-muted">
-              <span>{dateLabel}</span>
-              {day !== todayYmd && <button className="journal-link" onClick={() => setDay(todayYmd)}>Сегодня</button>}
-            </div>
-          </div>
+          <DiaryDateStrip today={todayYmd} selected={day} markedDays={markedDays} onSelect={selectDay} />
           {phase === "ready" && <div className="journal-goals space-y-2">
             <h2 className="sr-only md:not-sr-only">Сводка дня</h2>
             {!dayNutritionTarget && <p>На эту дату цели не рассчитаны.</p>}

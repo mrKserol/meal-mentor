@@ -187,6 +187,21 @@ const { quantity, ANALYSIS_GROUPS } = await server.ssrLoadModule("/src/component
 const { WeightHistoryCard } = await server.ssrLoadModule("/src/components/diary/WeightHistoryCard.tsx");
 const { zeroDayNutritionTotals } = await server.ssrLoadModule("/src/types/mealsDay.ts");
 
+test("diary date strip includes earlier dates, current day and tomorrow", async () => {
+  const { AuthContext } = await server.ssrLoadModule("/src/context/AuthContext.tsx");
+  const html = renderToStaticMarkup(h(AuthContext.Provider, { value: { user: null } }, h(journal.MealHistoryDaySection, {
+    today: "2026-12-30", accessToken: "fixture", nutritionTarget: null,
+    activityDays: [{ date: "2026-12-21", calories: 500 }, { date: "2026-12-22", calories: 0 }],
+  })));
+  assert.match(html, /aria-label="Лента дат дневника"/);
+  assert.match(html, /data-day="2026-10-01"/);
+  assert.match(html, /data-day="2026-12-21"/);
+  assert.match(html, /data-day="2026-12-30"/);
+  assert.match(html, /data-day="2026-12-31"/);
+  assert.doesNotMatch(html, /data-day="2027-01-01"/);
+  assert.match(html, /aria-label="Дата дневника"/);
+});
+
 test("diary preserves historical targets, partial totals and measured zero", () => {
   const unknown = { calories: 0, items: [{ calories: null }], nutrition_complete: false };
   const water = { calories: 0, items: [{ calories: 0 }], nutrition_complete: true };

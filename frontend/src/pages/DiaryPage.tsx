@@ -227,6 +227,7 @@ export function DiaryPage() {
           {webDiaryToken && snapshot ? (
             <MealHistoryDaySection
               today={snapshot.week.days[snapshot.week.days.length - 1]?.date}
+              activityDays={snapshot.month?.days ?? snapshot.week.days}
               accessToken={webDiaryToken}
               nutritionTarget={nutritionTarget}
               refreshToken={mealHistoryRefresh}
