@@ -46,6 +46,17 @@
   .day-meal p { color: var(--mm-muted); font-size: .8125rem; }
   .day-thumb { width: clamp(38px, 6vw, 60px); aspect-ratio: 1; flex: none; border-radius: 12px; }
   .day-water { order: 4; }
+  @media (max-width: 639px) {
+    .mm-dialog.water-entry { position: fixed; top: auto; bottom: 0; margin: 0 auto; }
+  }
+  .water-entry .day-fact { padding-block: 12px; font-size: .9375rem; }
+  .water-entry .day-fact b { font-size: 1.05rem; }
+  .water-entry-input { width: 4.5rem; min-width: 0; max-width: 100%; text-align: center; color: var(--mm-ink); background: transparent; border: 0; border-radius: 6px; font: inherit; font-variant-numeric: tabular-nums; min-height: 44px; appearance: textfield; }
+  .water-entry-input::-webkit-outer-spin-button, .water-entry-input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+  .water-entry-input:focus-visible { outline: 2px solid var(--mm-focus); outline-offset: 2px; }
+  .water-entry-preset { min-width: 0; min-height: 44px; padding-inline: 5px; }
+  .water-entry-preset[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--mm-accent); }
+
   .day-extra { order: 5; }
   .day-fact { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; color: var(--mm-muted); font-size: .875rem; padding: 5px 0; }
   .day-fact b { color: var(--mm-ink); margin-left: auto; text-align: right; }

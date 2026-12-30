@@ -103,6 +103,22 @@ test("dashboard preserves the separate food and drink water components", () => {
     { food: 122, drinks: 150, total: 272 });
 });
 
+test("water recording dialog shows both sources, quick amounts and an editable amount", async () => {
+  const { WaterCard } = await server.ssrLoadModule("/src/components/dashboard/WaterCard.tsx");
+  const { AuthContext } = await server.ssrLoadModule("/src/context/AuthContext.tsx");
+  const html = renderToStaticMarkup(h(AuthContext.Provider, { value: {} }, h(WaterCard, {
+    amounts: { total: 1017, food: 417, drinks: 600 }, open: true,
+    onOpen() {}, onClose() {}, onSaved() {},
+  })));
+  const dialog = html.slice(html.indexOf("<dialog"));
+  assert.match(dialog, /Выпито отдельно.*600 мл/);
+  assert.match(dialog, /Из еды.*417 мл/);
+  assert.match(dialog, /<input[^>]*aria-label="Объём воды, мл"[^>]*>/);
+  for (const amount of [100, 200, 250]) {
+    assert.match(dialog, new RegExp(`<button[^>]*>${amount} мл</button>`));
+  }
+});
+
 const flow = await server.ssrLoadModule("/src/utils/mealFlow.ts");
 const { MealCompositionForm } = await server.ssrLoadModule("/src/components/meals/MealCompositionForm.tsx");
 const { MealTotals } = await server.ssrLoadModule("/src/components/meals/MealTotals.tsx");
