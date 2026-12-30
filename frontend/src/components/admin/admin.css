@@ -1,0 +1,318 @@
+@layer components {
+  .adm,
+  .adm-dialog,
+  .adm-confirm {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+    color: var(--mm-ink);
+  }
+  .adm {
+    padding: clamp(12px, 2.4vw, 32px);
+  }
+  .adm-heading,
+  .adm-inline,
+  .adm-nav,
+  .adm-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .adm-heading,
+  .adm-row {
+    justify-content: space-between;
+  }
+  .adm h1 {
+    font-weight: 750;
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    letter-spacing: -0.025em;
+  }
+  .adm h2 {
+    font-size: 1.22rem;
+    font-weight: 700;
+  }
+  .adm h3,
+  .adm legend {
+    font-weight: 700;
+    font-size: 1.04rem;
+  }
+  .adm > * + *,
+  .adm-dialog > * + :not(dialog) {
+    margin-top: 16px;
+  }
+  .adm-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 14px;
+  }
+  .adm-nav {
+    padding: 5px;
+    background: var(--mm-paper);
+    border-radius: 18px;
+    gap: 4px;
+  }
+  .adm-nav .mm-button {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+  }
+  .adm :is(input, select, textarea, fieldset, .mm-field),
+  .adm-row > *,
+  .adm-inline > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .adm textarea {
+    color: inherit;
+    background: var(--mm-paper);
+    border: 1px solid var(--mm-outline);
+    border-radius: var(--mm-control);
+    padding: 10px;
+    font-size: 1rem;
+  }
+  .adm .mm-field input::placeholder {
+    color: var(--mm-muted);
+  }
+  .adm-inline {
+    align-items: end;
+  }
+  .adm-inline .mm-field {
+    flex: 1 1 120px;
+    max-width: 18rem;
+  }
+  .adm-pair,
+  .adm-filters,
+  .adm-catalog {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-catalog {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    align-items: start;
+    gap: 18px;
+  }
+  .adm-filters {
+    align-items: end;
+  }
+  .adm-filters > :first-child {
+    grid-column: 1/-1;
+  }
+  .adm-controls {
+    display: contents;
+  }
+  .adm .adm-toggle {
+    display: none;
+  }
+  .adm-nav .mm-button {
+    transition-property: transform;
+  }
+  .adm-dialog .mm-button,
+  .adm-confirm .mm-button {
+    white-space: normal;
+    max-width: 100%;
+  }
+  .adm-row > button {
+    align-self: center;
+  }
+  .adm-muted,
+  .adm small {
+    color: var(--mm-muted);
+    font-size: 0.875rem;
+  }
+  .adm small {
+    display: block;
+    font-weight: 400;
+  }
+  .adm-note,
+  .adm-option {
+    background: var(--mm-soft);
+    color: var(--mm-ink);
+    padding: 14px;
+    border-radius: var(--mm-control);
+    font-size: 0.92rem;
+  }
+  .adm-note[role="alert"] {
+    color: var(--mm-danger);
+    background: var(--mm-danger-bg);
+  }
+  .adm-option {
+    background: var(--mm-bg);
+  }
+  .adm-option > * + * {
+    margin-top: 6px;
+  }
+  .adm-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .adm-check input {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  .adm-row,
+  .adm-dialog section {
+    border-top: 1px solid var(--mm-line);
+    padding-top: 14px;
+  }
+  .adm-row > :first-child {
+    flex: 1 1 150px;
+  }
+  .adm-dialog.mm-dialog {
+    width: min(100% - var(--mm-left) - var(--mm-right), 42rem);
+  }
+  .adm-dialog .mm-disclosure {
+    border-top: 1px solid var(--mm-line);
+  }
+  .adm .mm-dialog > div:first-child h2 {
+    min-width: 0;
+  }
+  .adm-person {
+    min-height: 44px;
+    display: block;
+    text-align: left;
+    width: 100%;
+    color: var(--mm-accent);
+  }
+  .adm-person:focus-visible {
+    outline-offset: -3px;
+  }
+  .adm-table {
+    width: 100%;
+    font-size: 0.91rem;
+    table-layout: fixed;
+  }
+  .adm-table th {
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--mm-muted);
+    text-align: left;
+  }
+  .adm-table :is(td, th) {
+    padding: 14px 6px;
+  }
+  .adm-table td {
+    border-top: 1px solid var(--mm-line);
+  }
+  .adm-table .mm-button {
+    padding-inline: 10px;
+    width: 100%;
+  }
+  .adm-ok {
+    color: var(--mm-accent);
+  }
+  .adm-off {
+    color: var(--mm-danger);
+  }
+  .adm-catalog .mm-disclosure {
+    margin-top: 2px;
+  }
+  .adm-table th:first-child {
+    width: 25%;
+  }
+  .adm-table th:nth-child(2) {
+    width: 13%;
+  }
+  .adm-table th:last-child {
+    width: 16%;
+  }
+  @media (min-width: 520px) {
+    .adm-pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .adm-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 1099px) {
+    .adm-table,
+    .adm-table tbody,
+    .adm-table td {
+      display: block;
+    }
+    .adm-table thead {
+      @apply sr-only;
+    }
+    .adm-table tbody {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    }
+    .adm-table tr {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--mm-line);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .adm-table td {
+      border: none;
+      min-width: 0;
+      padding: 4px 0;
+    }
+    .adm-table td:last-child {
+      margin-top: auto;
+      padding-top: 10px;
+    }
+    .adm-table td[data-label] {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: right;
+    }
+    .adm-table td[data-label]::before {
+      content: attr(data-label);
+      color: var(--mm-muted);
+      text-align: left;
+    }
+    .adm-table td[data-label] > * {
+      min-width: 0;
+    }
+  }
+  @media (min-width: 760px) {
+    .adm-filters {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1100px) {
+    .adm-filters {
+      grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, 1.12fr));
+    }
+    .adm-filters > :first-child {
+      grid-column: auto;
+    }
+  }
+  @media (max-width: 519px) {
+    .adm-nav .mm-button {
+      padding-inline: 5px;
+      font-size: 0.84rem;
+    }
+    .adm .adm-stack.mm-panel {
+      padding: 12px;
+    }
+    .adm-filters {
+      gap: 8px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .adm .adm-toggle {
+      display: inline-flex;
+    }
+    .adm-controls[data-open="false"] {
+      display: none;
+    }
+    .adm-nav .mm-button:nth-child(-n + 3) {
+      flex-basis: 26%;
+      overflow-wrap: normal;
+    }
+    .adm-nav .mm-button:first-child {
+      flex-basis: 39%;
+    }
+    .adm-nav .mm-button:nth-child(n + 4) {
+      flex-basis: 45%;
+    }
+  }
+}

@@ -270,3 +270,61 @@ test("read-only journal does not expose weight changes even with an action suppl
   assert.match(render(WeightHistoryCard, props), /Добавить взвешивание/);
   assert.doesNotMatch(render(WeightHistoryCard, {...props, readonly: true}), /Добавить взвешивание/);
 });
+
+const adminValues = await server.ssrLoadModule("/src/components/admin/values.ts");
+
+test("D7 filters loaded accounts without mutating server order or conflating rights", () => {
+  const users = [
+    { id: 42, first_name: "Анна", role: "admin", curator_enabled: true, provider: "email" },
+    { id: 3, username: "help", provider: "telegram", telegram_id: 178 },
+  ];
+  const by = (q, order) => adminValues.filterUsers(users, q, order).map((u) => u.id);
+  assert.deepEqual(by(" АНН "), [42]);
+  assert.deepEqual(by("178"), [3]);
+  assert.deepEqual(by("TELEGRAM"), [3]);
+  assert.deepEqual(by("", "id"), [3, 42]);
+  assert.deepEqual(by(""), [42, 3]);
+});
+
+test("D7 distinguishes missing, zero, false and explicit overrides of Premium defaults", () => {
+  const { featureValue, included, display } = adminValues;
+  assert.equal(featureValue({ value_type: "limit", value_int: 0 }), "0");
+  assert.equal(featureValue({ value_type: "boolean", value_bool: false }), "Нет");
+  assert.equal(featureValue({ value_type: "limit", value_int: null }), "Не задано");
+  assert.equal(display(null), "Не задано");
+  const plan = {
+    code: "premium",
+    features: [{ feature_key: "ai_chat_enabled", value_type: "boolean", value_bool: false }],
+  };
+  assert.equal(included(plan, "ai_chat"), false);
+  assert.equal(included(plan, "additives"), true);
+  assert.equal(included(plan, "curator"), false);
+  assert.equal(included({ ...plan, code: "standard" }, "additives"), false);
+});
+
+test("D7 subscription retry sends the original operation and confirmation", async () => {
+  const { authClient } = await server.ssrLoadModule("/src/api/authApi.ts");
+  const { changeBase, cancelSubscription, grantSubscription } =
+    await server.ssrLoadModule("/src/api/adminApi.ts");
+  const original = authClient.post;
+  const calls = [];
+  try {
+    authClient.post = async (path, body) => {
+      calls.push([path, body]);
+      return { data: {} };
+    };
+    const id = "39b8621f-bb2c-4da3-aa76-bb44b98a6802";
+    for (let i = 0; i < 2; i++) await changeBase("local", 8, "extend", { days: 9 }, id);
+    assert.deepEqual(calls[0], [
+      "/admin/subscriptions/8/extend",
+      { days: 9, confirmed: true, operation_id: id },
+    ]);
+    assert.deepEqual(calls[1], calls[0]);
+    await cancelSubscription("local", 8, id);
+    assert.deepEqual(calls[2], ["/admin/subscriptions/8/cancel", { confirmed: true, operation_id: id }]);
+    await grantSubscription("local", 4, { plan_id: 2 }, id);
+    assert.deepEqual(calls[3], ["/admin/users/4/grant-subscription", { plan_id: 2, operation_id: id }]);
+  } finally {
+    authClient.post = original;
+  }
+});

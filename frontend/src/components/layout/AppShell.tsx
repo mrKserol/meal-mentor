@@ -60,21 +60,21 @@ export function AppShell({
   const openComposition = useCallback(() => setCompositionOpen(true), []);
   const closeComposition = useCallback(() => setCompositionOpen(false), []);
 
-  const curator = activeNav === "curator";
+  const workspace = activeNav === "curator" || activeNav === "admin";
   return (
     <div className="mm-shell">
       <a className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-[calc(env(safe-area-inset-top)+12px)] focus:z-[60] focus:bg-mm-paper focus:p-3"
         href="#main-content">К содержимому</a>
       <AppTopBar avatarFallback={avatarFallback} onLogout={onLogout}
-        onNewMeal={showMobileFab && !curator ? openAddMeal : undefined} />
+        onNewMeal={showMobileFab && !workspace ? openAddMeal : undefined} />
       <AppNavigation activeItem={activeNav} onNewMeal={openAddMeal} onCompositionClick={openComposition} />
       <main id="main-content" className="mm-main" tabIndex={-1}>
-        {curator ? renderChildren() : (
+        {workspace ? renderChildren() : (
           <AddMealOpenProvider onOpen={openAddMeal}>{renderChildren()}</AddMealOpenProvider>
         )}
       </main>
 
-      {!curator && <>
+      {!workspace && <>
         <CompositionLabelModal open={compositionOpen} onClose={closeComposition} />
         <AddMealModal
           open={addMealOpen}

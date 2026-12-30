@@ -64,18 +64,18 @@ export function SwipeableUserRow({ children, onDeleteRequest, disabled = false }
       <div className="absolute inset-y-0 right-0 flex w-[88px] items-center justify-center bg-red-600">
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || offsetX === 0}
           onClick={() => {
             setOffsetX(0);
             onDeleteRequest();
           }}
-          className="px-3 text-xs font-semibold text-white"
+          className="min-h-11 px-3 text-xs font-semibold text-white"
         >
           Удалить
         </button>
       </div>
       <div
-        className="relative bg-white transition-transform duration-150 ease-out"
+        className="relative bg-mm-paper transition-transform duration-150 ease-out"
         style={{ transform: `translateX(${offsetX}px)` }}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}

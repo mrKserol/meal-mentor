@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, LayoutDashboard, MessageCircle, Plus, UserRound, UsersRound } from "lucide-react";
+import { BarChart3, CalendarDays, LayoutDashboard, MessageCircle, Plus, UserRound, UsersRound, Shield } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { Button } from "../ui";
 import type { AppNavItem } from "./appNav";
@@ -23,6 +23,11 @@ export function AppNavigation({ activeItem, onNewMeal, onCompositionClick }: Pro
       {items.map(item => {
         const { id, title, Icon } = item;
         const content = <><Icon size={21} aria-hidden />{title}</>;
+        if (id === "composition" && activeItem === "admin") {
+          return <NavLink key="admin" className="mm-nav-item" to="/admin">
+            <Shield size={21} aria-hidden />Админ
+          </NavLink>;
+        }
         if (id === "composition" && activeItem === "curator") {
           return <NavLink key="curator" className="mm-nav-item" to="/curator">
             <UsersRound size={21} aria-hidden />Кабинет
@@ -39,7 +44,7 @@ export function AppNavigation({ activeItem, onNewMeal, onCompositionClick }: Pro
           </NavLink>
         );
       })}
-      {activeItem !== "curator" && <Button className="mm-new-meal" onClick={onNewMeal} aria-haspopup="dialog">
+      {activeItem !== "curator" && activeItem !== "admin" && <Button className="mm-new-meal" onClick={onNewMeal} aria-haspopup="dialog">
         <Plus size={20} aria-hidden />Запись
       </Button>}
     </nav>

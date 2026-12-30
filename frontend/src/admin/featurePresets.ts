@@ -7,6 +7,7 @@ export const FEATURE_PRESETS = [
   "label_analysis_enabled",
   "ai_chat_enabled",
   "additives_enabled",
+  "daily_meal_recognition_limit",
   "daily_ai_requests_limit",
   "daily_ai_chat_messages_limit",
   "daily_photo_recognition_limit",
@@ -15,13 +16,15 @@ export const FEATURE_PRESETS = [
 ] as const;
 
 export const FEATURE_LABELS: Record<string, string> = {
+  curator_enabled: "Куратор",
+  allergens_enabled: "Аллергены",
   nutrition_diary_enabled: "Дневник питания",
   advanced_nutrients_enabled: "Расширенные нутриенты",
   food_photo_recognition_enabled: "Распознавание еды по фото",
   label_analysis_enabled: "Анализ этикеток продуктов",
   ai_chat_enabled: "ИИ-чат",
   additives_enabled: "Добавки и анализ их этикеток",
-  daily_meal_recognition_limit: "Фото и текст за сутки",
+  daily_meal_recognition_limit: "Фото и текст суммарно за локальные сутки",
   daily_ai_requests_limit: "Дневной лимит ИИ-запросов",
   daily_ai_chat_messages_limit: "Дневной лимит сообщений в ИИ-чате",
   daily_photo_recognition_limit: "Дневной лимит распознаваний фото",
@@ -39,6 +42,7 @@ export const BOOLEAN_FEATURES = new Set([
 ]);
 
 export const LIMIT_FEATURES = new Set([
+  "daily_meal_recognition_limit",
   "daily_ai_requests_limit",
   "daily_ai_chat_messages_limit",
   "daily_photo_recognition_limit",

@@ -1,3 +1,4 @@
+@import "./components/admin/admin.css";
 @import "./components/curator/curator.css";
 @import "./components/ai-chat/options.css";
 @import "./components/diary/journal.css";

@@ -171,19 +171,19 @@ export const deletePlanFeature = async (token: string, planId: number, featureId
   await authClient.delete(`/admin/plans/${planId}/features/${featureId}`, { headers: authHeaders(token) });
 };
 
-export const grantSubscription = async (token: string, userId: number, payload: AdminGrantSubscriptionPayload) => {
-  const response = await authClient.post<AdminSubscription>(`/admin/users/${userId}/grant-subscription`, {...payload,operation_id:crypto.randomUUID()}, {
+export const grantSubscription = async (token: string, userId: number, payload: AdminGrantSubscriptionPayload, operationId: string = crypto.randomUUID()) => {
+  const response = await authClient.post<AdminSubscription>(`/admin/users/${userId}/grant-subscription`, {...payload,operation_id: operationId}, {
     headers: authHeaders(token),
   });
   return response.data;
 };
 
-export const changeBase = async (token:string,id:number,action:"extend"|"change",body:object) => {
-  await authClient.post(`/admin/subscriptions/${id}/${action}`,{...body,confirmed:true,operation_id:crypto.randomUUID()},{headers:authHeaders(token)});
+export const changeBase = async (token:string,id:number,action:"extend"|"change",body:object, operationId: string = crypto.randomUUID()) => {
+  await authClient.post(`/admin/subscriptions/${id}/${action}`,{...body,confirmed:true,operation_id: operationId},{headers:authHeaders(token)});
 };
 
-export const cancelSubscription = async (token: string, subscriptionId: number) => {
-  const response = await authClient.post<AdminSubscription>(`/admin/subscriptions/${subscriptionId}/cancel`, {confirmed:true,operation_id:crypto.randomUUID()}, {
+export const cancelSubscription = async (token: string, subscriptionId: number, operationId: string = crypto.randomUUID()) => {
+  const response = await authClient.post<AdminSubscription>(`/admin/subscriptions/${subscriptionId}/cancel`, {confirmed:true,operation_id: operationId}, {
     headers: authHeaders(token),
   });
   return response.data;
