@@ -9,7 +9,7 @@ from app.infrastructure.nutrition.catalog_v3 import nutrient_unit, parse_cell, s
 from app.infrastructure.nutrition.catalog_v4_labels import display_state, labels
 from app.infrastructure.nutrition.nutrition_v4_lookup import Catalog, GROUND_BEEF_KEYS, answer, context_prepared, normalize, split_state
 
-CATALOG_SHA256 = "3fd2648c7e57ea6acff470ab3fe4f9f36f2a9b71b8e15c9cbcae74d5fc9e76c9"
+CATALOG_SHA256 = "7a8c86a9aeecd075b72c0711be9a615897297775ec452ec0b38b3d9cff01c640"
 
 GENERIC_CHEESE = {"сыр", "cheese"}
 GENERIC_SAUSAGES = {"сосиски", "сосиска", "сосиски мясные", "сосиски готовые", "sausage", "sausages",
@@ -105,6 +105,9 @@ class NutritionCatalogV4(Catalog):
                 title = "Сосиски" + (f" {adjective}" if adjective else "") + " (вид не уточнён)"
                 match.update(display_name_ru=title,
                              estimate_basis_ru=f"оценка по профилю «{selected['name_ru']}»")
+            elif key == "date" and base in selected["typical"]:
+                match.update(display_name_ru="Финики (сорт не уточнён)",
+                             estimate_basis_ru=f"расчёт по профилю «{selected['name_ru']}»")
             elif base in selected["typical"]:
                 title = None
                 if key in GROUND_BEEF_KEYS and base in GENERIC_BEEF:

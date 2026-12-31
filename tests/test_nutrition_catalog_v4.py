@@ -766,3 +766,46 @@ def test_personal_estimate_quota_error_never_calls_model(api, monkeypatch):
     assert client.post("/users/me/ingredients/estimate", json={"name": "Пюре шампиньонов"}).status_code == 429
     model.assert_not_called()
     assert client.post("/users/me/ingredients/personal", json={"name": "Пюре шампиньонов", "calories": 80, "proteins": 4, "fats": 3, "carbohydrates": 8}).status_code == 200
+
+@pytest.mark.parametrize(("name", "state"), [
+    ("финики", "unknown"), ("финик", "unknown"),
+    ("dates", "unknown"), ("date", "as_sold"),
+    ("финики сушёные", "unknown"), ("dates", "dry"),
+])
+def test_generic_dates_are_calculated_without_inventing_variety(api, name, state):
+    client, _ = api
+    response = client.post("/meals/recalculate", json={"ingredients": {
+        name: {"grams": 45, "state": state, "nutrition_context": "prepared_dish"},
+    }})
+    assert response.status_code == 200
+    result = response.json()
+    entry = result["ingredients"][name]
+    match = entry["nutrition_match"]
+    assert match["food_id"] == "mm-pilot-0493"
+    assert match["source_state"] == "as_sold"
+    assert match["status"] == "estimated"
+    assert match["display_name_ru"] == "Финики (сорт не уточнён)"
+    assert match["estimate_basis_ru"]
+    assert result["nutrition"]["calories"] == pytest.approx(124.65)
+    assert result["nutrition_complete"]
+
+
+@pytest.mark.parametrize(("food_id", "kcal"), [
+    ("mm-pilot-0493", 124.65), ("mm-pilot-0323", 126.9),
+])
+def test_date_editor_selection_recalculates_both_varieties(api, food_id, kcal):
+    client, _ = api
+    options = client.post("/users/me/ingredients/resolve", json={"name": "финики"}).json()["options"]
+    assert {o["food_id"] for o in options} == {"mm-pilot-0493", "mm-pilot-0323"}
+    option = next(o for o in options if o["food_id"] == food_id)
+    response = client.post("/meals/recalculate", json={"ingredients": {
+        option["name"]: {"grams": 45, "state": option["state"], "selected_food_id": food_id,
+                         "nutrition_context": "manual", "name_translated": option["name_ru"], "rematch": True},
+    }})
+    assert response.status_code == 200
+    result = response.json()
+    entry = result["ingredients"][option["name"]]
+    assert entry["nutrition_match"]["food_id"] == food_id
+    assert entry["nutrition_match"]["status"] == "exact"
+    assert result["nutrition"]["calories"] == pytest.approx(kcal)
+    assert result["nutrition_complete"]

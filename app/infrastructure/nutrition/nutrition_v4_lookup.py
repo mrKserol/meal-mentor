@@ -19,6 +19,8 @@ GRAIN_KEYS = {"rice_white", "rice_brown", "rice_white_short", "rice_noodles", "b
               "quinoa", "bulgur", "couscous", "barley_pearl", "millet", "oat_grain", "oat_flakes", "chickpea"}
 GROUND_BEEF_KEYS = {'ground_beef', 'ground_beef_10', 'ground_beef_15', 'ground_beef_20'}
 PROXIES = {
+    ("date", "dry"): ("as_sold", "Финики в обычном товарном виде по исходному каталогу; "
+                                      "степень сушки не уточнена."),
     ("frankfurter_generic", "fried"): ("grilled", "Сосиски на гриле из мяса и птицы; "
                                       "при жарке на сковороде количество масла может отличаться."),
     ("frankfurter_generic", "baked"): ("grilled", "Сосиски из мяса и птицы на гриле вместо запекания; "
